@@ -1,4 +1,4 @@
-import {useEffect,useMemo,useState} from "react";
+import {useEffect,useMemo,useState,type ReactNode} from "react";
 import {
   getStaffApplicant,
   resendStaffInvite,
@@ -90,7 +90,7 @@ function stepStatus(row:LiveStaffApplicantRow,key:StepKey){
 function Step({
   stepKey,label,status,open,onToggle,children,attention
 }:{
-  stepKey:StepKey;label:string;status:string;open:boolean;onToggle:()=>void;children:React.ReactNode;attention?:boolean
+  stepKey:StepKey;label:string;status:string;open:boolean;onToggle:()=>void;children:ReactNode;attention?:boolean
 }){
   return <section id={"applicant-step-"+stepKey} className={"management-step"+(attention?" attention":"")+(open?" open":"")}>
     <button type="button" className="management-step-toggle" aria-expanded={open} onClick={onToggle}>
