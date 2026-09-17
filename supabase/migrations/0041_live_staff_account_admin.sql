@@ -404,7 +404,8 @@ returns jsonb
 language sql
 stable
 set search_path=''
-as $$\n  with active_roles as (
+as $$
+  with active_roles as (
     select ua.id as user_id,ua.email,ra.role_key,ra.region_id,ra.district_id
     from public.user_accounts ua
     join public.role_assignments ra on ra.user_id=ua.id
@@ -441,7 +442,10 @@ as $$\n  with active_roles as (
     ),false),
     'canManageAccounts',can_manage_accounts
   ) end
-  from aggregate_context;\n$$;\n\ncreate or replace function public.current_staff_account_admin_context()
+  from aggregate_context;
+$$;
+
+create or replace function public.current_staff_account_admin_context()
 returns jsonb
 language sql
 stable
