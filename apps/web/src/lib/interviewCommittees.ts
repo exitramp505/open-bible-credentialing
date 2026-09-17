@@ -1,5 +1,6 @@
 import { requireSupabase } from "./supabase";
 import type { FrozenInterviewPacket } from "./interviewPackets";
+import type { InterviewWorkspace } from "./interviewWorkspace";
 
 export type CommitteeRequirement = {
   key: string;
@@ -77,6 +78,7 @@ export type CommitteePortalContext = {
   validation: CommitteeValidation;
   members: CommitteeMember[];
   packet: FrozenInterviewPacket | null;
+  workspace: InterviewWorkspace | null;
   expiresAt: string;
 };
 
