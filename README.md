@@ -18,10 +18,13 @@ This is a sister product to [CMC Pathway](https://github.com/exitramp505/CMC-Pat
 - Supabase Auth-backed applicant sign-in and secure invitation claiming after RED approval
 - Application for Ministerial Credentials sourced from Jotform form `233254583657161`
 - Automatic database draft saving with no manual Save button
-- Separate Application → Uploads pathway stages
+- Separate Application → Uploads → References pathway stages
 - Private applicant Uploads screen backed by the `credentialing-uploads` bucket
+- Credentialing-native References workflow based on current Jotform forms 3.0–3.5
+- Three core references with pastor/pastor-substitute rules plus a conditional denomination reference
+- Secure no-account reference links, confidential submissions, reminders, replacements, delivery logging, and region-scoped staff review
 
-The public Getting Acquainted page posts to `/api/submit-getting-acquainted`; the browser never receives a Supabase secret key. Applicant authentication, application drafts, final application submission, and private uploads use the browser-safe Supabase publishable key plus RLS.
+The public Getting Acquainted page posts to `/api/submit-getting-acquainted`; the browser never receives a Supabase secret key. Applicant authentication, application drafts, final application submission, private uploads, and applicant reference status use the browser-safe Supabase publishable key plus RLS. Reference tokens and confidential reference responses are mediated through trusted server functions.
 
 ## Local
 
@@ -33,7 +36,7 @@ npm run dev
 
 Open http://localhost:5173
 
-For local persistence, copy `.env.example` to `.env`. Use the browser-safe Vite variables for applicant Auth/Storage and set the server-side Supabase secret only in your Netlify development environment. Never expose `SUPABASE_SECRET_KEY` to Vite/client code.
+For local persistence, copy `.env.example` to `.env`. Use the browser-safe Vite variables for applicant Auth/Storage and set server-side secrets only in your Netlify development environment. Never expose `SUPABASE_SECRET_KEY` or transactional email credentials to Vite/client code.
 
 ## Supabase
 
@@ -69,6 +72,8 @@ SUPABASE_SECRET_KEY=<Supabase sb_secret key>
 
 The legacy `SUPABASE_SERVICE_ROLE_KEY` is supported only as a temporary fallback. Prefer a rotatable `sb_secret_...` key for new deployments.
 
+Reference email delivery is controlled independently by server-only Resend configuration. Keep `REFERENCE_EMAIL_MODE=disabled` until the sending domain, sender identity, reply-to address, API credential, and webhook secret are ready.
+
 ## Applicant pathway
 
 After regional routing, District Director review, and RED approval, an applicant receives an invitation. A live invitation can only be claimed when the authenticated Supabase user's email matches the unexpired invitation record.
@@ -77,6 +82,9 @@ The first applicant-facing stages are:
 
 1. **Application** — Application for Ministerial Credentials; drafts autosave to Supabase.
 2. **Uploads** — private applicant documents stored under `{auth.uid()}/{person_id}/{application_id}/...`.
+3. **References** — three confidential core references, including a pastor or documented pastor substitute. Current/former outside credentials can trigger a supplemental denomination/credentialing-body reference.
+
+Once reference requests are sent, later applicant-owned work can proceed while references are pending. Required references must be complete before the credentialing packet can be treated as staff-review complete.
 
 Introductory content can be inserted before or around the application later without changing this data model. Historical Jotform submissions are intentionally not imported.
 
@@ -87,9 +95,9 @@ Introductory content can be inserted before or around the application later with
 
 ## Hosting
 
-Netlify. Functions live in `netlify/functions/`. Scheduled SLA worker: `jobs-process-sla-timers`.
+Netlify. Functions live in `netlify/functions/`. Scheduled workers include SLA processing and reference reminders.
 
-The credentialing deployment must store its Supabase secret in Netlify environment variables. Do not reuse the CMC Pathway Supabase database or place credentialing secrets in source control.
+The credentialing deployment must store its Supabase and transactional-email secrets in Netlify environment variables. Do not reuse the CMC Pathway Supabase database or place credentialing secrets in source control.
 
 ## Architecture
 
