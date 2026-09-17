@@ -1,0 +1,8 @@
+create index idx_reference_sets_person_id on public.reference_sets(person_id);
+create index idx_reference_sets_district_id on public.reference_sets(district_id);
+create index idx_reference_requests_person_id on public.reference_requests(person_id);
+create index idx_reference_requests_district_id on public.reference_requests(district_id);
+create index idx_reference_requests_replaced_by_request_id on public.reference_requests(replaced_by_request_id);
+create index idx_reference_submissions_person_id on public.reference_submissions(person_id);
+create index idx_reference_submissions_district_id on public.reference_submissions(district_id);
+create index idx_email_delivery_log_reference_request_id on public.email_delivery_log(reference_request_id);
