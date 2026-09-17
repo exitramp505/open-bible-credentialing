@@ -75,13 +75,6 @@ export async function getStaffApplicant(applicationId: string) {
   return (data || null) as LiveStaffApplicant | null;
 }
 
-export async function isStaffEmailAuthorized(email: string) {
-  const client = requireSupabase();
-  const { data, error } = await client.rpc("staff_email_is_authorized", { p_email: email.trim().toLowerCase() });
-  if (error) throw error;
-  return Boolean(data);
-}
-
 export async function transitionStaffIntake(input: {
   applicationId: string;
   action: string;
