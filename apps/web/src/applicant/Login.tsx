@@ -2,7 +2,6 @@ import { FormEvent, useState } from "react";
 import { Link, useNavigate } from "react-router-dom";
 import { getLiveApplicantContext } from "../lib/liveApplicant";
 import { getLiveStaffContext } from "../lib/references";
-import { isStaffEmailAuthorized } from "../lib/staffApplicants";
 import { isSupabaseConfigured, requireSupabase } from "../lib/supabase";
 import { DEMO_STAFF, signIn } from "../lib/session";
 
@@ -75,15 +74,12 @@ export default function Login() {
     }
     setBusy(true);
     try {
-      const authorized = await isStaffEmailAuthorized(normalized);
-      if (authorized) {
-        const client = requireSupabase();
-        const { error: otpError } = await client.auth.signInWithOtp({
-          email: normalized,
-          options: { shouldCreateUser: true }
-        });
-        if (otpError) throw otpError;
-      }
+      const client = requireSupabase();
+      const { error: otpError } = await client.auth.signInWithOtp({
+        email: normalized,
+        options: { shouldCreateUser: true }
+      });
+      if (otpError) throw otpError;
       setNotice("If this email has credentialing staff access, a secure sign-in link has been sent. Check your inbox and spam folder.");
     } catch (err) {
       setError(err instanceof Error ? err.message : "Could not send the staff sign-in link.");
