@@ -26,11 +26,14 @@ test("production startup quarantines every legacy prototype storage key", () => 
   assert.match(source, /localStorage\.removeItem\(key\)/);
 });
 
-test("browser-local sessions are development-only", () => {
-  const source = read("apps/web/src/lib/session.ts");
-  assert.match(source, /const localPrototypeEnabled = import\.meta\.env\.DEV;/);
-  assert.match(source, /if \(!localPrototypeEnabled\) return null;/);
-  assert.match(source, /Browser-local prototype sign-in is disabled in production/);
+test("production applicant portal explicitly prefers Supabase", () => {
+  const source = read("apps/web/src/applicant/ApplicantPortal.tsx");
+  assert.match(source, /if \(!import\.meta\.env\.DEV\) return <LiveApplicantHome \/>/);
+});
+
+test("production ministerial application explicitly prefers Supabase", () => {
+  const source = read("apps/web/src/applicant/MinisterialApplicationPortal.tsx");
+  assert.match(source, /if \(!import\.meta\.env\.DEV\) return <LiveMinisterialApplication \/>/);
 });
 
 test("production staff applicants route uses the live Supabase screens", () => {
@@ -39,4 +42,10 @@ test("production staff applicants route uses the live Supabase screens", () => {
   assert.match(source, /import LiveStaffApplicant from ".\/staff\/LiveStaffApplicant";/);
   assert.match(source, /<Route path="\/staff" element={<LiveStaffHome \/>} \/>/);
   assert.match(source, /<Route path="\/staff\/:id" element={<LiveStaffApplicant \/>} \/>/);
+});
+
+test("local demo login is development-only", () => {
+  const source = read("apps/web/src/applicant/Login.tsx");
+  assert.match(source, /const showDemoAccounts = import\.meta\.env\.DEV;/);
+  assert.match(source, /if \(showDemoAccounts\)/);
 });
