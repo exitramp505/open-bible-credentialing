@@ -84,7 +84,6 @@ set json_schema = excluded.json_schema,
     source_form_id = excluded.source_form_id,
     source_metadata = excluded.source_metadata;
 
--- Applicant browser access is limited to the applicant's own active credential file.
 grant insert, update on public.form_submissions to authenticated;
 
 drop policy if exists applicant_insert_own_form_submissions on public.form_submissions;
@@ -135,8 +134,8 @@ with check (
   )
 );
 
--- Doctrine-only reviewers must not automatically see this sensitive application.
 drop policy if exists owner_form_submissions on public.form_submissions;
+drop policy if exists form_submissions_select on public.form_submissions;
 create policy "form_submissions_select"
 on public.form_submissions
 for select
@@ -296,7 +295,6 @@ $$;
 revoke all on function public.submit_applicant_form(uuid, text, jsonb) from public, anon;
 grant execute on function public.submit_applicant_form(uuid, text, jsonb) to authenticated;
 
--- Final submissions are versioned once; autosaves do not create noisy history rows.
 create or replace function app_private.capture_submitted_form_version()
 returns trigger
 language plpgsql
