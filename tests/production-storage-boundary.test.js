@@ -1,0 +1,51 @@
+import test from "node:test";
+import assert from "node:assert/strict";
+import fs from "node:fs";
+
+function read(path) {
+  return fs.readFileSync(new URL(`../${path}`, import.meta.url), "utf8");
+}
+
+const legacyKeys = [
+  "obe-credentialing-local-v2",
+  "obe-credentialing-local-v1",
+  "obe-credentialing-session-v1",
+  "obe-credentialing-accounts-v1",
+  "obe-credentialing-applicant-accounts-v1",
+  "obe-ministerial-application-drafts-v1",
+  "obe-divorce-remarriage-v1",
+  "obe-credentialing-region-contacts-v1"
+];
+
+test("production startup quarantines every legacy prototype storage key", () => {
+  const source = read("apps/web/src/main.tsx");
+  assert.match(source, /if \(import\.meta\.env\.DEV\) return;/);
+  for (const key of legacyKeys) {
+    assert.ok(source.includes(`\"${key}\"`), `main.tsx must quarantine ${key}`);
+  }
+  assert.match(source, /localStorage\.removeItem\(key\)/);
+});
+
+test("production applicant portal explicitly prefers Supabase", () => {
+  const source = read("apps/web/src/applicant/ApplicantPortal.tsx");
+  assert.match(source, /if \(!import\.meta\.env\.DEV\) return <LiveApplicantHome \/>/);
+});
+
+test("production ministerial application explicitly prefers Supabase", () => {
+  const source = read("apps/web/src/applicant/MinisterialApplicationPortal.tsx");
+  assert.match(source, /if \(!import\.meta\.env\.DEV\) return <LiveMinisterialApplication \/>/);
+});
+
+test("production staff applicants route uses the live Supabase screens", () => {
+  const source = read("apps/web/src/App.tsx");
+  assert.match(source, /import LiveStaffHome from ".\/staff\/LiveStaffHome";/);
+  assert.match(source, /import LiveStaffApplicant from ".\/staff\/LiveStaffApplicant";/);
+  assert.match(source, /<Route path="\/staff" element={<LiveStaffHome \/>} \/>/);
+  assert.match(source, /<Route path="\/staff\/:id" element={<LiveStaffApplicant \/>} \/>/);
+});
+
+test("local demo login is development-only", () => {
+  const source = read("apps/web/src/applicant/Login.tsx");
+  assert.match(source, /const showDemoAccounts = import\.meta\.env\.DEV;/);
+  assert.match(source, /if \(showDemoAccounts\)/);
+});
