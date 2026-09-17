@@ -75,9 +75,13 @@ export default function Login() {
     setBusy(true);
     try {
       const client = requireSupabase();
+      const emailRedirectTo = new URL("/staff", window.location.origin).toString();
       const { error: otpError } = await client.auth.signInWithOtp({
         email: normalized,
-        options: { shouldCreateUser: true }
+        options: {
+          shouldCreateUser: true,
+          emailRedirectTo
+        }
       });
       if (otpError) throw otpError;
       setNotice("If this email has credentialing staff access, a secure sign-in link has been sent. Check your inbox and spam folder.");
