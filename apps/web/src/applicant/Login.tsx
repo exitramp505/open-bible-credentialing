@@ -1,7 +1,8 @@
 import { FormEvent, useState } from "react";
 import { Link, useNavigate } from "react-router-dom";
-import { signInLiveApplicant } from "../lib/liveApplicant";
-import { isSupabaseConfigured } from "../lib/supabase";
+import { getLiveApplicantContext } from "../lib/liveApplicant";
+import { getLiveStaffContext } from "../lib/references";
+import { isSupabaseConfigured, requireSupabase } from "../lib/supabase";
 import { DEMO_STAFF, signIn } from "../lib/session";
 
 const showDemoAccounts = import.meta.env.DEV;
@@ -31,8 +32,27 @@ export default function Login() {
         if (!isSupabaseConfigured()) throw localError;
       }
 
-      await signInLiveApplicant(email, password);
-      navigate("/me");
+      const client = requireSupabase();
+      const { error: authError } = await client.auth.signInWithPassword({
+        email: email.trim().toLowerCase(),
+        password
+      });
+      if (authError) throw authError;
+
+      const staff = await getLiveStaffContext();
+      if (staff) {
+        navigate("/staff/references");
+        return;
+      }
+
+      const applicant = await getLiveApplicantContext();
+      if (applicant) {
+        navigate("/me");
+        return;
+      }
+
+      await client.auth.signOut();
+      throw new Error("This account is not attached to an active credentialing applicant or staff role.");
     } catch (err) {
       setError(err instanceof Error ? err.message : "Sign-in failed.");
     } finally {
@@ -46,7 +66,7 @@ export default function Login() {
       <h1>Sign in</h1>
       <form className="card" style={{ maxWidth: 720 }} onSubmit={(event) => void onSubmit(event)}>
         <p className="muted">
-          Applicants create an account from the invitation sent after RED approval, then sign in here with that email and password.
+          Applicants sign in from the account created after RED approval. Credentialing staff use their assigned staff account.
         </p>
 
         {showDemoAccounts && (
@@ -56,28 +76,13 @@ export default function Login() {
             </p>
             <table className="table">
               <thead>
-                <tr>
-                  <th>Account</th>
-                  <th>Email</th>
-                  <th>Sees</th>
-                </tr>
+                <tr><th>Account</th><th>Email</th><th>Sees</th></tr>
               </thead>
               <tbody>
                 {DEMO_STAFF.map((row) => (
                   <tr key={row.email}>
                     <td>{row.name}</td>
-                    <td>
-                      <button
-                        type="button"
-                        className="link"
-                        onClick={() => {
-                          setEmail(row.email);
-                          setPassword("openbible");
-                        }}
-                      >
-                        {row.email}
-                      </button>
-                    </td>
+                    <td><button type="button" className="link" onClick={() => { setEmail(row.email); setPassword("openbible"); }}>{row.email}</button></td>
                     <td className="muted">{row.description}</td>
                   </tr>
                 ))}
@@ -88,28 +93,12 @@ export default function Login() {
 
         {error && <div className="errors">{error}</div>}
         <label>Email</label>
-        <input
-          type="email"
-          value={email}
-          onChange={(e) => setEmail(e.target.value)}
-          autoComplete="username"
-          required
-        />
+        <input type="email" value={email} onChange={(e) => setEmail(e.target.value)} autoComplete="username" required />
         <label>Password</label>
-        <input
-          type="password"
-          value={password}
-          onChange={(e) => setPassword(e.target.value)}
-          autoComplete="current-password"
-          required
-        />
+        <input type="password" value={password} onChange={(e) => setPassword(e.target.value)} autoComplete="current-password" required />
         <div className="actions">
-          <button className="btn btn-primary" type="submit" disabled={busy}>
-            {busy ? "Signing in…" : "Sign in"}
-          </button>
-          <Link className="btn btn-secondary" to="/start">
-            I need to begin as an applicant
-          </Link>
+          <button className="btn btn-primary" type="submit" disabled={busy}>{busy ? "Signing in…" : "Sign in"}</button>
+          <Link className="btn btn-secondary" to="/start">I need to begin as an applicant</Link>
         </div>
       </form>
     </div>

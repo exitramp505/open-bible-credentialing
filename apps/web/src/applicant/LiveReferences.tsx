@@ -1,0 +1,254 @@
+import { FormEvent, useEffect, useMemo, useState } from "react";
+import { Link, Navigate } from "react-router-dom";
+import { getLiveApplicantContext, getLiveAuthSession, type LiveApplicantContext } from "../lib/liveApplicant";
+import {
+  getApplicantReferenceContext,
+  replaceApplicantReference,
+  saveApplicantReferenceContacts,
+  sendApplicantReferenceReminder,
+  sendApplicantReferenceRequests,
+  type ApplicantReferenceContext,
+  type ApplicantReferenceRequest,
+  type ReferenceContactInput,
+  type ReferenceType
+} from "../lib/references";
+
+type DraftContact = ReferenceContactInput & { key: string };
+
+function blank(slotNumber: number | null, referenceType: ReferenceType, key: string): DraftContact {
+  return { key, slotNumber, referenceType, recipientName: "", recipientEmail: "", recipientPhone: "", relationshipCapacity: "", organizationName: "" };
+}
+
+function requestToDraft(request: ApplicantReferenceRequest): DraftContact {
+  return {
+    key: request.id,
+    slotNumber: request.slotNumber,
+    referenceType: request.referenceType,
+    recipientName: request.recipientName,
+    recipientEmail: request.recipientEmail,
+    recipientPhone: request.recipientPhone || "",
+    relationshipCapacity: request.relationshipCapacity || "",
+    organizationName: request.organizationName || ""
+  };
+}
+
+function statusLabel(status: ApplicantReferenceRequest["status"]) {
+  return ({ draft: "Draft", queued: "Queued", sent: "Sent", delivered: "Delivered", opened: "Opened", submitted: "Completed", expired: "Expired", replaced: "Replaced", cancelled: "Cancelled", delivery_failed: "Delivery issue" } as Record<string, string>)[status] || status;
+}
+
+export default function LiveReferences() {
+  const [signedIn, setSignedIn] = useState(true);
+  const [loading, setLoading] = useState(true);
+  const [busy, setBusy] = useState(false);
+  const [context, setContext] = useState<LiveApplicantContext | null>(null);
+  const [references, setReferences] = useState<ApplicantReferenceContext | null>(null);
+  const [pastorAvailable, setPastorAvailable] = useState<boolean | null>(null);
+  const [pastorExplanation, setPastorExplanation] = useState("");
+  const [contacts, setContacts] = useState<DraftContact[]>([]);
+  const [errors, setErrors] = useState<string[]>([]);
+  const [notice, setNotice] = useState("");
+  const [replaceId, setReplaceId] = useState<string | null>(null);
+  const [replacement, setReplacement] = useState<DraftContact>(blank(null, "individual", "replacement"));
+
+  async function refresh() {
+    const next = await getApplicantReferenceContext();
+    setReferences(next);
+    if (next?.referenceSetId) {
+      setPastorAvailable(next.pastorAvailable);
+      setPastorExplanation(next.pastorUnavailableExplanation || "");
+      if (next.requests.length) setContacts(next.requests.map(requestToDraft));
+    }
+  }
+
+  useEffect(() => {
+    let current = true;
+    void (async () => {
+      try {
+        const auth = await getLiveAuthSession();
+        if (!current) return;
+        if (!auth) {
+          setSignedIn(false);
+          return;
+        }
+        const applicant = await getLiveApplicantContext();
+        if (!current) return;
+        if (!applicant) throw new Error("Your credentialing file could not be loaded.");
+        setContext(applicant);
+        const existing = await getApplicantReferenceContext();
+        if (!current) return;
+        setReferences(existing);
+        const answers = applicant.applicationFormAnswers || {};
+        const denom = answers.currentCredential === "yes" || answers.formerCredential === "yes";
+        if (existing?.referenceSetId) {
+          setPastorAvailable(existing.pastorAvailable);
+          setPastorExplanation(existing.pastorUnavailableExplanation || "");
+          if (existing.requests.length) setContacts(existing.requests.map(requestToDraft));
+        } else {
+          const hasPastor = Boolean(String(answers.pastorName || "").trim() || String(answers.pastorEmail || "").trim());
+          setPastorAvailable(hasPastor ? true : null);
+          const initial = [
+            { ...blank(1, "pastor", "slot-1"), recipientName: String(answers.pastorName || ""), recipientEmail: String(answers.pastorEmail || ""), relationshipCapacity: "Lead Pastor", organizationName: String(answers.churchName || "") },
+            blank(2, "individual", "slot-2"),
+            blank(3, "individual", "slot-3")
+          ];
+          if (denom) initial.push({ ...blank(null, "denomination", "denomination"), organizationName: String(answers.currentCredentialBody || answers.formerCredentialBody || "") });
+          setContacts(initial);
+        }
+      } catch (err) {
+        if (current) setErrors([err instanceof Error ? err.message : "Could not load references."]);
+      } finally {
+        if (current) setLoading(false);
+      }
+    })();
+    return () => { current = false; };
+  }, []);
+
+  const denominationRequired = useMemo(() => {
+    if (references?.referenceSetId) return references.denominationRequired;
+    const answers = context?.applicationFormAnswers || {};
+    return answers.currentCredential === "yes" || answers.formerCredential === "yes";
+  }, [context, references]);
+
+  const sent = Boolean(references?.referenceSetId && references.status !== "draft" && references.status !== "not_started");
+
+  function updateContact(key: string, field: keyof DraftContact, value: string) {
+    setContacts((rows) => rows.map((row) => row.key === key ? { ...row, [field]: value } : row));
+    setErrors([]);
+  }
+
+  function changePastor(value: boolean) {
+    setPastorAvailable(value);
+    setContacts((rows) => rows.map((row) => row.slotNumber === 1 ? { ...row, referenceType: value ? "pastor" : "pastor_substitute", relationshipCapacity: value ? (row.relationshipCapacity || "Lead Pastor") : "" } : row));
+  }
+
+  async function save(event?: FormEvent) {
+    event?.preventDefault();
+    if (!context) return;
+    const found: string[] = [];
+    if (pastorAvailable === null) found.push("Tell us whether you currently have a pastor.");
+    if (pastorAvailable === false && !pastorExplanation.trim()) found.push("Please explain why you do not currently have a pastor.");
+    const active = contacts.filter((item) => denominationRequired || item.referenceType !== "denomination");
+    for (const item of active) {
+      if (!item.recipientName.trim() || !item.recipientEmail.trim()) found.push(`Reference ${item.slotNumber || "denomination"} needs a name and email.`);
+    }
+    if (found.length) { setErrors(found); return; }
+    setBusy(true); setErrors([]); setNotice("");
+    try {
+      const payload = active.map(({ key: _key, ...row }) => row);
+      const next = await saveApplicantReferenceContacts(context.applicationId, Boolean(pastorAvailable), pastorExplanation, payload);
+      setReferences(next);
+      setContacts(next.requests.map(requestToDraft));
+      setNotice("Reference contacts saved.");
+    } catch (err) {
+      setErrors([err instanceof Error ? err.message : "Could not save references."]);
+    } finally { setBusy(false); }
+  }
+
+  async function sendRequests() {
+    if (!context) return;
+    setBusy(true); setErrors([]); setNotice("");
+    try {
+      if (!references?.referenceSetId) await save();
+      await sendApplicantReferenceRequests(context.applicationId);
+      await refresh();
+      setNotice("Reference requests sent.");
+    } catch (err) {
+      setErrors([err instanceof Error ? err.message : "Could not send reference requests."]);
+    } finally { setBusy(false); }
+  }
+
+  async function remind(requestId: string) {
+    setBusy(true); setErrors([]); setNotice("");
+    try {
+      await sendApplicantReferenceReminder(requestId);
+      await refresh();
+      setNotice("Reminder sent.");
+    } catch (err) { setErrors([err instanceof Error ? err.message : "Could not send reminder."]); }
+    finally { setBusy(false); }
+  }
+
+  async function replace() {
+    if (!replaceId) return;
+    setBusy(true); setErrors([]); setNotice("");
+    try {
+      const { key: _key, slotNumber: _slot, ...payload } = replacement;
+      await replaceApplicantReference(replaceId, payload);
+      setReplaceId(null);
+      setReplacement(blank(null, "individual", "replacement"));
+      await refresh();
+      setNotice("Replacement reference request sent.");
+    } catch (err) { setErrors([err instanceof Error ? err.message : "Could not replace reference."]); }
+    finally { setBusy(false); }
+  }
+
+  if (!signedIn) return <Navigate to="/login" replace />;
+  if (loading) return <div className="wrap"><p className="muted">Loading references…</p></div>;
+  if (!context) return <div className="wrap"><h1>References</h1><div className="errors">{errors.join(" ")}</div></div>;
+  if (context.applicationFormStatus !== "submitted") return <div className="wrap"><h1>References</h1><p className="muted">Submit your ministerial credential application before entering references.</p><Link to="/me/application">Return to application</Link></div>;
+
+  return (
+    <div className="wrap">
+      <p className="eyebrow">{context.displayId} · References</p>
+      <h1>Ministerial references</h1>
+      <p className="lede">Provide three references. One must be your current pastor. If you do not currently have a pastor, explain why and provide another qualified person instead.</p>
+      <p className="muted">Your references’ answers are confidential. You will see when each request is sent, opened, and completed, but you will not see their responses.</p>
+      {errors.length > 0 && <div className="errors">{errors.map((item) => <div key={item}>{item}</div>)}</div>}
+      {notice && <div className="card" style={{ marginBottom: 16 }}><strong>{notice}</strong></div>}
+
+      {!sent ? (
+        <form onSubmit={(event) => void save(event)}>
+          <section className="card">
+            <p className="label">Pastor reference</p>
+            <label>Do you currently have a pastor?</label>
+            <select value={pastorAvailable === null ? "" : pastorAvailable ? "yes" : "no"} onChange={(e) => e.target.value && changePastor(e.target.value === "yes")} required>
+              <option value="">Choose…</option><option value="yes">Yes</option><option value="no">No</option>
+            </select>
+            {pastorAvailable === false && <><label>Please explain why you do not currently have a pastor.</label><textarea value={pastorExplanation} onChange={(e) => setPastorExplanation(e.target.value)} required /></>}
+          </section>
+
+          {contacts.filter((item) => item.referenceType !== "denomination").sort((a,b) => (a.slotNumber || 9) - (b.slotNumber || 9)).map((item) => (
+            <section className="card" key={item.key} style={{ marginTop: 16 }}>
+              <p className="label">Reference {item.slotNumber}{item.slotNumber === 1 ? pastorAvailable === false ? " · Pastor substitute" : " · Pastor" : ""}</p>
+              {item.slotNumber !== 1 && <><label>Reference type</label><select value={item.referenceType} onChange={(e) => updateContact(item.key, "referenceType", e.target.value)}><option value="individual">Individual / ministry reference</option><option value="employer">Employer</option></select></>}
+              <label>Name</label><input value={item.recipientName} onChange={(e) => updateContact(item.key, "recipientName", e.target.value)} required />
+              <label>Email</label><input type="email" value={item.recipientEmail} onChange={(e) => updateContact(item.key, "recipientEmail", e.target.value)} required />
+              <label>Phone <span className="muted">(optional)</span></label><input type="tel" value={item.recipientPhone} onChange={(e) => updateContact(item.key, "recipientPhone", e.target.value)} />
+              <label>Relationship / capacity</label><input value={item.relationshipCapacity} onChange={(e) => updateContact(item.key, "relationshipCapacity", e.target.value)} />
+              <label>Church / organization <span className="muted">(optional)</span></label><input value={item.organizationName} onChange={(e) => updateContact(item.key, "organizationName", e.target.value)} />
+            </section>
+          ))}
+
+          {denominationRequired && contacts.filter((item) => item.referenceType === "denomination").map((item) => (
+            <section className="card" key={item.key} style={{ marginTop: 16 }}>
+              <p className="label">Additional required reference</p><h2>Denomination / credentialing body</h2>
+              <p className="muted">Because you reported current or former credentials with another body, this reference is required in addition to your three core references.</p>
+              <label>Contact name</label><input value={item.recipientName} onChange={(e) => updateContact(item.key, "recipientName", e.target.value)} required />
+              <label>Email</label><input type="email" value={item.recipientEmail} onChange={(e) => updateContact(item.key, "recipientEmail", e.target.value)} required />
+              <label>Organization</label><input value={item.organizationName} onChange={(e) => updateContact(item.key, "organizationName", e.target.value)} required />
+              <label>Phone <span className="muted">(optional)</span></label><input type="tel" value={item.recipientPhone} onChange={(e) => updateContact(item.key, "recipientPhone", e.target.value)} />
+            </section>
+          ))}
+
+          <div className="actions" style={{ marginTop: 18 }}><button className="btn btn-secondary" type="submit" disabled={busy}>Save contacts</button><button className="btn btn-primary" type="button" onClick={() => void sendRequests()} disabled={busy}>Save and send requests</button><Link className="btn btn-secondary" to="/me">Back to pathway</Link></div>
+        </form>
+      ) : (
+        <>
+          <section className="card">
+            <p className="label">Reference progress</p>
+            <h2>{references?.status === "completed" ? "All required references are complete" : `${references?.submittedCoreCount || 0} of 3 core references complete`}</h2>
+            {denominationRequired && <p className="muted">Denomination reference: {references?.denominationSubmitted ? "Complete" : "Pending"}</p>}
+          </section>
+          {(references?.requests || []).map((item) => (
+            <section className="card" key={item.id} style={{ marginTop: 14 }}>
+              <div className="req-row"><div><strong>{item.recipientName}</strong><br /><span className="muted">{item.isSupplemental ? "Denomination reference" : `Reference ${item.slotNumber}`} · {item.recipientEmail}</span></div><strong>{statusLabel(item.status)}</strong></div>
+              {item.status !== "submitted" && <div className="actions"><button className="btn btn-secondary" type="button" onClick={() => void remind(item.id)} disabled={busy}>Send reminder</button><button className="btn btn-secondary" type="button" onClick={() => { setReplaceId(item.id); setReplacement({ ...blank(null, item.referenceType === "employer" ? "employer" : item.referenceType === "denomination" ? "denomination" : "individual", "replacement"), referenceType: item.referenceType === "pastor" || item.referenceType === "pastor_substitute" ? item.referenceType : item.referenceType }); }}>Replace reference</button></div>}
+            </section>
+          ))}
+          <div className="actions" style={{ marginTop: 18 }}><Link className="btn btn-secondary" to="/me">Back to pathway</Link></div>
+        </>
+      )}
+
+      {replaceId && <section className="card" style={{ marginTop: 18 }}><h2>Replace reference</h2><p className="muted">The old request will remain in the audit history and its link will stop working.</p>{replacement.referenceType !== "pastor" && replacement.referenceType !== "pastor_substitute" && replacement.referenceType !== "denomination" && <><label>Reference type</label><select value={replacement.referenceType} onChange={(e) => setReplacement((r) => ({ ...r, referenceType: e.target.value as ReferenceType }))}><option value="individual">Individual / ministry reference</option><option value="employer">Employer</option></select></>}<label>Name</label><input value={replacement.recipientName} onChange={(e) => setReplacement((r) => ({ ...r, recipientName: e.target.value }))} /><label>Email</label><input type="email" value={replacement.recipientEmail} onChange={(e) => setReplacement((r) => ({ ...r, recipientEmail: e.target.value }))} /><label>Phone</label><input value={replacement.recipientPhone} onChange={(e) => setReplacement((r) => ({ ...r, recipientPhone: e.target.value }))} /><label>Relationship / capacity</label><input value={replacement.relationshipCapacity} onChange={(e) => setReplacement((r) => ({ ...r, relationshipCapacity: e.target.value }))} /><label>Organization</label><input value={replacement.organizationName} onChange={(e) => setReplacement((r) => ({ ...r, organizationName: e.target.value }))} /><div className="actions"><button className="btn btn-primary" type="button" onClick={() => void replace()} disabled={busy}>Replace and send</button><button className="btn btn-secondary" type="button" onClick={() => setReplaceId(null)}>Cancel</button></div></section>}
+    </div>
+  );
+}
