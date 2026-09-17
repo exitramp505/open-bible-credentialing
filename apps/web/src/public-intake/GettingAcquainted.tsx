@@ -1,9 +1,9 @@
-import { FormEvent, useMemo, useState } from "react";
+import { FormEvent, useEffect, useMemo, useState } from "react";
 import { useNavigate } from "react-router-dom";
 import { US_STATES } from "../lib/states";
 import { validateGettingAcquainted } from "@shared/getting-acquainted.js";
 import { suggestRegionCode, suggestDistrict, REGION_NAMES } from "@shared/regions.js";
-import { getRegionContact } from "../lib/regionContacts";
+import { getLiveRegionContact, type RegionContact } from "../lib/regionContacts";
 
 const empty = {
   firstName: "",
@@ -43,12 +43,22 @@ export default function GettingAcquainted() {
   const [form, setForm] = useState(empty);
   const [errors, setErrors] = useState<string[]>([]);
   const [busy, setBusy] = useState(false);
+  const [regionContact, setRegionContact] = useState<RegionContact | null>(null);
   const suggested = useMemo(() => suggestRegionCode(form.address.state), [form.address.state]);
   const suggestedDistrict = useMemo(
     () => suggestDistrict({ regionCode: suggested, state: form.address.state }),
     [suggested, form.address.state]
   );
-  const regionContact = useMemo(() => getRegionContact(suggested), [suggested]);
+
+  useEffect(() => {
+    let current = true;
+    setRegionContact(null);
+    if (!suggested) return () => { current = false; };
+    void getLiveRegionContact(suggested)
+      .then((contact) => { if (current) setRegionContact(contact); })
+      .catch(() => { if (current) setRegionContact(null); });
+    return () => { current = false; };
+  }, [suggested]);
 
   function set(path: string, value: unknown) {
     setForm((prev) => {

@@ -62,7 +62,7 @@ function load(): RegionContact[] {
       return DEFAULTS.map((seed) => saved.find((row) => row.regionCode === seed.regionCode) || seed);
     }
   } catch {
-    /* empty */
+    /* Development-only legacy fallback. */
   }
   return DEFAULTS.map((row) => ({ ...row }));
 }
@@ -75,6 +75,16 @@ function save(rows: RegionContact[]) {
 export function getRegionContact(regionCode: string | null | undefined): RegionContact | null {
   if (!regionCode) return null;
   return load().find((row) => row.regionCode === regionCode) || null;
+}
+
+export async function getLiveRegionContact(regionCode: string | null | undefined): Promise<RegionContact | null> {
+  if (!regionCode) return null;
+  if (import.meta.env.DEV) return getRegionContact(regionCode);
+  const response = await fetch(`/api/region-contact?region=${encodeURIComponent(regionCode)}`);
+  if (response.status === 404) return null;
+  const payload = await response.json().catch(() => ({}));
+  if (!response.ok) throw new Error(String(payload.error || "Could not load regional contact information."));
+  return payload as RegionContact;
 }
 
 export function listRegionContacts(): RegionContact[] {
