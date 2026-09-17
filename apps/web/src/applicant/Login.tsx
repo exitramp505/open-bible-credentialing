@@ -45,7 +45,7 @@ export default function Login() {
 
       const staff = await getLiveStaffContext();
       if (staff) {
-        navigate("/staff");
+        navigate(staff.mustSetPassword ? "/account/password" : "/staff");
         return;
       }
 
@@ -79,7 +79,7 @@ export default function Login() {
       const { error: otpError } = await client.auth.signInWithOtp({
         email: normalized,
         options: {
-          shouldCreateUser: true,
+          shouldCreateUser: false,
           emailRedirectTo
         }
       });

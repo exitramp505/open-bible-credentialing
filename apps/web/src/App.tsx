@@ -27,7 +27,7 @@ import "./staff/interview-committee.css";
 import ChangePassword from "./applicant/ChangePassword";
 import { canManageAccounts } from "./lib/accounts";
 import { signOutLiveApplicant } from "./lib/liveApplicant";
-import { getLiveStaffContext } from "./lib/references";
+import { getLiveStaffContext, type LiveStaffContext } from "./lib/references";
 import { canEditRegionContact, formatRegionContact, getRegionContact } from "./lib/regionContacts";
 import { getSession, isStaff, mustChangePassword, signOut } from "./lib/session";
 import { supabase } from "./lib/supabase";
@@ -51,6 +51,7 @@ export default function App() {
   const navigate = useNavigate();
   const [liveSignedIn, setLiveSignedIn] = useState(false);
   const [liveStaff, setLiveStaff] = useState(false);
+  const [liveStaffContext, setLiveStaffContext] = useState<LiveStaffContext | null>(null);
   const onPasswordPage = window.location.pathname === "/account/password";
 
   useEffect(() => {
@@ -59,12 +60,12 @@ export default function App() {
     const refresh = async (signedIn: boolean) => {
       if (!current) return;
       setLiveSignedIn(signedIn);
-      if (!signedIn) { setLiveStaff(false); return; }
+      if (!signedIn) { setLiveStaff(false); setLiveStaffContext(null); return; }
       try {
         const staff = await getLiveStaffContext();
-        if (current) setLiveStaff(Boolean(staff));
+        if (current) { setLiveStaff(Boolean(staff)); setLiveStaffContext(staff); }
       } catch {
-        if (current) setLiveStaff(false);
+        if (current) { setLiveStaff(false); setLiveStaffContext(null); }
       }
     };
     void supabase.auth.getSession().then(({ data }) => void refresh(Boolean(data.session)));
@@ -77,7 +78,7 @@ export default function App() {
     if (liveSignedIn && supabase) {
       try { await signOutLiveApplicant(); } catch { /* auth state refreshes on next load */ }
     }
-    setLiveSignedIn(false); setLiveStaff(false); navigate("/login");
+    setLiveSignedIn(false); setLiveStaff(false); setLiveStaffContext(null); navigate("/login");
   }
 
   const signedIn = Boolean(session) || liveSignedIn;
@@ -101,6 +102,7 @@ export default function App() {
               <NavLink to="/staff/references">References</NavLink>
               <NavLink to="/staff/doctrine">Doctrine</NavLink>
               <NavLink to="/staff/background-checks">Background checks</NavLink>
+              {liveStaffContext?.canManageAccounts && <NavLink to="/staff/accounts">Accounts</NavLink>}
               <NavLink to="/staff/region">Region settings</NavLink>
             </> : <NavLink to="/me">My pathway</NavLink>}
             <button className="link" onClick={() => void handleSignOut()}>Sign out</button>
@@ -108,6 +110,7 @@ export default function App() {
         </nav>
       </header>
       {mustChangePassword(session) && !onPasswordPage ? <Navigate to="/account/password" replace /> : null}
+      {liveStaffContext?.mustSetPassword && !onPasswordPage ? <Navigate to="/account/password" replace /> : null}
       <Routes>
         <Route path="/" element={<Landing />} />
         <Route path="/start" element={<GettingAcquainted />} />
