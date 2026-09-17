@@ -1,0 +1,25 @@
+import { useEffect, useState } from "react";
+import { useParams } from "react-router-dom";
+import { getLiveStaffContext } from "../lib/references";
+import LiveStaffApplicant from "./LiveStaffApplicant";
+import SitWaiverPanel from "./SitWaiverPanel";
+
+export default function StaffApplicantPage() {
+  const { id = "" } = useParams();
+  const [canDecide, setCanDecide] = useState(false);
+
+  useEffect(() => {
+    let current = true;
+    void getLiveStaffContext().then((staff) => {
+      if (!current || !staff) return;
+      const roles = new Set(staff.roles.map((item) => item.role));
+      setCanDecide(roles.has("red") || roles.has("credentialing_manager") || roles.has("national_administrator"));
+    }).catch(() => undefined);
+    return () => { current = false; };
+  }, []);
+
+  return <>
+    <LiveStaffApplicant />
+    {id && <div className="wrap wide" style={{ paddingTop: 0 }}><SitWaiverPanel applicationId={id} canDecide={canDecide} /></div>}
+  </>;
+}
