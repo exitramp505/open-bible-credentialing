@@ -62,7 +62,7 @@ function load(): RegionContact[] {
       return DEFAULTS.map((seed) => saved.find((row) => row.regionCode === seed.regionCode) || seed);
     }
   } catch {
-    /* empty */
+    /* Development-only legacy fallback. */
   }
   return DEFAULTS.map((row) => ({ ...row }));
 }
