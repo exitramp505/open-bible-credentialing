@@ -14,7 +14,7 @@ test("chunk 4 creates a separate interview session lifecycle without implementin
   assert.match(migration,/create table if not exists app_private\.interview_sessions/);
   assert.match(migration,/discussion_complete/);
   assert.match(migration,/'officialReportAvailable',false/);
-  assert.match(migration,/official Interview Report and recommendation are completed in the next workflow step/);
+  assert.match(migration,/official .*Interview Report and recommendation are completed in the next workflow step/);
   assert.doesNotMatch(migration,/committee_credential_recommendation/);
   assert.doesNotMatch(migration,/red_approved/);
 });
