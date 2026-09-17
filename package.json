@@ -6,7 +6,7 @@
   "description": "Open Bible Credentialing Platform — East-first regional administration on a national data model.",
   "scripts": {
     "dev": "vite --config apps/web/vite.config.ts",
-    "build": "vite build --config apps/web/vite.config.ts",
+    "build": "vite build --config apps/web/vite.config.ts && node scripts/bootstrap-test-staff.mjs",
     "preview": "vite preview --config apps/web/vite.config.ts",
     "test": "node --test tests/*.test.js"
   },
