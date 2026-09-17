@@ -420,7 +420,7 @@ as $$
   ),
   aggregate_context as (
     select
-      max(user_id) as user_id,
+      (array_agg(user_id))[1] as user_id,
       max(email) as email,
       count(*) as role_count,
       jsonb_agg(
