@@ -63,7 +63,7 @@ export default function ChangePassword() {
       const staff = await getLiveStaffContext();
       if (staff) {
         await completeLiveStaffPasswordSetup();
-        navigate("/staff", { replace: true });
+        window.location.replace("/staff");
       } else {
         navigate("/me", { replace: true });
       }
