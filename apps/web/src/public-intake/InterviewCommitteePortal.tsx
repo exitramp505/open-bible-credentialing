@@ -15,6 +15,7 @@ import {
   type CommitteePortalContext
 } from "../lib/interviewCommittees";
 import type { PacketDocument } from "../lib/interviewPackets";
+import InterviewWorkspacePortalSection from "./InterviewWorkspacePortalSection";
 
 const EMPTY_MEMBER: CommitteeMemberInput = {
   name: "",
@@ -245,6 +246,15 @@ export default function InterviewCommitteePortal() {
       {context.committee.status === "ready" && <p className="muted">Changing the roster reopens committee setup and automatically revokes participant packet links.</p>}
       {context.committee.status === "draft" && context.validation.valid && <div className="actions"><button className="btn btn-primary" disabled={busy === "ready"} onClick={() => void markReady()}>{busy === "ready" ? "Confirming…" : "Confirm committee ready"}</button></div>}
     </section>}
+
+    <InterviewWorkspacePortalSection
+      token={token}
+      workspace={context.workspace}
+      members={context.members}
+      currentMemberId={context.member.memberId}
+      isLeader={isLeader}
+      onWorkspace={(workspace) => setContext((current) => current ? { ...current, workspace } : current)}
+    />
 
     {packet ? <article className="packet-sheet committee-packet" style={{ marginTop: 22 }}>
       <header className="packet-cover">

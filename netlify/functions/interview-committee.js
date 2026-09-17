@@ -70,6 +70,43 @@ export default async (request) => {
       return json(200, data);
     }
 
+    if (action === "saveSchedule") {
+      const data = await rpc(supabase, "server_leader_save_interview_schedule", {
+        p_token: token,
+        p_payload: body.payload || {}
+      });
+      return json(200, data);
+    }
+
+    if (action === "saveQuestionPlan") {
+      const data = await rpc(supabase, "server_leader_save_interview_question_plan", {
+        p_token: token,
+        p_assignments: Array.isArray(body.assignments) ? body.assignments : []
+      });
+      return json(200, data);
+    }
+
+    if (action === "updateChecklist") {
+      const key = String(body.key || "");
+      if (!key) return json(400, { error: "Checklist item is required." });
+      const data = await rpc(supabase, "server_leader_update_interview_checklist", {
+        p_token: token,
+        p_key: key,
+        p_value: Boolean(body.value)
+      });
+      return json(200, data);
+    }
+
+    if (action === "startInterview") {
+      const data = await rpc(supabase, "server_leader_start_interview", { p_token: token });
+      return json(200, data);
+    }
+
+    if (action === "completeDiscussion") {
+      const data = await rpc(supabase, "server_leader_complete_interview_discussion", { p_token: token });
+      return json(200, data);
+    }
+
     if (action === "document") {
       const storagePath = String(body.storagePath || "");
       if (!storagePath) return json(400, { error: "Document is required." });
