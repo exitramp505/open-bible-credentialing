@@ -3,6 +3,7 @@ import { useParams } from "react-router-dom";
 import { getLiveStaffContext } from "../lib/references";
 import InterviewCommitteePanel from "./InterviewCommitteePanel";
 import InterviewPacketPanel from "./InterviewPacketPanel";
+import InterviewWorkspacePanel from "./InterviewWorkspacePanel";
 import LiveStaffApplicant from "./LiveStaffApplicant";
 import SitWaiverPanel from "./SitWaiverPanel";
 
@@ -25,6 +26,7 @@ export default function StaffApplicantPage() {
     {id && <div className="wrap wide" style={{ paddingTop: 0 }}>
       <InterviewPacketPanel applicationId={id} />
       <InterviewCommitteePanel applicationId={id} />
+      <InterviewWorkspacePanel applicationId={id} />
       <SitWaiverPanel applicationId={id} canDecide={canDecide} />
     </div>}
   </>;
