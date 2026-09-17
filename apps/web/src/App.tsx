@@ -16,6 +16,7 @@ import LiveStaffApplicant from "./staff/LiveStaffApplicant";
 import StaffDivorceRemarriage from "./staff/StaffDivorceRemarriage";
 import StaffReferences from "./staff/StaffReferences";
 import StaffDoctrine from "./staff/StaffDoctrine";
+import StaffBackgroundChecks from "./staff/StaffBackgroundChecks";
 import Accounts from "./staff/Accounts";
 import RegionContactPage from "./staff/RegionContact";
 import ChangePassword from "./applicant/ChangePassword";
@@ -94,6 +95,8 @@ export default function App() {
               <NavLink to="/staff">Applicants</NavLink>
               <NavLink to="/staff/references">References</NavLink>
               <NavLink to="/staff/doctrine">Doctrine</NavLink>
+              <NavLink to="/staff/background-checks">Background checks</NavLink>
+              <NavLink to="/staff/region">Region settings</NavLink>
             </> : <NavLink to="/me">My pathway</NavLink>}
             <button className="link" onClick={() => void handleSignOut()}>Sign out</button>
           </> : <NavLink to="/login">Sign in</NavLink>}
@@ -116,6 +119,8 @@ export default function App() {
         <Route path="/staff" element={<LiveStaffHome />} />
         <Route path="/staff/references" element={<StaffReferences />} />
         <Route path="/staff/doctrine" element={<StaffDoctrine />} />
+        <Route path="/staff/background-checks" element={<StaffBackgroundChecks />} />
+        <Route path="/staff/background-checks/:id" element={<StaffBackgroundChecks />} />
         <Route path="/staff/divorce-remarriage" element={<StaffDivorceRemarriage />} />
         <Route path="/staff/accounts" element={<Accounts />} />
         <Route path="/staff/region" element={<RegionContactPage />} />
