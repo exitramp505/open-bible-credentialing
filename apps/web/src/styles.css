@@ -629,3 +629,191 @@ input:focus, select:focus, textarea:focus {
   .manage-flags { justify-content: flex-start; }
   .now-jump { grid-template-columns: 1fr; grid-template-areas: "label" "state" "next" "go"; }
 }
+
+
+/* Applicant-first staff management */
+.applicant-management-list .applicant-list { gap: 14px; }
+.applicant-card.inline-manage {
+  padding: 18px 20px;
+  scroll-margin-top: 86px;
+}
+.applicant-card-name {
+  margin: 0;
+  font-size: 20px;
+  line-height: 1.2;
+}
+.applicant-do-next {
+  width: 100%;
+  margin: 14px 0 8px;
+  padding: 10px 12px;
+  border: 1px solid #ead8ad;
+  border-radius: 12px;
+  background: #fffdf8;
+  color: inherit;
+  font: inherit;
+  cursor: pointer;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  text-align: left;
+}
+.applicant-do-next:hover { background: #fff9eb; }
+.applicant-do-next small,
+.applicant-do-next strong,
+.applicant-do-next em { display: block; }
+.applicant-do-next small {
+  margin-bottom: 1px;
+  color: var(--obe-muted);
+  font-size: 9px;
+  line-height: 1.2;
+  font-weight: 900;
+  letter-spacing: .1em;
+  text-transform: uppercase;
+}
+.applicant-do-next strong {
+  color: var(--obe-navy);
+  font-size: 14px;
+  line-height: 1.35;
+}
+.applicant-do-next em {
+  margin-top: 1px;
+  color: var(--obe-muted);
+  font-size: 11px;
+  font-style: normal;
+  font-weight: 700;
+}
+.applicant-do-next-arrow {
+  flex: 0 0 auto;
+  color: var(--obe-navy);
+  font-size: 18px;
+  font-weight: 800;
+}
+.applicant-card-tools {
+  min-height: 26px;
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 8px 14px;
+  font-size: 11px;
+}
+.applicant-card-tools .muted:last-child { margin-left: auto; }
+.applicant-management-steps {
+  margin-top: 12px;
+  padding-top: 10px;
+  border-top: 1px solid #eef1f6;
+}
+.management-step {
+  margin: 0;
+  border-bottom: 1px solid #eef1f6;
+  scroll-margin-top: 88px;
+}
+.management-step:last-child { border-bottom: 0; }
+.management-step.attention {
+  margin: 3px -6px;
+  padding: 0 6px;
+  border: 1px solid #ead8ad;
+  border-radius: 12px;
+  background: #fffdf8;
+}
+.management-step-toggle {
+  width: 100%;
+  min-height: 48px;
+  padding: 10px 4px;
+  border: 0;
+  background: transparent;
+  color: inherit;
+  font: inherit;
+  cursor: pointer;
+  display: grid;
+  grid-template-columns: minmax(0,1fr) auto 22px;
+  align-items: center;
+  gap: 10px;
+  text-align: left;
+}
+.management-step-title {
+  font-size: 14px;
+  font-weight: 800;
+  color: var(--obe-ink);
+}
+.management-step-chevron {
+  color: var(--obe-muted);
+  font-size: 18px;
+  font-weight: 700;
+  text-align: center;
+}
+.management-step-body {
+  padding: 4px 4px 16px;
+}
+.management-step-body > .card,
+.management-step-body > section.card {
+  margin: 0 !important;
+  padding: 4px 0 0 !important;
+  border: 0 !important;
+  border-radius: 0 !important;
+  box-shadow: none !important;
+  background: transparent !important;
+}
+.management-step-body > .card > .eyebrow:first-child,
+.management-step-body > section.card > .eyebrow:first-child {
+  display: none;
+}
+.management-step-body .packet-builder-head { margin-top: 4px; }
+.inline-management-panel { padding-top: 2px; }
+.inline-substep {
+  margin-top: 8px;
+  border: 1px solid var(--obe-line);
+  border-radius: 11px;
+  background: #fff;
+  overflow: hidden;
+}
+.inline-substep summary {
+  min-height: 44px;
+  padding: 10px 12px;
+  cursor: pointer;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  list-style: none;
+  font-size: 13px;
+}
+.inline-substep summary::-webkit-details-marker { display: none; }
+.inline-substep-body {
+  padding: 12px;
+  border-top: 1px solid #eef1f6;
+}
+.inline-doctrine-essays,
+.inline-red-review { margin-top: 14px; }
+.applicant-note-form { margin-bottom: 14px; }
+.applicant-note-form textarea { min-height: 74px; }
+.applicant-note-list { margin-top: 12px; }
+.applicant-note {
+  padding: 10px 0;
+  border-bottom: 1px solid #eef1f6;
+}
+.applicant-note:last-child { border-bottom: 0; }
+.applicant-note p {
+  margin: 6px 0 0;
+  white-space: pre-wrap;
+  line-height: 1.5;
+}
+.account-settings-page { max-width: 980px; }
+.account-settings-grid {
+  display: grid;
+  grid-template-columns: repeat(2,minmax(0,1fr));
+  gap: 16px;
+}
+.account-settings-grid .card:last-child { grid-column: 1 / -1; }
+.account-settings-grid h2 { margin-top: 4px; }
+.account-settings-grid .btn { margin-top: 10px; }
+
+@media (max-width: 760px) {
+  .applicant-card.inline-manage { padding: 16px; }
+  .applicant-card.inline-manage .applicant-head { display: block; }
+  .applicant-card.inline-manage .progress-num { margin-top: 10px; text-align: left; font-size: 17px; }
+  .applicant-card-tools .muted:last-child { margin-left: 0; }
+  .management-step-toggle { grid-template-columns: minmax(0,1fr) auto 20px; }
+  .account-settings-grid { grid-template-columns: 1fr; }
+  .account-settings-grid .card:last-child { grid-column: auto; }
+}
