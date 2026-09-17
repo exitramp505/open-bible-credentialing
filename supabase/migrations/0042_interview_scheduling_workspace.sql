@@ -345,12 +345,13 @@ begin
     and v_session.id is not null
     and v_session.scheduled_at is not null
     and v_session.status in ('scheduled','draft')
+    and v_meeting_details
     and coalesce((app_private.interview_committee_validation(v_committee.id)->>'valid')::boolean,false);
 
   v_readiness:=jsonb_build_array(
     jsonb_build_object('key','committee','label','Committee roster confirmed','complete',v_committee.status in ('ready','in_progress')),
     jsonb_build_object('key','schedule','label','Applicant interview date and time set','complete',v_session.id is not null and v_session.scheduled_at is not null),
-    jsonb_build_object('key','meeting','label','Meeting / location details entered','complete',v_meeting_details,'blocking',false),
+    jsonb_build_object('key','meeting','label','Meeting / location details entered','complete',v_meeting_details,'blocking',true),
     jsonb_build_object('key','training','label','Committee training / resource kit reviewed','complete',coalesce((v_session.workspace_checklist->>'trainingReviewed')::boolean,false),'blocking',false),
     jsonb_build_object('key','packet','label','Frozen packet reviewed','complete',coalesce((v_session.workspace_checklist->>'packetReviewed')::boolean,false),'blocking',false),
     jsonb_build_object('key','questions','label','Interview questions planned and assigned','complete',jsonb_array_length(v_assignments)>0,'blocking',false)
