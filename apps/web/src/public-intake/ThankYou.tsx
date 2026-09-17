@@ -12,14 +12,16 @@ export default function ThankYou() {
     };
   };
 
+  if (!state?.displayId) return <div className="wrap"><h1>No submission receipt</h1>
+    <p>This page does not confirm that a form was saved.</p><Link to="/start">Go to Getting Acquainted</Link></div>;
+
   return (
     <div className="wrap">
-      <p className="eyebrow">Received</p>
-      <h1>Thank you. Your Getting Acquainted form is in.</h1>
+      <p className="eyebrow">{state.demo ? "Local demo" : "Received"}</p>
+      <h1>{state.demo ? "Demo form saved in this browser." : "Thank you. Your Getting Acquainted form is in."}</h1>
       <div className="card">
         <p className="muted">
-          Your District Director will review this first. The current standard is three business
-          days. Then the Regional Executive Director reviews it. When the RED approves, you will
+          Regional staff will confirm routing before district and regional review. When the RED approves, you will
           receive an email with a link to create your account. That account attaches to this file —
           do not submit Getting Acquainted again.
         </p>

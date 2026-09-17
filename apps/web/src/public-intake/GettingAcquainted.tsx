@@ -1,4 +1,4 @@
-import { FormEvent, useMemo, useState } from "react";
+import { FormEvent, useMemo, useRef, useState } from "react";
 import { useNavigate } from "react-router-dom";
 import { US_STATES } from "../lib/states";
 import {
@@ -7,6 +7,8 @@ import {
 } from "@shared/getting-acquainted.js";
 import { suggestRegionCode, suggestDistrict, REGION_NAMES } from "@shared/regions.js";
 import { submitGettingAcquainted } from "../lib/store";
+import { submitIntake } from "../lib/intake.js";
+import { DEMO_MODE } from "../lib/demo";
 import { getRegionContact } from "../lib/regionContacts";
 
 const empty = {
@@ -38,6 +40,9 @@ export default function GettingAcquainted() {
   const [form, setForm] = useState(empty);
   const [errors, setErrors] = useState<string[]>([]);
   const [busy, setBusy] = useState(false);
+  const pending = useRef(false);
+  const submissionKey = useRef(crypto.randomUUID());
+  const [website, setWebsite] = useState("");
   const suggested = useMemo(() => suggestRegionCode(form.address.state), [form.address.state]);
   const suggestedDistrict = useMemo(
     () => suggestDistrict({ regionCode: suggested, state: form.address.state }),
@@ -60,6 +65,7 @@ export default function GettingAcquainted() {
 
   async function onSubmit(event: FormEvent) {
     event.preventDefault();
+    if (pending.current) return;
     const payload = {
       ...form,
       pastor: { ...form.pastor, supportive: Boolean(form.pastor.supportive) }
@@ -69,23 +75,23 @@ export default function GettingAcquainted() {
       setErrors(found);
       return;
     }
+    pending.current = true;
     setBusy(true);
     setErrors([]);
     const answers = buildGettingAcquaintedAnswers(payload);
     try {
-      const record = submitGettingAcquainted(answers);
-      navigate("/received", {
-        state: {
-          displayId: record.displayId,
-          workflowState: record.workflowState,
-          suggestedRegionCode: record.suggestedRegionCode,
-          additionalRedReviewRequired: record.exceptionStatus === "additional_red_review_required",
-          message: "This applicant is now on the staff pipeline in this browser."
-        }
-      });
+      if (DEMO_MODE) {
+        const record = submitGettingAcquainted(answers);
+        navigate("/received", { state: { displayId: record.displayId, demo: true,
+          message: "Demo only. Nothing was sent to regional staff." } });
+      } else {
+        const receipt = await submitIntake({ ...answers, website }, submissionKey.current);
+        navigate("/received", { state: receipt });
+      }
     } catch (err) {
       setErrors([err instanceof Error ? err.message : "Could not save the application."]);
     } finally {
+      pending.current = false;
       setBusy(false);
     }
   }
@@ -95,16 +101,19 @@ export default function GettingAcquainted() {
       <p className="eyebrow">Step 1 of the pathway</p>
       <h1>Getting Acquainted</h1>
       <p className="lede">
-        You do not need an account yet. After this form, your District Director reviews it within
-        three business days, then the Regional Executive Director. If approved, we will invite you
-        to continue.
+        You do not need an account yet. Regional staff will first confirm routing.
+        Your form then follows the district and regional review process.
       </p>
       <div className="progress" aria-hidden="true">
         <span className={step >= 0 ? "on" : ""} />
         <span className={step >= 1 ? "on" : ""} />
         <span className={step >= 2 ? "on" : ""} />
       </div>
+      {DEMO_MODE && <p className="errors">Local demo — use fictional information only.</p>}
       <form className="card" onSubmit={onSubmit}>
+        <div hidden aria-hidden="true">
+          <input name="website" tabIndex={-1} autoComplete="off" value={website} onChange={(e) => setWebsite(e.target.value)} />
+        </div>
         {errors.length > 0 && (
           <div className="errors">
             {errors.map((err) => (
@@ -178,9 +187,9 @@ export default function GettingAcquainted() {
               value={suggested ? REGION_NAMES[suggested as keyof typeof REGION_NAMES] : "Not in a mapped Open Bible region yet"}
             />
             <p className="muted">
-              Region is assigned from your mailing state.
+              Your mailing state suggests a region. Staff confirm district routing.
               {suggestedDistrict
-                ? ` District will be ${suggestedDistrict}.`
+                ? ` Suggested district: ${suggestedDistrict}.`
                 : " If your state is split across districts, regional staff will assign yours."}
             </p>
           </>

@@ -12,24 +12,46 @@ This is a sister product to [CMC Pathway](https://github.com/exitramp505/CMC-Pat
 - Workflow helpers, region suggestion, RLS-shaped role tests
 - Postgres migrations for org, identity, applications, forms, exceptions
 
-Supabase persistence of live applicants is the next wiring step. Until `SUPABASE_SERVICE_ROLE_KEY` is set, submit validates and does not write production data.
+Getting Acquainted now has a transactional Supabase save path. It is **disabled
+by default** until configured and verified with synthetic staging data. It no
+longer reports success when no database write occurred. Staff/applicant account
+screens remain local prototypes, not production authentication.
+
+See [implementation status](docs/implementation-status.md) for the handoff,
+security changes, test coverage, and remaining work.
 
 ## Local
 
 ```bash
-npm install
+npm ci
 npm test
 npm run dev
 ```
 
-Open http://localhost:5173
+Open http://localhost:5173. To walk through the original browser-only prototype,
+set `VITE_DEMO_MODE=true` in `.env.local`; use fictional information only. This
+mode is disabled in production builds. For the server-backed form, run through
+Netlify's local development gateway so `/api/*` reaches the functions. Vite alone
+serves the UI and cannot save server-backed intake.
 
 ## Supabase
 
 1. Create a dedicated project (not the CMC project).
-2. Run `supabase/migrations/` in order, then `supabase/seed/001_organization_regions.sql`.
+2. Run every file in `supabase/migrations/` in order, then both files in `supabase/seed/` in order.
 3. Copy `.env.example` to `.env` and fill keys.
-4. Never put real applicant PII in staging.
+4. Set server-only `SUPABASE_URL`, `SUPABASE_SERVICE_ROLE_KEY`, and a random
+   `INTAKE_HASH_SECRET` (at least 32 bytes) in the Netlify environment. Never use
+   a `VITE_` prefix for secrets. Keep `INTAKE_ENABLED=false` until ready to test.
+5. On synthetic staging only, set `INTAKE_ENABLED=true`, submit twice with the
+   same request key, verify one saved application, and verify regional access.
+   Check the Supabase Security Advisor and concurrent submissions on hosted
+   Postgres. No migration is applied automatically by the build.
+6. Never put real applicant PII in staging or enable real intake before staff
+   authentication and processing are connected. Invitation sending is disabled.
+
+`npm test` includes an embedded PostgreSQL suite; no live database credentials
+or Docker are needed. It runs migrations and real RLS roles with a minimal local
+Supabase auth fixture. Hosted integration verification remains a separate step.
 
 ## Hosting
 

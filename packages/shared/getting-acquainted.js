@@ -4,6 +4,14 @@ export const MARITAL_STATUSES = ["single", "married", "widowed", "divorced", "ot
 
 export function validateGettingAcquainted(input) {
   const errors = [];
+  if (!input || typeof input !== "object" || Array.isArray(input)) return ["Invalid form."];
+  for (const field of ["address", "pastor", "marital"]) {
+    if (!input[field] || typeof input[field] !== "object" || Array.isArray(input[field])) errors.push(`${field} is invalid.`);
+  }
+  for (const path of ["pastor.supportive", "marital.previousMarriages"]) {
+    if (typeof get(input, path) !== "boolean") errors.push(`${path} must be yes or no.`);
+  }
+  if (!MARITAL_STATUSES.includes(input.marital?.status)) errors.push("Marital status is invalid.");
   const required = [
     ["firstName", "First name"],
     ["lastName", "Last name"],
@@ -31,6 +39,7 @@ export function validateGettingAcquainted(input) {
 
   for (const [path, label] of required) {
     const value = get(input, path);
+    if (value != null && typeof value !== "string" && typeof value !== "boolean") errors.push(`${label} is invalid.`);
     if (value === undefined || value === null || String(value).trim() === "") {
       errors.push(`${label} is required.`);
     }
