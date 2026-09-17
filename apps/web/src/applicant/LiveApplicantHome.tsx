@@ -1,0 +1,138 @@
+import { useEffect, useMemo, useState } from "react";
+import { Link, Navigate } from "react-router-dom";
+import {
+  getLiveApplicantContext,
+  getLiveAuthSession,
+  listLiveUploads,
+  type ApplicantUpload,
+  type LiveApplicantContext
+} from "../lib/liveApplicant";
+
+const UPLOAD_LABELS = [
+  { kind: "photo", label: "Personal photo", required: true },
+  { kind: "resume", label: "Ministerial résumé", required: true },
+  { kind: "transcripts", label: "Educational transcripts / certificates", required: true },
+  { kind: "immigration", label: "Immigration / Green Card (if applicable)", required: false }
+] as const;
+
+export default function LiveApplicantHome() {
+  const [context, setContext] = useState<LiveApplicantContext | null>(null);
+  const [uploads, setUploads] = useState<ApplicantUpload[]>([]);
+  const [loading, setLoading] = useState(true);
+  const [signedIn, setSignedIn] = useState(true);
+  const [error, setError] = useState("");
+
+  useEffect(() => {
+    let current = true;
+    void (async () => {
+      try {
+        const auth = await getLiveAuthSession();
+        if (!current) return;
+        if (!auth) {
+          setSignedIn(false);
+          return;
+        }
+        const next = await getLiveApplicantContext();
+        if (!current) return;
+        if (!next) {
+          setError("Your account is signed in, but no active credentialing file is attached to it.");
+          return;
+        }
+        setContext(next);
+        if (next.applicationFormStatus === "submitted") {
+          setUploads(await listLiveUploads(next));
+        }
+      } catch (err) {
+        if (current) setError(err instanceof Error ? err.message : "Could not load your pathway.");
+      } finally {
+        if (current) setLoading(false);
+      }
+    })();
+    return () => {
+      current = false;
+    };
+  }, []);
+
+  const uploadKinds = useMemo(() => new Set(uploads.map((item) => item.kind)), [uploads]);
+
+  if (!signedIn) return <Navigate to="/login" replace />;
+  if (loading) {
+    return (
+      <div className="wrap">
+        <p className="muted">Loading your credentialing pathway…</p>
+      </div>
+    );
+  }
+  if (!context) {
+    return (
+      <div className="wrap">
+        <h1>Credentialing pathway</h1>
+        <div className="errors">{error || "Your credentialing file could not be loaded."}</div>
+      </div>
+    );
+  }
+
+  const applicationComplete = context.applicationFormStatus === "submitted";
+  const requiredUploadsComplete = UPLOAD_LABELS.filter((item) => item.required).every((item) =>
+    uploadKinds.has(item.kind)
+  );
+
+  return (
+    <div className="wrap">
+      <p className="eyebrow">{context.displayId}</p>
+      <h1>Welcome, {context.name}.</h1>
+      <p className="lede">
+        Your file is in the credentialing pathway. Complete each section in order; your application
+        answers save automatically.
+      </p>
+      {error && <div className="errors">{error}</div>}
+
+      <section className="card">
+        <p className="label">1. Application</p>
+        <p className="muted">Application for Ministerial Credentials</p>
+        <div className="req-row">
+          <span>{applicationComplete ? "✓" : "○"} Credential application</span>
+          {applicationComplete ? (
+            <span className="ok">Submitted</span>
+          ) : (
+            <Link className="btn btn-primary" to="/me/application">
+              Start or continue application
+            </Link>
+          )}
+        </div>
+      </section>
+
+      <section className="card">
+        <p className="label">2. Uploads</p>
+        {!applicationComplete ? (
+          <p className="muted">Uploads open after you submit the ministerial credential application.</p>
+        ) : (
+          <>
+            <p className="muted">Add the documents required for your credential file.</p>
+            {UPLOAD_LABELS.map((item) => (
+              <div className="req-row" key={item.kind}>
+                <span>
+                  {uploadKinds.has(item.kind) ? "✓" : "○"} {item.label}
+                </span>
+                {!item.required && <span className="muted">If applicable</span>}
+              </div>
+            ))}
+            <div className="actions">
+              <Link className="btn btn-primary" to="/me/uploads">
+                {requiredUploadsComplete ? "Review uploads" : "Upload documents"}
+              </Link>
+            </div>
+          </>
+        )}
+      </section>
+
+      <section className="card">
+        <p className="label">Next pathway sections</p>
+        <p className="muted">
+          References, orientation, education, doctrinal assessment, and the remaining credentialing
+          steps will appear here as they are opened for your file.
+        </p>
+      </section>
+    </div>
+  );
+}
