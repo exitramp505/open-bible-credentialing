@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import { Link, Navigate } from "react-router-dom";
 import {
+  expireDoctrineAttempt,
   getApplicantDoctrineContext,
   saveDoctrineResponse,
   startDoctrineAttempt,
@@ -47,6 +48,7 @@ export default function DoctrineAssessment() {
   const [notice, setNotice] = useState("");
   const [now, setNow] = useState(Date.now());
   const saveTimers = useRef<Map<string, ReturnType<typeof setTimeout>>>(new Map());
+  const preExpiryFlushed = useRef(false);
   const timeoutSubmitted = useRef(false);
 
   async function refresh() {
@@ -96,6 +98,7 @@ export default function DoctrineAssessment() {
   const questions = context?.assessment?.questions || [];
   const attemptId = context?.attempt?.id || "";
   const remainingMs = context?.attempt?.expiresAt ? new Date(context.attempt.expiresAt).getTime() - now : 0;
+  const timeExpired = context?.attempt?.status === "in_progress" && Boolean(context.attempt.expiresAt) && remainingMs <= 0;
 
   const completion = useMemo(() => {
     let complete = 0;
@@ -125,6 +128,7 @@ export default function DoctrineAssessment() {
   }
 
   function updateAnswer(question: DoctrineQuestion, next: DoctrineResponse, delay = 350) {
+    if (timeExpired) return;
     setAnswers((current) => ({ ...current, [question.id]: next }));
     const existing = saveTimers.current.get(question.id);
     if (existing) clearTimeout(existing);
@@ -146,6 +150,8 @@ export default function DoctrineAssessment() {
     setBusy(true); setError(""); setNotice("");
     try {
       await startDoctrineAttempt();
+      preExpiryFlushed.current = false;
+      timeoutSubmitted.current = false;
       await refresh();
       setNow(Date.now());
     } catch (err) {
@@ -153,9 +159,9 @@ export default function DoctrineAssessment() {
     } finally { setBusy(false); }
   }
 
-  async function submit(manual: boolean) {
+  async function submit() {
     if (!attemptId || busy) return;
-    if (manual && !completion.ready) {
+    if (!completion.ready) {
       setError(`Complete all ${completion.total} assessment items before submitting. ${completion.total - completion.complete} remain.`);
       return;
     }
@@ -171,12 +177,31 @@ export default function DoctrineAssessment() {
     } finally { setBusy(false); }
   }
 
+  async function expire() {
+    if (!attemptId || busy || timeoutSubmitted.current) return;
+    timeoutSubmitted.current = true;
+    setBusy(true); setError("");
+    try {
+      await expireDoctrineAttempt(attemptId);
+      await refresh();
+      setNotice("Time expired. Your saved doctrine assessment was submitted for review.");
+    } catch (err) {
+      setError(err instanceof Error ? err.message : "Time expired. The server is finalizing your assessment.");
+      window.setTimeout(() => { void refresh().catch(() => undefined); }, 1500);
+    } finally { setBusy(false); }
+  }
+
+  useEffect(() => {
+    if (context?.attempt?.status !== "in_progress" || !context.attempt.expiresAt || preExpiryFlushed.current) return;
+    if (remainingMs > 0 && remainingMs <= 5000) {
+      preExpiryFlushed.current = true;
+      void flushAnswers();
+    }
+  }, [remainingMs, context?.attempt?.status, context?.attempt?.expiresAt]);
+
   useEffect(() => {
     if (context?.attempt?.status !== "in_progress" || !context.attempt.expiresAt || timeoutSubmitted.current) return;
-    if (remainingMs <= 1000) {
-      timeoutSubmitted.current = true;
-      void submit(false);
-    }
+    if (remainingMs <= 0) void expire();
   }, [remainingMs, context?.attempt?.status, context?.attempt?.expiresAt]);
 
   if (!signedIn) return <Navigate to="/login" replace />;
@@ -231,6 +256,7 @@ export default function DoctrineAssessment() {
       </div>
 
       {error && <div className="errors" style={{ marginBottom: 18 }}>{error}</div>}
+      {timeExpired && <div className="errors" style={{ marginBottom: 18 }}>Time has expired. Your saved answers are being submitted.</div>}
       <section className="card" style={{ marginBottom: 18 }}><p className="muted" style={{ margin: 0 }}>{context.assessment.instructions}</p></section>
 
       {questions.map((question) => {
@@ -249,6 +275,7 @@ export default function DoctrineAssessment() {
                     type={question.expectedSelectionCount === 1 ? "radio" : "checkbox"}
                     name={question.id}
                     checked={checked}
+                    disabled={timeExpired || busy}
                     style={{ width: 18, marginTop: 3 }}
                     onChange={() => {
                       let selected: string[];
@@ -264,10 +291,11 @@ export default function DoctrineAssessment() {
               })}
             </div>
           </> : <>
-            {question.options.length > 1 && <div style={{ display: "grid", gap: 10, marginBottom: 14 }}>{question.options.map((option) => <label key={option.key} style={{ display: "flex", gap: 10, alignItems: "flex-start" }}><input type="radio" name={`${question.id}-essay`} checked={answer.essayOptionKey === option.key} onChange={() => updateAnswer(question, { ...answer, essayOptionKey: option.key }, 100)} style={{ width: 18, marginTop: 3 }} /><span><strong>Option {option.key}:</strong> {option.text}</span></label>)}</div>}
+            {question.options.length > 1 && <div style={{ display: "grid", gap: 10, marginBottom: 14 }}>{question.options.map((option) => <label key={option.key} style={{ display: "flex", gap: 10, alignItems: "flex-start" }}><input type="radio" name={`${question.id}-essay`} checked={answer.essayOptionKey === option.key} disabled={timeExpired || busy} onChange={() => updateAnswer(question, { ...answer, essayOptionKey: option.key }, 100)} style={{ width: 18, marginTop: 3 }} /><span><strong>Option {option.key}:</strong> {option.text}</span></label>)}</div>}
             {question.options.length === 1 && <p><strong>{question.options[0].text}</strong></p>}
             <textarea
               value={answer.essayText}
+              disabled={timeExpired || busy}
               placeholder="Write approximately one paragraph."
               onChange={(event) => updateAnswer(question, { ...answer, essayOptionKey: answer.essayOptionKey || question.options[0]?.key || null, essayText: event.target.value }, 350)}
               style={{ minHeight: 170 }}
@@ -280,7 +308,7 @@ export default function DoctrineAssessment() {
       <section className="card">
         <h2>Submit assessment</h2>
         <p className="muted">You have completed {completion.complete} of {completion.total} required items. Once submitted, your responses are sealed and cannot be changed.</p>
-        <div className="actions"><button className="btn btn-primary" type="button" disabled={busy || !completion.ready} onClick={() => void submit(true)}>{busy ? "Submitting…" : "Submit doctrine assessment"}</button><Link className="btn btn-secondary" to="/me">Return to pathway</Link></div>
+        <div className="actions"><button className="btn btn-primary" type="button" disabled={busy || timeExpired || !completion.ready} onClick={() => void submit()}>{busy ? "Submitting…" : "Submit doctrine assessment"}</button><Link className="btn btn-secondary" to="/me">Return to pathway</Link></div>
       </section>
     </div>
   );
