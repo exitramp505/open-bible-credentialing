@@ -1,0 +1,2 @@
+create index if not exists idx_staff_access_grants_region_id on app_private.staff_access_grants(region_id);
+create index if not exists idx_staff_access_grants_district_id on app_private.staff_access_grants(district_id);
