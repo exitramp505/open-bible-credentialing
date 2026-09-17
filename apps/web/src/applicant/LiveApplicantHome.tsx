@@ -15,6 +15,7 @@ import {
   type ApplicantBackgroundCheckContext
 } from "../lib/backgroundChecks";
 import { requiresImmigrationUpload } from "../lib/uploadRequirements";
+import SitWaiverCard from "./SitWaiverCard";
 
 const BASE_UPLOAD_LABELS = [
   { kind: "photo", label: "Personal photo", required: true },
@@ -153,6 +154,8 @@ export default function LiveApplicantHome() {
         <p className="label">5. Doctrine Assessment</p>
         {!referencesUnderway ? <p className="muted">Doctrine opens after your ministerial reference requests are sent.</p> : <><p className="muted">The doctrine assessment verifies alignment with Open Bible Churches. Written attempts are limited to three hours and permit the Bible as the only resource.</p><div className="req-row"><span>{doctrineComplete ? "✓" : "○"} Doctrine assessment</span><strong>{doctrineStatus(doctrine)}</strong></div><div className="actions"><Link className="btn btn-primary" to="/me/doctrine">{doctrineButton}</Link></div></>}
       </section>
+
+      <SitWaiverCard applicationComplete={applicationComplete} />
 
       {context.divorceRemarriage.length > 0 && <section className="card"><p className="label">Credentialing dependency</p><h2>Divorce & Remarriage review</h2><p className="muted">Your regional credentialing team will coordinate this review. It runs alongside the rest of your credentialing pathway and does not require you to re-enter the interview record here.</p>{context.divorceRemarriage.map((item) => <div className="req-row" key={item.caseId}><span>{item.subjectType === "applicant" ? "Applicant review" : "Spouse review"}</span><strong>{item.status}</strong></div>)}</section>}
 

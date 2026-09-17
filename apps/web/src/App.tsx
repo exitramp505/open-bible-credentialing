@@ -11,8 +11,9 @@ import MinisterialApplicationPortal from "./applicant/MinisterialApplicationPort
 import LiveUploads from "./applicant/LiveUploads";
 import LiveReferences from "./applicant/LiveReferences";
 import DoctrineAssessment from "./applicant/DoctrineAssessment";
+import SitWaiver from "./applicant/SitWaiver";
 import LiveStaffHome from "./staff/LiveStaffHome";
-import LiveStaffApplicant from "./staff/LiveStaffApplicant";
+import StaffApplicantPage from "./staff/StaffApplicantPage";
 import StaffDivorceRemarriage from "./staff/StaffDivorceRemarriage";
 import StaffReferences from "./staff/StaffReferences";
 import StaffDoctrine from "./staff/StaffDoctrine";
@@ -116,6 +117,7 @@ export default function App() {
         <Route path="/me/uploads" element={<LiveUploads />} />
         <Route path="/me/references" element={<LiveReferences />} />
         <Route path="/me/doctrine" element={<DoctrineAssessment />} />
+        <Route path="/me/sit-waiver" element={<SitWaiver />} />
         <Route path="/staff" element={<LiveStaffHome />} />
         <Route path="/staff/references" element={<StaffReferences />} />
         <Route path="/staff/doctrine" element={<StaffDoctrine />} />
@@ -124,7 +126,7 @@ export default function App() {
         <Route path="/staff/divorce-remarriage" element={<StaffDivorceRemarriage />} />
         <Route path="/staff/accounts" element={<Accounts />} />
         <Route path="/staff/region" element={<RegionContactPage />} />
-        <Route path="/staff/:id" element={<LiveStaffApplicant />} />
+        <Route path="/staff/:id" element={<StaffApplicantPage />} />
       </Routes>
       <SiteFooter />
     </div>
