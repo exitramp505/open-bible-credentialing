@@ -15,8 +15,13 @@ This is a sister product to [CMC Pathway](https://github.com/exitramp505/CMC-Pat
 - Private applicant uploads and separately restricted credentialing documents
 - Transactional Getting Acquainted persistence through a trusted Netlify server function
 - Server-side submission throttling
+- Supabase Auth-backed applicant sign-in and secure invitation claiming after RED approval
+- Application for Ministerial Credentials sourced from Jotform form `233254583657161`
+- Automatic database draft saving with no manual Save button
+- Separate Application → Uploads pathway stages
+- Private applicant Uploads screen backed by the `credentialing-uploads` bucket
 
-The public Getting Acquainted page now posts to `/api/submit-getting-acquainted`; the browser never receives a Supabase secret key.
+The public Getting Acquainted page posts to `/api/submit-getting-acquainted`; the browser never receives a Supabase secret key. Applicant authentication, application drafts, final application submission, and private uploads use the browser-safe Supabase publishable key plus RLS.
 
 ## Local
 
@@ -28,7 +33,7 @@ npm run dev
 
 Open http://localhost:5173
 
-For local persistence, copy `.env.example` to `.env` and set a server-side Supabase secret key in your Netlify development environment. Do not expose `SUPABASE_SECRET_KEY` to Vite/client code.
+For local persistence, copy `.env.example` to `.env`. Use the browser-safe Vite variables for applicant Auth/Storage and set the server-side Supabase secret only in your Netlify development environment. Never expose `SUPABASE_SECRET_KEY` to Vite/client code.
 
 ## Supabase
 
@@ -42,6 +47,17 @@ Production project: **Open Bible Credentials**
 - Server-only tables intentionally have no browser policies.
 - Never put real applicant PII in staging or test fixtures.
 
+### Browser environment
+
+Set these in Netlify for the Vite applicant experience:
+
+```text
+VITE_SUPABASE_URL=https://mlooqudhhjujqyheeypl.supabase.co
+VITE_SUPABASE_PUBLISHABLE_KEY=<Supabase sb_publishable key>
+```
+
+The publishable key is intentionally browser-safe. RLS and authenticated RPC checks enforce applicant access.
+
 ### Server environment
 
 Set these in Netlify project environment variables, not in GitHub:
@@ -52,6 +68,17 @@ SUPABASE_SECRET_KEY=<Supabase sb_secret key>
 ```
 
 The legacy `SUPABASE_SERVICE_ROLE_KEY` is supported only as a temporary fallback. Prefer a rotatable `sb_secret_...` key for new deployments.
+
+## Applicant pathway
+
+After regional routing, District Director review, and RED approval, an applicant receives an invitation. A live invitation can only be claimed when the authenticated Supabase user's email matches the unexpired invitation record.
+
+The first applicant-facing stages are:
+
+1. **Application** — Application for Ministerial Credentials; drafts autosave to Supabase.
+2. **Uploads** — private applicant documents stored under `{auth.uid()}/{person_id}/{application_id}/...`.
+
+Introductory content can be inserted before or around the application later without changing this data model. Historical Jotform submissions are intentionally not imported.
 
 ## Storage
 
