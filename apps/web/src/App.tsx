@@ -13,13 +13,10 @@ import LiveUploads from "./applicant/LiveUploads";
 import LiveReferences from "./applicant/LiveReferences";
 import DoctrineAssessment from "./applicant/DoctrineAssessment";
 import SitWaiver from "./applicant/SitWaiver";
+import AccountSettings from "./applicant/AccountSettings";
 import LiveStaffHome from "./staff/LiveStaffHome";
 import InterviewPacketView from "./staff/InterviewPacketView";
 import StaffApplicantPage from "./staff/StaffApplicantPage";
-import StaffDivorceRemarriage from "./staff/StaffDivorceRemarriage";
-import StaffReferences from "./staff/StaffReferences";
-import StaffDoctrine from "./staff/StaffDoctrine";
-import StaffBackgroundChecks from "./staff/StaffBackgroundChecks";
 import Accounts from "./staff/Accounts";
 import RegionContactPage from "./staff/RegionContact";
 import "./staff/interview-packet.css";
@@ -92,19 +89,15 @@ export default function App() {
           {signedIn ? <>
             {session && isStaff(session) ? <>
               <NavLink to="/staff">Applicants</NavLink>
-              <NavLink to="/staff/references">References</NavLink>
-              <NavLink to="/staff/doctrine">Doctrine</NavLink>
-              <NavLink to="/staff/divorce-remarriage">D&amp;R</NavLink>
               {canManageAccounts(session) && <NavLink to="/staff/accounts">Accounts</NavLink>}
               {canEditRegionContact(session) && <NavLink to="/staff/region">Region contact</NavLink>}
+              <NavLink to="/account/settings">Account</NavLink>
             </> : liveStaff ? <>
               <NavLink to="/staff">Applicants</NavLink>
-              <NavLink to="/staff/references">References</NavLink>
-              <NavLink to="/staff/doctrine">Doctrine</NavLink>
-              <NavLink to="/staff/background-checks">Background checks</NavLink>
               {liveStaffContext?.canManageAccounts && <NavLink to="/staff/accounts">Accounts</NavLink>}
               <NavLink to="/staff/region">Region settings</NavLink>
-            </> : <NavLink to="/me">My pathway</NavLink>}
+              <NavLink to="/account/settings">Account</NavLink>
+            </> : <><NavLink to="/me">My pathway</NavLink><NavLink to="/account/settings">Account</NavLink></>}
             <button className="link" onClick={() => void handleSignOut()}>Sign out</button>
           </> : <NavLink to="/login">Sign in</NavLink>}
         </nav>
@@ -120,6 +113,7 @@ export default function App() {
         <Route path="/login" element={<Login />} />
         <Route path="/invite/:token" element={<Invite />} />
         <Route path="/account/password" element={<ChangePassword />} />
+        <Route path="/account/settings" element={<AccountSettings />} />
         <Route path="/me" element={<ApplicantPortal />} />
         <Route path="/me/application" element={<MinisterialApplicationPortal />} />
         <Route path="/me/uploads" element={<LiveUploads />} />
@@ -127,11 +121,11 @@ export default function App() {
         <Route path="/me/doctrine" element={<DoctrineAssessment />} />
         <Route path="/me/sit-waiver" element={<SitWaiver />} />
         <Route path="/staff" element={<LiveStaffHome />} />
-        <Route path="/staff/references" element={<StaffReferences />} />
-        <Route path="/staff/doctrine" element={<StaffDoctrine />} />
-        <Route path="/staff/background-checks" element={<StaffBackgroundChecks />} />
-        <Route path="/staff/background-checks/:id" element={<StaffBackgroundChecks />} />
-        <Route path="/staff/divorce-remarriage" element={<StaffDivorceRemarriage />} />
+        <Route path="/staff/references" element={<Navigate to="/staff" replace />} />
+        <Route path="/staff/doctrine" element={<Navigate to="/staff" replace />} />
+        <Route path="/staff/background-checks" element={<Navigate to="/staff" replace />} />
+        <Route path="/staff/background-checks/:id" element={<Navigate to="/staff" replace />} />
+        <Route path="/staff/divorce-remarriage" element={<Navigate to="/staff" replace />} />
         <Route path="/staff/accounts" element={<Accounts />} />
         <Route path="/staff/region" element={<RegionContactPage />} />
         <Route path="/staff/:id/interview-packet/:packetId" element={<InterviewPacketView />} />
