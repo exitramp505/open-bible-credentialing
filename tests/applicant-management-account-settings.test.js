@@ -9,6 +9,7 @@ const notes = fs.readFileSync(new URL("../apps/web/src/staff/ApplicantNotesPanel
 const account = fs.readFileSync(new URL("../apps/web/src/applicant/AccountSettings.tsx", import.meta.url), "utf8");
 const accountClient = fs.readFileSync(new URL("../apps/web/src/lib/accountSettings.ts", import.meta.url), "utf8");
 const migration = fs.readFileSync(new URL("../supabase/migrations/0044_applicant_management_account_settings.sql", import.meta.url), "utf8");
+const hardening = fs.readFileSync(new URL("../supabase/migrations/0045_applicant_management_security_hardening.sql", import.meta.url), "utf8");
 
 test("staff navigation keeps applicant management in one list", () => {
   assert.match(app, /<NavLink to="\/staff">Applicants<\/NavLink>/);
@@ -86,4 +87,13 @@ test("notes and account settings remain authenticated RPCs", () => {
   assert.match(migration, /grant execute on function public\.current_account_settings\(\) to authenticated/);
   assert.match(migration, /revoke all on function public\.current_staff_applicant_notes\(uuid\) from public,anon/);
   assert.match(migration, /grant execute on function public\.add_staff_applicant_note\(uuid,text,text\) to authenticated/);
+});
+
+
+test("public applicant queue is an invoker wrapper over private authorized logic", () => {
+  assert.match(hardening, /create or replace function app_private\.current_staff_applicant_queue\(\)/);
+  assert.match(hardening, /security definer/);
+  assert.match(hardening, /create or replace function public\.current_staff_applicant_queue\(\)/);
+  assert.match(hardening, /security invoker/);
+  assert.match(hardening, /select app_private\.current_staff_applicant_queue\(\)/);
 });
