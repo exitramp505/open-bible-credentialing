@@ -36,9 +36,9 @@ language sql
 immutable
 set search_path = ''
 as $$
-  select coalesce((p_screening->>'hasSecularIncome')::boolean,false)
-     and coalesce((p_screening->>'ministryOtherThanLeadPastor')::boolean,false)
-     and coalesce((p_screening->>'attendsAffiliatedOpenBibleChurch')::boolean,false);
+  select coalesce(p_screening->'hasSecularIncome' = 'true'::jsonb,false)
+     and coalesce(p_screening->'ministryOtherThanLeadPastor' = 'true'::jsonb,false)
+     and coalesce(p_screening->'attendsAffiliatedOpenBibleChurch' = 'true'::jsonb,false);
 $$;
 
 create or replace function app_private.current_applicant_sit_waiver_context()
@@ -122,36 +122,48 @@ begin
     where fs.application_id=v_app.id and ft.form_key='ministerial_credentials_application' and fs.status='submitted'
   ) then raise exception 'Submit your ministerial credential application before completing the SIT waiver step'; end if;
 
+  select * into v_case from app_private.sit_waiver_cases where application_id=v_app.id for update;
+  if v_case.id is not null and v_case.status not in ('not_started','draft') then
+    raise exception 'This SIT waiver step has already been submitted and is locked';
+  end if;
+
+  if p_submit then
+    if not (
+      p_screening ? 'hasSecularIncome'
+      and p_screening ? 'ministryOtherThanLeadPastor'
+      and p_screening ? 'attendsAffiliatedOpenBibleChurch'
+      and jsonb_typeof(p_screening->'hasSecularIncome')='boolean'
+      and jsonb_typeof(p_screening->'ministryOtherThanLeadPastor')='boolean'
+      and jsonb_typeof(p_screening->'attendsAffiliatedOpenBibleChurch')='boolean'
+    ) then raise exception 'Answer all three SIT waiver screening questions'; end if;
+  end if;
+
   v_qualifies := app_private.sit_screening_qualifies(coalesce(p_screening,'{}'::jsonb));
   v_status := case when p_submit and not v_qualifies then 'not_applicable' when p_submit then 'submitted' else 'draft' end;
 
-  if p_submit then
-    if not (p_screening ? 'hasSecularIncome' and p_screening ? 'ministryOtherThanLeadPastor' and p_screening ? 'attendsAffiliatedOpenBibleChurch') then
-      raise exception 'Answer all three SIT waiver screening questions';
+  if p_submit and v_qualifies then
+    if nullif(trim(coalesce(p_answers->>'secularOccupation','')),'') is null then raise exception 'Enter your secular occupation'; end if;
+    begin v_hours := (p_answers->>'secularHoursWeekly')::numeric; exception when others then raise exception 'Enter valid weekly secular work hours'; end;
+    if v_hours < 0 or v_hours > 168 then raise exception 'Enter valid weekly secular work hours'; end if;
+
+    if jsonb_typeof(p_answers->'churchStaff') <> 'boolean' then raise exception 'Answer whether you are on staff at the church'; end if;
+    if p_answers->'churchStaff'='true'::jsonb then
+      begin v_hours := (p_answers->>'churchHoursWeekly')::numeric; exception when others then raise exception 'Enter valid weekly church work hours'; end;
+      if v_hours < 0 or v_hours > 168 then raise exception 'Enter valid weekly church work hours'; end if;
+      if jsonb_typeof(p_answers->'churchCompensated') <> 'boolean' then raise exception 'Answer whether the church compensates you'; end if;
+      if p_answers->'churchCompensated'='true'::jsonb and jsonb_typeof(p_answers->'tithesMinistryIncomeToNational') <> 'boolean' then
+        raise exception 'Answer the ministry-income tithe question';
+      end if;
     end if;
 
-    if v_qualifies then
-      if nullif(trim(coalesce(p_answers->>'secularOccupation','')),'') is null then raise exception 'Enter your secular occupation'; end if;
-      begin v_hours := (p_answers->>'secularHoursWeekly')::numeric; exception when others then raise exception 'Enter valid weekly secular work hours'; end;
-      if v_hours < 0 or v_hours > 168 then raise exception 'Enter valid weekly secular work hours'; end if;
-      if not (p_answers ? 'churchStaff') then raise exception 'Answer whether you are on staff at the church'; end if;
-      if coalesce((p_answers->>'churchStaff')::boolean,false) then
-        begin v_hours := (p_answers->>'churchHoursWeekly')::numeric; exception when others then raise exception 'Enter valid weekly church work hours'; end;
-        if v_hours < 0 or v_hours > 168 then raise exception 'Enter valid weekly church work hours'; end if;
-        if not (p_answers ? 'churchCompensated') then raise exception 'Answer whether the church compensates you'; end if;
-        if coalesce((p_answers->>'churchCompensated')::boolean,false) and not (p_answers ? 'tithesMinistryIncomeToNational') then
-          raise exception 'Answer the ministry-income tithe question';
-        end if;
-      end if;
-      if nullif(trim(coalesce(p_answers->>'affiliatedChurchName','')),'') is null then raise exception 'Enter your affiliated Open Bible church'; end if;
-      if nullif(trim(coalesce(p_answers->>'affiliatedChurchAddress','')),'') is null then raise exception 'Enter the church address'; end if;
-      if nullif(trim(coalesce(p_answers->>'leadPastorName','')),'') is null then raise exception 'Enter the lead pastor name'; end if;
-      if nullif(trim(coalesce(p_answers->>'leadPastorEmail','')),'') is null then raise exception 'Enter the lead pastor email'; end if;
-      if not (p_answers ? 'churchInFullCooperation') then raise exception 'Answer the church cooperation question'; end if;
-      if nullif(trim(coalesce(p_answers->>'signatureName','')),'') is null then raise exception 'Type your name as your signature'; end if;
-      if nullif(trim(coalesce(p_answers->>'signedDate','')),'') is null then raise exception 'Enter the signature date'; end if;
-      if not coalesce((p_answers->>'feeAcknowledged')::boolean,false) then raise exception 'Acknowledge the SIT waiver fee requirement'; end if;
-    end if;
+    if nullif(trim(coalesce(p_answers->>'affiliatedChurchName','')),'') is null then raise exception 'Enter your affiliated Open Bible church'; end if;
+    if nullif(trim(coalesce(p_answers->>'affiliatedChurchAddress','')),'') is null then raise exception 'Enter the church address'; end if;
+    if nullif(trim(coalesce(p_answers->>'leadPastorName','')),'') is null then raise exception 'Enter the lead pastor name'; end if;
+    if nullif(trim(coalesce(p_answers->>'leadPastorEmail','')),'') is null then raise exception 'Enter the lead pastor email'; end if;
+    if jsonb_typeof(p_answers->'churchInFullCooperation') <> 'boolean' then raise exception 'Answer the church cooperation question'; end if;
+    if nullif(trim(coalesce(p_answers->>'signatureName','')),'') is null then raise exception 'Type your name as your signature'; end if;
+    if nullif(trim(coalesce(p_answers->>'signedDate','')),'') is null then raise exception 'Enter the signature date'; end if;
+    if p_answers->'feeAcknowledged' <> 'true'::jsonb then raise exception 'Acknowledge the SIT waiver fee requirement'; end if;
   end if;
 
   insert into app_private.sit_waiver_cases(
@@ -161,14 +173,16 @@ begin
     coalesce(p_screening,'{}'::jsonb),coalesce(p_answers,'{}'::jsonb),case when p_submit then now() else null end,now()
   )
   on conflict(application_id) do update set
-    status=excluded.status,screening=excluded.screening,answers=excluded.answers,
-    submitted_at=case when p_submit then coalesce(app_private.sit_waiver_cases.submitted_at,now()) else app_private.sit_waiver_cases.submitted_at end,
-    red_decision=case when app_private.sit_waiver_cases.status in ('submitted','national_pending','red_not_approved','national_approved','national_not_approved') then app_private.sit_waiver_cases.red_decision else null end,
-    red_decided_at=case when app_private.sit_waiver_cases.status in ('submitted','national_pending','red_not_approved','national_approved','national_not_approved') then app_private.sit_waiver_cases.red_decided_at else null end,
-    red_decided_by=case when app_private.sit_waiver_cases.status in ('submitted','national_pending','red_not_approved','national_approved','national_not_approved') then app_private.sit_waiver_cases.red_decided_by else null end,
-    red_note=case when app_private.sit_waiver_cases.status in ('submitted','national_pending','red_not_approved','national_approved','national_not_approved') then app_private.sit_waiver_cases.red_note else null end,
-    updated_at=now()
+    region_id=excluded.region_id,status=excluded.status,screening=excluded.screening,answers=excluded.answers,
+    submitted_at=excluded.submitted_at,updated_at=now()
   returning * into v_case;
+
+  if p_submit then
+    insert into public.audit_events(person_id,application_id,actor_user_id,action,details)
+    values(v_app.person_id,v_app.id,v_user,
+      case when v_qualifies then 'sit_waiver_submitted' else 'sit_waiver_not_applicable' end,
+      jsonb_build_object('caseId',v_case.id,'qualifies',v_qualifies));
+  end if;
 
   return app_private.current_applicant_sit_waiver_context();
 end;
@@ -221,22 +235,24 @@ as $$
 declare
   v_actor uuid := (select auth.uid());
   v_case app_private.sit_waiver_cases%rowtype;
+  v_app public.credential_applications%rowtype;
   v_region uuid;
-  v_can_decide boolean;
+  v_is_red boolean;
 begin
   if v_actor is null then raise exception 'Authentication required'; end if;
   if not app_private.current_staff_can_view_application(p_application_id) then raise exception 'Not authorized for this applicant'; end if;
 
-  select coalesce(region_id,suggested_region_id) into v_region from public.credential_applications where id=p_application_id;
+  select * into v_app from public.credential_applications where id=p_application_id;
+  if v_app.id is null then raise exception 'Applicant not found'; end if;
+  v_region := coalesce(v_app.region_id,v_app.suggested_region_id);
+
   select exists(
     select 1 from public.role_assignments ra
-    where ra.user_id=v_actor and ra.starts_at<=current_date and (ra.ends_at is null or ra.ends_at>=current_date)
-      and (
-        ra.role_key in ('national_administrator','credentialing_manager')
-        or (ra.role_key='red' and (ra.region_id is null or ra.region_id=v_region))
-      )
-  ) into v_can_decide;
-  if not v_can_decide then raise exception 'Only the Regional Executive Director or credentialing administration can record the regional SIT decision'; end if;
+    where ra.user_id=v_actor and ra.role_key='red'
+      and ra.starts_at<=current_date and (ra.ends_at is null or ra.ends_at>=current_date)
+      and (ra.region_id is null or ra.region_id=v_region)
+  ) into v_is_red;
+  if not v_is_red then raise exception 'Only the Regional Executive Director can record the regional SIT decision'; end if;
 
   select * into v_case from app_private.sit_waiver_cases where application_id=p_application_id for update;
   if v_case.id is null then raise exception 'No SIT waiver application exists'; end if;
@@ -247,12 +263,16 @@ begin
       status='national_pending',red_decision='approved',red_decided_at=now(),red_decided_by=v_actor,
       red_note=nullif(trim(coalesce(p_note,'')),''),updated_at=now()
     where id=v_case.id;
+    insert into public.audit_events(person_id,application_id,actor_user_id,action,details)
+    values(v_app.person_id,v_app.id,v_actor,'sit_waiver_red_approved',jsonb_build_object('caseId',v_case.id,'note',nullif(trim(coalesce(p_note,'')),'')));
   elsif p_action='red_not_approve' then
     if nullif(trim(coalesce(p_note,'')),'') is null then raise exception 'Add a note explaining the regional decision'; end if;
     update app_private.sit_waiver_cases set
       status='red_not_approved',red_decision='not_approved',red_decided_at=now(),red_decided_by=v_actor,
       red_note=trim(p_note),updated_at=now()
     where id=v_case.id;
+    insert into public.audit_events(person_id,application_id,actor_user_id,action,details)
+    values(v_app.person_id,v_app.id,v_actor,'sit_waiver_red_not_approved',jsonb_build_object('caseId',v_case.id,'note',trim(p_note)));
   else
     raise exception 'Unsupported SIT waiver action';
   end if;
@@ -276,6 +296,15 @@ as $$ select app_private.current_staff_sit_waiver(p_application_id); $$;
 create or replace function public.staff_sit_waiver_action(p_application_id uuid,p_action text,p_note text default null)
 returns jsonb language sql set search_path = ''
 as $$ select app_private.staff_sit_waiver_action(p_application_id,p_action,p_note); $$;
+
+revoke all on function app_private.current_applicant_sit_waiver_context() from public;
+revoke all on function app_private.save_applicant_sit_waiver(jsonb,jsonb,boolean) from public;
+revoke all on function app_private.current_staff_sit_waiver(uuid) from public;
+revoke all on function app_private.staff_sit_waiver_action(uuid,text,text) from public;
+grant execute on function app_private.current_applicant_sit_waiver_context() to authenticated;
+grant execute on function app_private.save_applicant_sit_waiver(jsonb,jsonb,boolean) to authenticated;
+grant execute on function app_private.current_staff_sit_waiver(uuid) to authenticated;
+grant execute on function app_private.staff_sit_waiver_action(uuid,text,text) to authenticated;
 
 revoke all on function public.current_applicant_sit_waiver_context() from public;
 revoke all on function public.save_applicant_sit_waiver(jsonb,jsonb,boolean) from public;
