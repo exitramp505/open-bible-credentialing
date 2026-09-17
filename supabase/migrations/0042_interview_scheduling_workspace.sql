@@ -199,7 +199,7 @@ as $$
       'Review the frozen credential packet before the interview and identify areas that need clarification.',
       'Watch the current interview training video in the Credential Interview Committee Resource Kit if you are new to the process or need a refresh.',
       'Meet before the applicant joins to align as a committee and assign questions. The normal planning window is 20–30 minutes; actual schedules may use a shorter window.',
-      'Use the question bank selectively. Avoid repeating application questions unless an answer needs clarification.',
+      'Use the question bank selectively. The current guideline recommends at least one or two questions from each category while avoiding repetition unless an application answer needs clarification.',
       'Plan for all committee members to participate in asking questions.'
     ),
     'duringInterview',jsonb_build_array(
@@ -430,6 +430,12 @@ begin
   return jsonb_build_object(
     'canManage',app_private.staff_can_manage_interview_committee(p_application_id),
     'canUpdateApplicantPrep',app_private.staff_can_update_interview_applicant_prep(p_application_id),
+    'committee',case when v_committee.id is null then null else jsonb_build_object(
+      'committeeId',v_committee.id,
+      'status',v_committee.status,
+      'readyAt',v_committee.ready_at
+    ) end,
+    'members',case when v_committee.id is null then '[]'::jsonb else app_private.interview_committee_members_json(v_committee.id) end,
     'workspace',case when v_committee.id is null then null else app_private.interview_workspace_json(v_committee.id,true) end
   );
 end;
