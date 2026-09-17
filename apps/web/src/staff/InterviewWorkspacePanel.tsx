@@ -27,6 +27,17 @@ const APPLICANT_PREP_LABELS: Array<[keyof ApplicantInterviewPrep,string]> = [
   ["prayedWithApplicant","Prayed with applicant before the interview"]
 ];
 
+const EMPTY_APPLICANT_PREP: ApplicantInterviewPrep = {
+  dressExplained:false,durationExplained:false,participantsExplained:false,spouseInvited:false,
+  expectationsExplained:false,nextStepsExplained:false,questionsEncouraged:false,prayedWithApplicant:false
+};
+
+const EMPTY_CHECKLIST: InterviewWorkspaceChecklist = {
+  trainingReviewed:false,packetReviewed:false,questionsAssigned:false,openBibleEventsCovered:false,
+  ministerialTithingSitCovered:false,mvpGivingCovered:false,churchFivePercentCovered:false,
+  applicantQuestionsInvited:false,closedInPrayer:false,committeeDeliberationCompleted:false
+};
+
 const CHECKLIST_LABELS: Array<[keyof InterviewWorkspaceChecklist,string]> = [
   ["trainingReviewed","Training / Resource Kit reviewed"],
   ["packetReviewed","Frozen credential packet reviewed"],
@@ -325,8 +336,8 @@ export default function InterviewWorkspacePanel({ applicationId }: { application
   const session=workspace.session;
   const locked=session?.status==="discussion_complete" || session?.status==="cancelled";
   const inProgress=session?.status==="in_progress";
-  const applicantPrep=session?.applicantPrep;
-  const checklist=session?.workspaceChecklist;
+  const applicantPrep=session?.applicantPrep || EMPTY_APPLICANT_PREP;
+  const checklist=session?.workspaceChecklist || EMPTY_CHECKLIST;
   const selectedQuestions=workspace.assignments.length;
   const assignedQuestions=workspace.assignments.filter((row) => row.assignedMemberId).length;
 
@@ -406,7 +417,7 @@ export default function InterviewWorkspacePanel({ applicationId }: { application
       </div>
     </section>
 
-    {context.canUpdateApplicantPrep && applicantPrep && <section className="interview-prep-section">
+    {context.canUpdateApplicantPrep && <section className="interview-prep-section">
       <p className="label">Applicant preparation</p><h3>Pre-interview call</h3>
       <p className="muted">This checklist tracks what the applicant has been told before the interview. It is staff-only and is not shown to committee participants.</p>
       <div className="interview-checkbox-grid">
@@ -419,7 +430,7 @@ export default function InterviewWorkspacePanel({ applicationId }: { application
       <PlanEditor workspace={workspace} members={context.members} disabled={!context.canManage || locked} onSave={savePlan} />
     </section>
 
-    {checklist && <section className="interview-day-section">
+    <section className="interview-day-section">
       <p className="label">Interview day</p><h3>Committee checklist</h3>
       <div className="interview-checkbox-grid">
         {CHECKLIST_LABELS.map(([key,label]) => <label key={key}><input type="checkbox" checked={Boolean(checklist[key])} disabled={!context.canManage || locked || busy===("check:" + key)} onChange={(event) => void updateChecklist(key,event.target.checked)} /> {label}</label>)}
@@ -431,6 +442,6 @@ export default function InterviewWorkspacePanel({ applicationId }: { application
         {context.canManage && workspace.canStart && !inProgress && !locked && <button className="btn btn-primary" type="button" disabled={busy==="start"} onClick={() => void startInterview()}>{busy==="start" ? "Starting…" : "Start interview"}</button>}
         {context.canManage && inProgress && <button className="btn btn-primary" type="button" disabled={busy==="complete"} onClick={() => void finishDiscussion()}>{busy==="complete" ? "Completing…" : "Complete discussion"}</button>}
       </div>
-    </section>}
+    </section>
   </section>;
 }
