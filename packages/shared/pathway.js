@@ -51,7 +51,7 @@ export const GROUPS = [
   { key: "intake", label: "Getting Acquainted" },
   { key: "orientation", label: "Orientation" },
   { key: "application", label: "Application" },
-  { key: "documents", label: "Documents" },
+  { key: "documents", label: "Uploads" },
   { key: "education", label: "Education" },
   { key: "references", label: "References" },
   { key: "assessments", label: "Assessments" },
@@ -61,9 +61,8 @@ export const GROUPS = [
 ];
 
 /**
- * Staff/applicant journey cards. Pathway sections follow Pathwright
- * "Pathway to Credentials" (Application → References → Who We Are →
- * How We Function → How We Minister → Doctrine → Information & Forms).
+ * Staff/applicant journey cards. Pathway begins Application → Uploads → References,
+ * followed by Open Bible orientation, education, doctrine, and remaining forms.
  * Workflow stages stay for DD/RED/board. Do not invent Pathwright steps
  * we do not already track (Life Beneficiary, Our Statements, regional test content).
  */
@@ -94,8 +93,16 @@ export const JOURNEY_STAGES = [
     label: "Application",
     phase: "pathway",
     owner: "Applicant",
-    subtitle: "An applicant must complete this form and the application fee before the application is processed.",
-    groups: ["application", "documents"]
+    subtitle: "Complete the Application for Ministerial Credentials. Answers save automatically while the applicant works.",
+    groups: ["application"]
+  },
+  {
+    id: "uploads",
+    label: "Uploads",
+    phase: "pathway",
+    owner: "Applicant",
+    subtitle: "Upload the documents required for the credential file after the application is submitted.",
+    groups: ["documents"]
   },
   {
     id: "references",
@@ -352,6 +359,8 @@ export function stageForHistoryAction(action) {
   if (key.startsWith("dd_")) return "district";
   if (key.startsWith("red_")) return "red";
   if (key === "claim_invite") return "application";
+  if (key === "submit_application_form") return "application";
+  if (key.startsWith("requirement:photo:") || key.startsWith("requirement:resume:") || key.startsWith("requirement:transcripts:") || key.startsWith("requirement:immigration_docs:")) return "uploads";
   if (key === "submit_pathway_for_review" || key === "place_on_hold") return "info_forms";
   if (key === "packet_ready_for_background") return "review";
   if (key.includes("background")) return "background";
