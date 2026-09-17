@@ -20,6 +20,10 @@ screens remain local prototypes, not production authentication.
 See [implementation status](docs/implementation-status.md) for the handoff,
 security changes, test coverage, and remaining work.
 
+The Getting Acquainted definition was verified against Jotform form
+`90424467685163` (`1.0 Getting Acquainted`). Do not edit its policy-bearing
+questions or conditional choices without process-owner approval.
+
 ## Local
 
 ```bash

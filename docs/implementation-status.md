@@ -19,6 +19,11 @@ rules/display sequences lacked RLS. Storage buckets/policies were not implemente
 ## This slice
 
 - Existing React/Vite + Netlify + Supabase architecture retained.
+- The public form now mirrors Jotform `1.0 Getting Acquainted` (form
+  `90424467685163`), verified on 2026-09-16. This includes its requiredness,
+  conditional applicant/spouse marriage history, East district choices,
+  education/competency fields, denomination, and additional comments. Region
+  and district answers remain routing hints pending staff confirmation.
 - Browser submits to Netlify, stores no intake answers locally, waits for a saved
   receipt, and preserves its random retry key while the form remains mounted.
   Refreshing starts a new submission; it does not recover a lost receipt.
@@ -33,7 +38,7 @@ rules/display sequences lacked RLS. Storage buckets/policies were not implemente
 - Per-key locks protect idempotency; changed bodies conflict. Per-IP locks enforce
   an operational cap of five new saved submissions per hour. Replays do not count.
   Display numbers allocate atomically by region/year in America/New_York.
-- Normal form rows redact the configured marital fields. Full submitted evidence
+- Normal form rows redact both applicant and spouse marriage-history objects. Full submitted evidence
   remains in the browser-revoked version table; exception detail remains private.
 - Five regions remain seeded. Online intake only accepts mapped, active,
   onboarded regions (currently East). Other states receive a regional-contact
@@ -73,6 +78,12 @@ include invitations, workflow transitions/timers, requirement snapshots, and
 production email. Existing hardcoded scoring/requirements in the demo must not
 be treated as approved national policy. Resolve the 32 baseline type errors in a
 separate pass.
+
+Initial access decision from the product owner: George Williams
+(`george@openbibleeast.org`) is the only initial Credentialing Manager and also
+holds the national administrator role. Create the Auth user first, then grant two
+dated role assignments by the resulting UUID; never infer or join that identity
+by email inside application data.
 
 Security implementation references: [Supabase database functions](https://supabase.com/docs/guides/database/functions),
 [RLS](https://supabase.com/docs/guides/database/postgres/row-level-security),

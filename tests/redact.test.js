@@ -5,7 +5,10 @@ import { GA_SENSITIVE_PATHS } from "../packages/shared/getting-acquainted.js";
 
 const answers = {
   legalName: "Jane Example",
-  marital: { status: "married", previousMarriages: true, previousMarriagesExplanation: "confidential" }
+  marital: { status: "married", previousMarriages: true, previousMarriageDisposition: "divorce",
+    divorceCount: 1, circumstances: ["Before salvation"], circumstancesExplanation: "confidential" },
+  spouse: { name: "Alex", previousMarriages: true, previousMarriageDisposition: "annulled",
+    annulmentCount: 1, circumstances: ["Other"], circumstancesExplanation: "spouse confidential" }
 };
 
 test("DD-visible DTO strips previous-marriage detail", () => {
@@ -17,5 +20,6 @@ test("DD-visible DTO strips previous-marriage detail", () => {
 test("sensitive payload is copied for Layer C, not left only on the form row", () => {
   const payload = copySensitivePayload(answers, GA_SENSITIVE_PATHS);
   assert.equal(payload["marital.previousMarriages"], true);
-  assert.equal(payload["marital.previousMarriagesExplanation"], "confidential");
+  assert.equal(payload["marital.circumstancesExplanation"], "confidential");
+  assert.equal(payload["spouse.circumstancesExplanation"], "spouse confidential");
 });

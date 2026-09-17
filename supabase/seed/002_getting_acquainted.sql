@@ -1,4 +1,19 @@
--- Publish the existing version verbatim; this adds no questions or policy.
+-- Form 1.0 was verified against Jotform form 90424467685163 on 2026-09-16.
+-- The complete portable definition lives in forms/getting_acquainted/v1.json.
 insert into public.form_templates(form_key, version, json_schema, sensitive_json_paths, status)
-values ('getting_acquainted', 1, $form${"formKey": "getting_acquainted", "version": 1, "title": "Getting Acquainted", "sensitiveJsonPaths": ["marital.previousMarriages", "marital.previousMarriagesExplanation"], "fields": [{"name": "firstName", "label": "First name", "type": "text", "required": true}, {"name": "lastName", "label": "Last name", "type": "text", "required": true}, {"name": "preferredName", "label": "Preferred name", "type": "text"}, {"name": "email", "label": "Email", "type": "email", "required": true}, {"name": "phone", "label": "Phone Number", "type": "tel", "required": true}, {"name": "address.line1", "label": "Address", "type": "text", "required": true}, {"name": "address.city", "label": "City", "type": "text", "required": true}, {"name": "address.state", "label": "State", "type": "state", "required": true}, {"name": "address.postalCode", "label": "ZIP", "type": "text", "required": true}, {"name": "hintedRegionCode", "label": "Please select your region", "type": "region", "required": false, "hint": "Staff confirm district routing. Your selection is a hint, not the assignment."}, {"name": "countryOfBirth", "label": "Country of Birth", "type": "text", "required": true}, {"name": "dateOfBirth", "label": "Date of Birth", "type": "date", "required": true}, {"name": "spouseName", "label": "Spouse's Name", "type": "text"}, {"name": "churchName", "label": "Church name", "type": "text"}, {"name": "pastor.name", "label": "Pastor's Name", "type": "text", "required": true}, {"name": "pastor.phone", "label": "Pastor's Phone Number", "type": "tel", "required": true}, {"name": "pastor.email", "label": "Pastor's Email", "type": "email", "required": true}, {"name": "pastor.supportive", "label": "Is your pastor supportive of your pursuit of credentials?", "type": "boolean", "required": true}, {"name": "howLearnedAboutOpenBible", "label": "How did you learn about Open Bible Churches?", "type": "textarea", "required": true}, {"name": "whyInterested", "label": "Why are you interested in Open Bible Churches?", "type": "textarea", "required": true}, {"name": "fellowshipLength", "label": "How long have you been in fellowship with Open Bible Churches?", "type": "textarea", "required": true}, {"name": "whySeekingCredential", "label": "Why are you seeking a credential?", "type": "textarea", "required": true}, {"name": "godsCall", "label": "Explain God\u2019s call on your life.", "type": "textarea", "required": true}, {"name": "ministryPreparation", "label": "How have you prepared yourself for ministry?", "type": "textarea", "required": true}, {"name": "familyAttitude", "label": "What is your family\u2019s attitude toward ministry?", "type": "textarea", "required": true}, {"name": "marital.status", "label": "I am:", "type": "select", "required": true, "options": ["single", "married", "widowed", "divorced", "other"]}, {"name": "marital.previousMarriages", "label": "Do you have any previous marriages?", "type": "boolean", "required": true, "sensitive": true}, {"name": "marital.previousMarriagesExplanation", "label": "If yes, please briefly explain.", "type": "textarea", "sensitive": true}]}$form$::jsonb, '["marital.previousMarriages","marital.previousMarriagesExplanation"]'::jsonb, 'published')
-on conflict(form_key, version) do nothing;
+values (
+  'getting_acquainted',
+  1,
+  '{"title":"1.0 Getting Acquainted","source":{"system":"Jotform","formId":"90424467685163"},"schemaFile":"forms/getting_acquainted/v1.json"}'::jsonb,
+  '[
+    "marital.previousMarriages", "marital.previousMarriageDisposition", "marital.divorceCount",
+    "marital.annulmentCount", "marital.circumstances", "marital.circumstancesExplanation",
+    "spouse.previousMarriages", "spouse.previousMarriageDisposition", "spouse.divorceCount",
+    "spouse.annulmentCount", "spouse.circumstances", "spouse.circumstancesExplanation"
+  ]'::jsonb,
+  'published'
+)
+on conflict(form_key, version) do update
+set json_schema = excluded.json_schema,
+    sensitive_json_paths = excluded.sensitive_json_paths,
+    status = excluded.status;

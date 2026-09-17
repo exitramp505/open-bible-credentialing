@@ -51,7 +51,12 @@ async function staff(role, region, district = null) {
   return id;
 }
 test('transaction persists complete intake, private evidence, and audit without assigning district/type/login', async () => {
-  const receipt = await rpc({ answers: { ...validIntake, marital: { status: 'divorced', previousMarriages: true, previousMarriagesExplanation: 'PRIVATE TEST DETAIL' } } });
+  const receipt = await rpc({ answers: { ...validIntake,
+    marital: { status: 'married', previousMarriages: true, previousMarriageDisposition: 'divorce',
+      divorceCount: 1, circumstances: ['Other'], circumstancesExplanation: 'PRIVATE TEST DETAIL' },
+    spouse: { name: 'Alex Example', previousMarriages: true, previousMarriageDisposition: 'annulled',
+      annulmentCount: 1, circumstances: ['Other'], circumstancesExplanation: 'SPOUSE PRIVATE DETAIL' }
+  } });
   assert.match(receipt.displayId, /^OBE-\d{4}-\d{4,}$/);
   const { rows: [row] } = await db.query('select * from public.credential_applications where display_id=$1', [receipt.displayId]);
   assert.equal(row.workflow_state, 'awaiting_routing');
@@ -63,8 +68,10 @@ test('transaction persists complete intake, private evidence, and audit without 
   const { rows: [form] } = await db.query('select * from public.form_submissions where application_id=$1', [row.id]);
   assert.equal(form.status, 'submitted');
   assert.ok(!JSON.stringify(form).includes('PRIVATE TEST DETAIL'));
+  assert.ok(!JSON.stringify(form).includes('SPOUSE PRIVATE DETAIL'));
   assert.equal(await count('exception_cases'), 1);
   assert.ok(JSON.stringify((await db.query('select * from public.exception_case_payloads')).rows).includes('PRIVATE TEST DETAIL'));
+  assert.ok(JSON.stringify((await db.query('select * from public.exception_case_payloads')).rows).includes('SPOUSE PRIVATE DETAIL'));
   assert.equal(await count('form_submission_versions'), 1);
   assert.ok(!JSON.stringify((await db.query('select * from public.audit_events')).rows).includes('PRIVATE TEST DETAIL'));
   assert.equal(await count('review_assignments'), 0);

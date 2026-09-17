@@ -107,21 +107,24 @@ begin
     values(display_number, person_id_new, r.id, r.id, 'awaiting_routing', now())
     returning id into application_id_new;
 
-  safe_answers := p_answers #- '{marital,previousMarriages}' #- '{marital,previousMarriagesExplanation}';
-  safe_answers := jsonb_set(safe_answers, '{marital,previousMarriages}', '{"redacted":true}');
-  safe_answers := jsonb_set(safe_answers, '{marital,previousMarriagesExplanation}', '{"redacted":true}');
+  -- Marriage-history data is Layer C. The general form row exposes neither the
+  -- applicant nor spouse payload; authorized RED/CM workflows use the split
+  -- exception payload and the immutable original submission.
+  safe_answers := jsonb_set(p_answers, '{marital}', '{"redacted":true}');
+  safe_answers := jsonb_set(safe_answers, '{spouse}', '{"redacted":true}');
   insert into public.form_submissions(application_id, person_id, form_template_id, answers, status, submitted_at)
     values(application_id_new, person_id_new, template_id, safe_answers, 'submitted', now())
     returning id into submission_id_new;
   -- Original submitted evidence is immutable and revoked from browser roles.
   insert into public.form_submission_versions(form_submission_id, answers) values(submission_id_new, p_answers);
-  if p_answers#>'{marital,previousMarriages}' = 'true'::jsonb then
+  if p_answers#>'{marital,previousMarriages}' = 'true'::jsonb
+     or p_answers#>'{spouse,previousMarriages}' = 'true'::jsonb then
     insert into public.exception_cases(application_id, person_id, exception_kind, status, trigger_source)
       values(application_id_new, person_id_new, 'previous_marriages', 'additional_red_review_required', 'getting_acquainted')
       returning id into exception_id_new;
     sensitive_payload := jsonb_build_object(
-      'marital.previousMarriages', p_answers#>'{marital,previousMarriages}',
-      'marital.previousMarriagesExplanation', p_answers#>'{marital,previousMarriagesExplanation}');
+      'marital', coalesce(p_answers->'marital', '{}'::jsonb),
+      'spouse', coalesce(p_answers->'spouse', '{}'::jsonb));
     insert into public.exception_case_payloads(exception_case_id, sensitive_payload) values(exception_id_new, sensitive_payload);
   end if;
   insert into public.audit_events(person_id, application_id, action, details)
