@@ -49,6 +49,8 @@ export type LiveStaffContext = {
   userId: string;
   email: string;
   roles: Array<{ role: string; regionId: string | null; districtId: string | null }>;
+  mustSetPassword: boolean;
+  canManageAccounts: boolean;
 };
 
 export type StaffReferenceRow = {
