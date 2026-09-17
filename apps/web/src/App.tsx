@@ -13,7 +13,7 @@ import LiveReferences from "./applicant/LiveReferences";
 import DoctrineAssessment from "./applicant/DoctrineAssessment";
 import SitWaiver from "./applicant/SitWaiver";
 import LiveStaffHome from "./staff/LiveStaffHome";
-import LiveStaffApplicant from "./staff/LiveStaffApplicant";
+import StaffApplicantPage from "./staff/StaffApplicantPage";
 import StaffDivorceRemarriage from "./staff/StaffDivorceRemarriage";
 import StaffReferences from "./staff/StaffReferences";
 import StaffDoctrine from "./staff/StaffDoctrine";
@@ -126,7 +126,7 @@ export default function App() {
         <Route path="/staff/divorce-remarriage" element={<StaffDivorceRemarriage />} />
         <Route path="/staff/accounts" element={<Accounts />} />
         <Route path="/staff/region" element={<RegionContactPage />} />
-        <Route path="/staff/:id" element={<LiveStaffApplicant />} />
+        <Route path="/staff/:id" element={<StaffApplicantPage />} />
       </Routes>
       <SiteFooter />
     </div>
