@@ -11,8 +11,8 @@ import MinisterialApplicationPortal from "./applicant/MinisterialApplicationPort
 import LiveUploads from "./applicant/LiveUploads";
 import LiveReferences from "./applicant/LiveReferences";
 import DoctrineAssessment from "./applicant/DoctrineAssessment";
-import StaffHome from "./staff/StaffHome";
-import StaffApplicant from "./staff/StaffApplicant";
+import LiveStaffHome from "./staff/LiveStaffHome";
+import LiveStaffApplicant from "./staff/LiveStaffApplicant";
 import StaffDivorceRemarriage from "./staff/StaffDivorceRemarriage";
 import StaffReferences from "./staff/StaffReferences";
 import StaffDoctrine from "./staff/StaffDoctrine";
@@ -27,7 +27,7 @@ import { getSession, isStaff, mustChangePassword, signOut } from "./lib/session"
 import { supabase } from "./lib/supabase";
 
 function SiteFooter() {
-  const session = getSession();
+  const session = import.meta.env.DEV ? getSession() : null;
   const contact = getRegionContact(session?.regionCode);
   const line = formatRegionContact(contact);
   return (
@@ -41,7 +41,7 @@ function SiteFooter() {
 }
 
 export default function App() {
-  const session = getSession();
+  const session = import.meta.env.DEV ? getSession() : null;
   const navigate = useNavigate();
   const [liveSignedIn, setLiveSignedIn] = useState(false);
   const [liveStaff, setLiveStaff] = useState(false);
@@ -91,6 +91,7 @@ export default function App() {
               {canManageAccounts(session) && <NavLink to="/staff/accounts">Accounts</NavLink>}
               {canEditRegionContact(session) && <NavLink to="/staff/region">Region contact</NavLink>}
             </> : liveStaff ? <>
+              <NavLink to="/staff">Applicants</NavLink>
               <NavLink to="/staff/references">References</NavLink>
               <NavLink to="/staff/doctrine">Doctrine</NavLink>
             </> : <NavLink to="/me">My pathway</NavLink>}
@@ -112,13 +113,13 @@ export default function App() {
         <Route path="/me/uploads" element={<LiveUploads />} />
         <Route path="/me/references" element={<LiveReferences />} />
         <Route path="/me/doctrine" element={<DoctrineAssessment />} />
-        <Route path="/staff" element={<StaffHome />} />
+        <Route path="/staff" element={<LiveStaffHome />} />
         <Route path="/staff/references" element={<StaffReferences />} />
         <Route path="/staff/doctrine" element={<StaffDoctrine />} />
         <Route path="/staff/divorce-remarriage" element={<StaffDivorceRemarriage />} />
         <Route path="/staff/accounts" element={<Accounts />} />
         <Route path="/staff/region" element={<RegionContactPage />} />
-        <Route path="/staff/:id" element={<StaffApplicant />} />
+        <Route path="/staff/:id" element={<LiveStaffApplicant />} />
       </Routes>
       <SiteFooter />
     </div>
