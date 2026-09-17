@@ -2,9 +2,10 @@ import { useEffect, useMemo, useState } from "react";
 import { Link, Navigate, useParams } from "react-router-dom";
 import { getLiveAuthSession } from "../lib/liveApplicant";
 import { getLiveStaffContext, type LiveStaffContext } from "../lib/references";
+import { getStaffBackgroundCheckStatus, type StaffBackgroundCheckStatus } from "../lib/backgroundChecks";
+import BackgroundCheckPanel from "./BackgroundCheckPanel";
 import {
   getStaffApplicant,
-  inviteUrlForToken,
   resendStaffInvite,
   sendLiveApplicantInvite,
   transitionStaffIntake,
@@ -33,6 +34,7 @@ export default function LiveStaffApplicant() {
   const { id = "" } = useParams();
   const [staff, setStaff] = useState<LiveStaffContext | null>(null);
   const [row, setRow] = useState<LiveStaffApplicant | null>(null);
+  const [backgroundStatus, setBackgroundStatus] = useState<StaffBackgroundCheckStatus | null>(null);
   const [loading, setLoading] = useState(true);
   const [signedIn, setSignedIn] = useState(true);
   const [busy, setBusy] = useState(false);
@@ -49,6 +51,8 @@ export default function LiveStaffApplicant() {
     if (next) {
       setDistrictId(next.districtId || next.districtOptions[0]?.id || "");
       setCredentialTypeCode(next.credentialTypeCode || next.credentialTypeOptions[0]?.code || "");
+      try { setBackgroundStatus(await getStaffBackgroundCheckStatus(next.applicationId)); }
+      catch { setBackgroundStatus(null); }
     }
   }
 
@@ -69,6 +73,12 @@ export default function LiveStaffApplicant() {
           if (next) {
             setDistrictId(next.districtId || next.districtOptions[0]?.id || "");
             setCredentialTypeCode(next.credentialTypeCode || next.credentialTypeOptions[0]?.code || "");
+            try {
+              const status = await getStaffBackgroundCheckStatus(next.applicationId);
+              if (current) setBackgroundStatus(status);
+            } catch {
+              if (current) setBackgroundStatus(null);
+            }
           }
         }
       } catch (err) {
@@ -82,6 +92,7 @@ export default function LiveStaffApplicant() {
   const canManage = roles.has("national_administrator") || roles.has("credentialing_manager");
   const canDistrict = canManage || roles.has("district_director");
   const canRed = canManage || roles.has("red") || roles.has("national_administrator");
+  const canBackgroundReports = canManage || roles.has("regional_administrator") || roles.has("red");
 
   async function act(action: string) {
     if (!row) return;
@@ -194,6 +205,12 @@ export default function LiveStaffApplicant() {
       {["declined","withdrawn","archived","credentialed"].includes(row.workflowState) && <><h2>{pretty(row.workflowState)}</h2><p className="muted">This file is not currently awaiting an intake action.</p></>}
       {!(["awaiting_routing","awaiting_district_review","awaiting_red_review","red_exception_review","invited","active_pathway","declined","withdrawn","archived","credentialed"].includes(row.workflowState)) && <><h2>{pretty(row.workflowState)}</h2><p className="muted">This stage is visible here while its full staff controls are migrated from the old prototype into the live platform.</p></>}
     </section>
+
+    {canBackgroundReports ? <BackgroundCheckPanel applicationId={row.applicationId} /> : <section className="card" style={{ marginBottom: 18 }}>
+      <p className="eyebrow">Background Check</p>
+      <h2>{pretty(backgroundStatus?.status || "not_requested")}</h2>
+      <p className="muted">This view shows requirement status only. Background-check reports and internal review details are restricted to authorized regional credentialing staff.</p>
+    </section>}
 
     <section className="card" style={{ marginBottom: 18 }}>
       <p className="eyebrow">Getting Acquainted</p><h2>Applicant responses</h2>
