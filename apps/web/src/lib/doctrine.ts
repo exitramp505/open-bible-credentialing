@@ -173,6 +173,10 @@ export async function submitDoctrineAttempt(attemptId: string) {
   return action<{ attemptId: string; status: DoctrineAttemptStatus; objectiveScore: number }>({ action: "submit", attemptId });
 }
 
+export async function expireDoctrineAttempt(attemptId: string) {
+  return action<{ attemptId: string; status: DoctrineAttemptStatus; objectiveScore: number }>({ action: "expire", attemptId });
+}
+
 export async function saveDoctrineResponse(
   attemptId: string,
   questionId: string,
