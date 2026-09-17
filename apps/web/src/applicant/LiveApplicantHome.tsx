@@ -126,6 +126,23 @@ export default function LiveApplicantHome() {
         )}
       </section>
 
+      {context.divorceRemarriage.length > 0 && (
+        <section className="card">
+          <p className="label">Credentialing dependency</p>
+          <h2>Divorce & Remarriage review</h2>
+          <p className="muted">
+            Your regional credentialing team will coordinate this review. It runs alongside the rest
+            of your credentialing pathway and does not require you to re-enter the interview record here.
+          </p>
+          {context.divorceRemarriage.map((item) => (
+            <div className="req-row" key={item.caseId}>
+              <span>{item.subjectType === "applicant" ? "Applicant review" : "Spouse review"}</span>
+              <strong>{item.status}</strong>
+            </div>
+          ))}
+        </section>
+      )}
+
       <section className="card">
         <p className="label">Next pathway sections</p>
         <p className="muted">
