@@ -1,12 +1,8 @@
 import { FormEvent, useMemo, useState } from "react";
 import { useNavigate } from "react-router-dom";
 import { US_STATES } from "../lib/states";
-import {
-  buildGettingAcquaintedAnswers,
-  validateGettingAcquainted
-} from "@shared/getting-acquainted.js";
+import { validateGettingAcquainted } from "@shared/getting-acquainted.js";
 import { suggestRegionCode, suggestDistrict, REGION_NAMES } from "@shared/regions.js";
-import { submitGettingAcquainted } from "../lib/store";
 import { getRegionContact } from "../lib/regionContacts";
 
 const empty = {
@@ -30,6 +26,15 @@ const empty = {
   ministryPreparation: "",
   familyAttitude: "",
   marital: { status: "single", previousMarriages: false, previousMarriagesExplanation: "" }
+};
+
+type SubmissionResponse = {
+  displayId?: string;
+  workflowState?: string;
+  suggestedRegionCode?: string | null;
+  additionalRedReviewRequired?: boolean;
+  error?: string;
+  errors?: string[];
 };
 
 export default function GettingAcquainted() {
@@ -69,22 +74,43 @@ export default function GettingAcquainted() {
       setErrors(found);
       return;
     }
+
     setBusy(true);
     setErrors([]);
-    const answers = buildGettingAcquaintedAnswers(payload);
+
     try {
-      const record = submitGettingAcquainted(answers);
+      const response = await fetch("/api/submit-getting-acquainted", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify(payload)
+      });
+
+      let record: SubmissionResponse = {};
+      try {
+        record = (await response.json()) as SubmissionResponse;
+      } catch {
+        // Keep the generic error below if the server returns a non-JSON failure.
+      }
+
+      if (!response.ok) {
+        const message =
+          record.errors?.join(" ") ||
+          record.error ||
+          "We could not submit your application. Please try again.";
+        throw new Error(message);
+      }
+
       navigate("/received", {
         state: {
           displayId: record.displayId,
           workflowState: record.workflowState,
           suggestedRegionCode: record.suggestedRegionCode,
-          additionalRedReviewRequired: record.exceptionStatus === "additional_red_review_required",
-          message: "This applicant is now on the staff pipeline in this browser."
+          additionalRedReviewRequired: Boolean(record.additionalRedReviewRequired),
+          message: "Your Getting Acquainted form has been received by the credentialing team."
         }
       });
     } catch (err) {
-      setErrors([err instanceof Error ? err.message : "Could not save the application."]);
+      setErrors([err instanceof Error ? err.message : "Could not submit the application."]);
     } finally {
       setBusy(false);
     }
