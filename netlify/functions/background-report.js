@@ -48,12 +48,16 @@ export default async (request) => {
     if (!(file instanceof File)) return json(400, { error: "Choose a PDF background check report." });
     if (file.size <= 0) return json(400, { error: "The selected report is empty." });
     if (file.size > MAX_BYTES) return json(413, { error: "Background check reports must be 12 MB or smaller." });
+    if (!file.name.toLowerCase().endsWith(".pdf")) return json(400, { error: "Background check reports must be PDF files." });
     if (file.type && file.type !== "application/pdf") return json(400, { error: "Background check reports must be PDF files." });
+
+    const bytes = await file.arrayBuffer();
+    const prefix = new TextDecoder("ascii").decode(new Uint8Array(bytes, 0, Math.min(5, bytes.byteLength)));
+    if (prefix !== "%PDF-") return json(400, { error: "The selected file is not a valid PDF report." });
 
     const context = await caseContext(supabase, caseId, user.id);
     const filename = safeName(file.name);
     const storagePath = `background/${context.applicationId}/${caseId}/${crypto.randomUUID()}-${filename}`;
-    const bytes = await file.arrayBuffer();
     const { error: uploadError } = await supabase.storage.from(BUCKET).upload(storagePath, bytes, {
       contentType: "application/pdf",
       cacheControl: "0",
