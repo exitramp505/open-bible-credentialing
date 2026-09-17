@@ -10,6 +10,7 @@ import MinisterialApplicationPortal from "./applicant/MinisterialApplicationPort
 import LiveUploads from "./applicant/LiveUploads";
 import StaffHome from "./staff/StaffHome";
 import StaffApplicant from "./staff/StaffApplicant";
+import StaffDivorceRemarriage from "./staff/StaffDivorceRemarriage";
 import Accounts from "./staff/Accounts";
 import RegionContactPage from "./staff/RegionContact";
 import ChangePassword from "./applicant/ChangePassword";
@@ -88,6 +89,7 @@ export default function App() {
               {session && isStaff(session) ? (
                 <>
                   <NavLink to="/staff">Applicants</NavLink>
+                  <NavLink to="/staff/divorce-remarriage">D&amp;R</NavLink>
                   {canManageAccounts(session) && <NavLink to="/staff/accounts">Accounts</NavLink>}
                   {canEditRegionContact(session) && <NavLink to="/staff/region">Region contact</NavLink>}
                 </>
@@ -115,6 +117,7 @@ export default function App() {
         <Route path="/me/application" element={<MinisterialApplicationPortal />} />
         <Route path="/me/uploads" element={<LiveUploads />} />
         <Route path="/staff" element={<StaffHome />} />
+        <Route path="/staff/divorce-remarriage" element={<StaffDivorceRemarriage />} />
         <Route path="/staff/accounts" element={<Accounts />} />
         <Route path="/staff/region" element={<RegionContactPage />} />
         <Route path="/staff/:id" element={<StaffApplicant />} />
