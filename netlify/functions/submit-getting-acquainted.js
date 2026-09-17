@@ -38,7 +38,8 @@ async function rpc({ url, secret, name, body }) {
   }
 
   if (!response.ok) {
-    console.error(`Supabase RPC ${name} failed`, response.status);
+    const code = result && typeof result === "object" ? result.code || result.error_code || "unknown" : "unknown";
+    console.error(`Supabase RPC ${name} failed`, response.status, code);
     throw new Error("Credentialing database request failed.");
   }
 
@@ -60,8 +61,9 @@ export default async (request, context) => {
   const errors = validateGettingAcquainted(payload);
   if (errors.length) return json({ errors }, 422);
 
-  const supabaseUrl = process.env.SUPABASE_URL;
-  const supabaseSecret = process.env.SUPABASE_SECRET_KEY || process.env.SUPABASE_SERVICE_ROLE_KEY;
+  const supabaseUrl = Netlify.env.get("SUPABASE_URL");
+  const supabaseSecret =
+    Netlify.env.get("SUPABASE_SECRET_KEY") || Netlify.env.get("SUPABASE_SERVICE_ROLE_KEY");
 
   if (!supabaseUrl || !supabaseSecret) {
     console.error("Supabase server environment is incomplete.");
