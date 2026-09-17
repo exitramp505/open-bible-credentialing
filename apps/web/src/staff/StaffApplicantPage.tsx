@@ -13,7 +13,7 @@ export default function StaffApplicantPage() {
     void getLiveStaffContext().then((staff) => {
       if (!current || !staff) return;
       const roles = new Set(staff.roles.map((item) => item.role));
-      setCanDecide(roles.has("red") || roles.has("credentialing_manager") || roles.has("national_administrator"));
+      setCanDecide(roles.has("red"));
     }).catch(() => undefined);
     return () => { current = false; };
   }, []);
