@@ -460,6 +460,7 @@ declare
   v_duration integer;
   v_prep integer;
   v_mode text;
+  v_meeting_url text;
 begin
   select * into v_committee from app_private.interview_committees where id=p_committee_id for update;
   if v_committee.id is null then raise exception 'Interview committee not found'; end if;
@@ -473,10 +474,12 @@ begin
   v_duration:=coalesce(nullif(p_payload->>'durationMinutes','')::integer,v_session.duration_minutes,60);
   v_prep:=coalesce(nullif(p_payload->>'prepMinutes','')::integer,v_session.prep_minutes,20);
   v_mode:=coalesce(nullif(trim(coalesce(p_payload->>'mode','')),''),v_session.mode,'zoom');
+  v_meeting_url:=nullif(trim(coalesce(p_payload->>'meetingUrl','')),'');
 
   if v_duration not between 15 and 240 then raise exception 'Interview duration must be between 15 and 240 minutes'; end if;
   if v_prep not between 0 and 60 then raise exception 'Committee prep time must be between 0 and 60 minutes'; end if;
   if v_mode not in ('zoom','in_person','hybrid','other') then raise exception 'Choose a valid interview mode'; end if;
+  if v_meeting_url is not null and v_meeting_url !~* '^https?://' then raise exception 'Meeting link must use http or https'; end if;
 
   update app_private.interview_sessions set
     scheduled_at=v_scheduled,
@@ -484,7 +487,7 @@ begin
     duration_minutes=v_duration,
     prep_minutes=v_prep,
     mode=v_mode,
-    meeting_url=nullif(trim(coalesce(p_payload->>'meetingUrl','')),''),
+    meeting_url=v_meeting_url,
     meeting_id=nullif(trim(coalesce(p_payload->>'meetingId','')),''),
     passcode=nullif(trim(coalesce(p_payload->>'passcode','')),''),
     location=nullif(trim(coalesce(p_payload->>'location','')),''),
@@ -714,6 +717,16 @@ begin
       workspace_checklist=jsonb_set(workspace_checklist,'{committeeDeliberationCompleted}',to_jsonb(true),true),
       updated_by_user_id=p_actor_user_id,updated_by_member_id=p_actor_member_id,updated_at=now()
   where id=v_session.id;
+
+  -- The interview is over, so participant packet links close immediately.
+  -- The leader link remains active because Chunk 5 uses it to submit the official report.
+  update app_private.interview_committee_access_tokens t
+  set revoked_at=now()
+  where t.revoked_at is null
+    and t.member_id in (
+      select m.id from app_private.interview_committee_members m
+      where m.committee_id=p_committee_id and m.status='active' and not m.is_leader
+    );
 
   -- The committee deliberately remains in_progress here. Chunk 5 will submit the
   -- official Interview Report and then close the committee.
