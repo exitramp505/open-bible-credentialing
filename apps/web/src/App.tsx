@@ -13,6 +13,7 @@ import LiveReferences from "./applicant/LiveReferences";
 import DoctrineAssessment from "./applicant/DoctrineAssessment";
 import SitWaiver from "./applicant/SitWaiver";
 import LiveStaffHome from "./staff/LiveStaffHome";
+import InterviewPacketView from "./staff/InterviewPacketView";
 import StaffApplicantPage from "./staff/StaffApplicantPage";
 import StaffDivorceRemarriage from "./staff/StaffDivorceRemarriage";
 import StaffReferences from "./staff/StaffReferences";
@@ -20,6 +21,7 @@ import StaffDoctrine from "./staff/StaffDoctrine";
 import StaffBackgroundChecks from "./staff/StaffBackgroundChecks";
 import Accounts from "./staff/Accounts";
 import RegionContactPage from "./staff/RegionContact";
+import "./staff/interview-packet.css";
 import ChangePassword from "./applicant/ChangePassword";
 import { canManageAccounts } from "./lib/accounts";
 import { signOutLiveApplicant } from "./lib/liveApplicant";
@@ -126,6 +128,7 @@ export default function App() {
         <Route path="/staff/divorce-remarriage" element={<StaffDivorceRemarriage />} />
         <Route path="/staff/accounts" element={<Accounts />} />
         <Route path="/staff/region" element={<RegionContactPage />} />
+        <Route path="/staff/:id/interview-packet/:packetId" element={<InterviewPacketView />} />
         <Route path="/staff/:id" element={<StaffApplicantPage />} />
       </Routes>
       <SiteFooter />
