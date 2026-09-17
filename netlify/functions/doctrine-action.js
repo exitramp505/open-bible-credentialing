@@ -23,6 +23,13 @@ export default async (request) => {
         p_actor_user_id: null,
         p_submission_reason: "applicant"
       });
+    } else if (action === "expire") {
+      result = await supabase.rpc("server_submit_doctrine_attempt", {
+        p_attempt_id: required(body, "attemptId"),
+        p_user_id: user.id,
+        p_actor_user_id: null,
+        p_submission_reason: "timeout"
+      });
     } else if (action === "grade_essay") {
       result = await supabase.rpc("server_save_doctrine_essay_review", {
         p_attempt_id: required(body, "attemptId"),
