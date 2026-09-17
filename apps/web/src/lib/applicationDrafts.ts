@@ -1,4 +1,5 @@
-import { setRequirementStatus } from "./store";
+import { getApplication, setRequirementStatus } from "./store";
+import { ensureDivorceRemarriageCases } from "./divorceRemarriage";
 
 const KEY = "obe-ministerial-application-drafts-v1";
 
@@ -56,5 +57,7 @@ export function submitApplicationDraft(
   db[applicationId] = row;
   save(db);
   setRequirementStatus(applicationId, "application_form", "complete", actor);
+  const application = getApplication(applicationId);
+  if (application) ensureDivorceRemarriageCases(application, answers, actor);
   return row;
 }
