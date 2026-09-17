@@ -10,8 +10,9 @@ import {
   type ApplicantUploadKind,
   type LiveApplicantContext
 } from "../lib/liveApplicant";
+import { requiresImmigrationUpload } from "../lib/uploadRequirements";
 
-const ITEMS: Array<{ kind: ApplicantUploadKind; label: string; help: string; required: boolean }> = [
+const BASE_ITEMS: Array<{ kind: ApplicantUploadKind; label: string; help: string; required: boolean }> = [
   {
     kind: "photo",
     label: "Personal photo",
@@ -29,14 +30,15 @@ const ITEMS: Array<{ kind: ApplicantUploadKind; label: string; help: string; req
     label: "Educational transcripts / certificates",
     help: "Upload educational transcripts and certificates that support your credential application.",
     required: true
-  },
-  {
-    kind: "immigration",
-    label: "Immigration / Green Card",
-    help: "Required only when applicable to your credential file.",
-    required: false
   }
 ];
+
+const IMMIGRATION_ITEM: { kind: ApplicantUploadKind; label: string; help: string; required: boolean } = {
+  kind: "immigration",
+  label: "Immigration / legal-status documentation",
+  help: "Because you indicated that you were born outside the United States, upload the immigration or legal-status documentation requested for your credential file.",
+  required: true
+};
 
 const MAX_BYTES = 25 * 1024 * 1024;
 
@@ -73,11 +75,16 @@ export default function LiveUploads() {
     };
   }, []);
 
+  const items = useMemo(
+    () => (requiresImmigrationUpload(context) ? [...BASE_ITEMS, IMMIGRATION_ITEM] : BASE_ITEMS),
+    [context]
+  );
+
   const byKind = useMemo(() => {
     const result = new Map<ApplicantUploadKind, ApplicantUpload[]>();
-    for (const item of ITEMS) result.set(item.kind, uploads.filter((upload) => upload.kind === item.kind));
+    for (const item of items) result.set(item.kind, uploads.filter((upload) => upload.kind === item.kind));
     return result;
-  }, [uploads]);
+  }, [uploads, items]);
 
   if (!signedIn) return <Navigate to="/login" replace />;
   if (loading) {
@@ -131,7 +138,7 @@ export default function LiveUploads() {
     }
   }
 
-  const requiredComplete = ITEMS.filter((item) => item.required).every(
+  const requiredComplete = items.filter((item) => item.required).every(
     (item) => (byKind.get(item.kind) || []).length > 0
   );
 
@@ -144,7 +151,7 @@ export default function LiveUploads() {
       </p>
       {error && <div className="errors">{error}</div>}
 
-      {ITEMS.map((item) => {
+      {items.map((item) => {
         const files = byKind.get(item.kind) || [];
         return (
           <section className="card" key={item.kind}>
@@ -155,7 +162,6 @@ export default function LiveUploads() {
                 </p>
                 <p className="muted" style={{ margin: 0 }}>{item.help}</p>
               </div>
-              {!item.required && <span className="muted">If applicable</span>}
             </div>
 
             {files.map((file) => (

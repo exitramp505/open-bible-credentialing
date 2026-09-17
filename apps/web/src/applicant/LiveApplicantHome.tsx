@@ -7,13 +7,19 @@ import {
   type ApplicantUpload,
   type LiveApplicantContext
 } from "../lib/liveApplicant";
+import { requiresImmigrationUpload } from "../lib/uploadRequirements";
 
-const UPLOAD_LABELS = [
+const BASE_UPLOAD_LABELS = [
   { kind: "photo", label: "Personal photo", required: true },
   { kind: "resume", label: "Ministerial résumé", required: true },
-  { kind: "transcripts", label: "Educational transcripts / certificates", required: true },
-  { kind: "immigration", label: "Immigration / Green Card (if applicable)", required: false }
+  { kind: "transcripts", label: "Educational transcripts / certificates", required: true }
 ] as const;
+
+const IMMIGRATION_UPLOAD_LABEL = {
+  kind: "immigration",
+  label: "Immigration / legal-status documentation",
+  required: true
+} as const;
 
 export default function LiveApplicantHome() {
   const [context, setContext] = useState<LiveApplicantContext | null>(null);
@@ -54,6 +60,13 @@ export default function LiveApplicantHome() {
   }, []);
 
   const uploadKinds = useMemo(() => new Set(uploads.map((item) => item.kind)), [uploads]);
+  const uploadLabels = useMemo(
+    () =>
+      requiresImmigrationUpload(context)
+        ? [...BASE_UPLOAD_LABELS, IMMIGRATION_UPLOAD_LABEL]
+        : BASE_UPLOAD_LABELS,
+    [context]
+  );
 
   if (!signedIn) return <Navigate to="/login" replace />;
   if (loading) {
@@ -73,7 +86,7 @@ export default function LiveApplicantHome() {
   }
 
   const applicationComplete = context.applicationFormStatus === "submitted";
-  const requiredUploadsComplete = UPLOAD_LABELS.filter((item) => item.required).every((item) =>
+  const requiredUploadsComplete = uploadLabels.filter((item) => item.required).every((item) =>
     uploadKinds.has(item.kind)
   );
 
@@ -109,12 +122,11 @@ export default function LiveApplicantHome() {
         ) : (
           <>
             <p className="muted">Add the documents required for your credential file.</p>
-            {UPLOAD_LABELS.map((item) => (
+            {uploadLabels.map((item) => (
               <div className="req-row" key={item.kind}>
                 <span>
                   {uploadKinds.has(item.kind) ? "✓" : "○"} {item.label}
                 </span>
-                {!item.required && <span className="muted">If applicable</span>}
               </div>
             ))}
             <div className="actions">
