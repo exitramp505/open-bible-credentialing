@@ -165,14 +165,14 @@ export const JOURNEY_STAGES = [
     label: "Staff review",
     phase: "staff_post",
     owner: "Regional staff",
-    copy: "Staff compile the credentialing packet before the background check."
+    copy: "Staff compile the credentialing packet while pathway requirements, including the background check, are completed."
   },
   {
     id: "background",
     label: "Background",
     phase: "staff_post",
     owner: "Regional staff",
-    copy: "Trak-1 stays outside this system. Record when the check is complete."
+    copy: "Regional staff initiate the check through the region's approved provider. The platform tracks applicant completion, the protected report, review, and final clearance."
   },
   {
     id: "interview",
@@ -246,7 +246,7 @@ export function requirementCatalog(credentialType = "ministerial_license") {
     req({ key: "uniquely_you", label: "Uniquely You profile", group: "assessments", gate: "pathway", fulfillmentKind: "external_status" }),
     req({ key: "sit_waiver", label: "Secular Income Tithe Waiver", group: "application", gate: "pathway", isRequired: false, blocksProgress: false, owner: "staff", fulfillmentKind: "form_submission" }),
     req({ key: "staff_packet", label: "Compile credentialing packet", group: "approvals", gate: "pre_interview", owner: "staff", fulfillmentKind: "staff_review" }),
-    req({ key: "background_check", label: "Trak-1 background check", group: "background", gate: "pre_interview", owner: "staff", fulfillmentKind: "background_check" }),
+    req({ key: "background_check", label: "Regional background check", group: "background", gate: "pre_interview", owner: "staff", fulfillmentKind: "background_check" }),
     req({ key: "interview", label: "Credentialing interview", group: "interview", gate: "pre_interview", owner: "staff", fulfillmentKind: "interview" }),
     req({ key: "regional_board", label: "Regional board vote", group: "approvals", gate: "issuance", owner: "staff", fulfillmentKind: "approval" }),
     req({ key: "national_committee", label: "National committee", group: "approvals", gate: "issuance", owner: "staff", fulfillmentKind: "approval" })
@@ -389,7 +389,7 @@ export function nextOwner(application) {
     return "Credentialing Manager — send to staff review";
   }
   if (state === "awaiting_staff_review") return "Credentialing Manager — compile packet";
-  if (state === "background_check") return "Credentialing Manager — Trak-1 status";
+  if (state === "background_check") return "Regional credentialing staff — background check";
   if (state === "ready_for_interview") return "Interview coordinator — schedule";
   if (state === "interview_scheduled") return "Interview committee — complete report";
   if (state === "awaiting_regional_board") return "RED / board — vote";
