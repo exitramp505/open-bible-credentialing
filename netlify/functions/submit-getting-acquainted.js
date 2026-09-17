@@ -60,9 +60,8 @@ export default async (request, context) => {
   const errors = validateGettingAcquainted(payload);
   if (errors.length) return json({ errors }, 422);
 
-  const supabaseUrl = Netlify.env.get("SUPABASE_URL");
-  const supabaseSecret =
-    Netlify.env.get("SUPABASE_SECRET_KEY") || Netlify.env.get("SUPABASE_SERVICE_ROLE_KEY");
+  const supabaseUrl = process.env.SUPABASE_URL;
+  const supabaseSecret = process.env.SUPABASE_SECRET_KEY || process.env.SUPABASE_SERVICE_ROLE_KEY;
 
   if (!supabaseUrl || !supabaseSecret) {
     console.error("Supabase server environment is incomplete.");
