@@ -13,6 +13,12 @@ export type ApplicantBackgroundCheckContext = {
   canReportComplete: boolean;
 };
 
+export type StaffBackgroundCheckStatus = {
+  applicationId: string;
+  status: "not_requested" | "requested" | "applicant_reported_complete" | "under_review" | "complete" | "cancelled";
+  complete: boolean;
+};
+
 export type BackgroundProvider = {
   enabled: boolean;
   providerName: string;
@@ -108,6 +114,13 @@ export async function getStaffBackgroundCheck(applicationId: string) {
   return data as StaffBackgroundCheckContext;
 }
 
+export async function getStaffBackgroundCheckStatus(applicationId: string) {
+  const client = requireSupabase();
+  const { data, error } = await client.rpc("current_staff_background_check_status", { p_application_id: applicationId });
+  if (error) throw error;
+  return data as StaffBackgroundCheckStatus;
+}
+
 export async function getStaffBackgroundCheckQueue() {
   const client = requireSupabase();
   const { data, error } = await client.rpc("current_staff_background_check_queue");
@@ -171,6 +184,7 @@ async function bearerToken() {
 }
 
 export async function uploadBackgroundCheckReport(caseId: string, file: File) {
+  if (!file.name.toLowerCase().endsWith(".pdf")) throw new Error("Background check reports must be PDF files.");
   if (file.type && file.type !== "application/pdf") throw new Error("Background check reports must be PDF files.");
   if (file.size > 12 * 1024 * 1024) throw new Error("Background check reports must be 12 MB or smaller.");
   const token = await bearerToken();
