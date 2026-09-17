@@ -2,6 +2,7 @@ import { FormEvent, useState } from "react";
 import { Link, useNavigate } from "react-router-dom";
 import { getLiveApplicantContext } from "../lib/liveApplicant";
 import { getLiveStaffContext } from "../lib/references";
+import { isStaffEmailAuthorized } from "../lib/staffApplicants";
 import { isSupabaseConfigured, requireSupabase } from "../lib/supabase";
 import { DEMO_STAFF, signIn } from "../lib/session";
 
@@ -12,24 +13,28 @@ export default function Login() {
   const [email, setEmail] = useState(showDemoAccounts ? "master@openbible.local" : "");
   const [password, setPassword] = useState(showDemoAccounts ? "openbible" : "");
   const [error, setError] = useState("");
+  const [notice, setNotice] = useState("");
   const [busy, setBusy] = useState(false);
 
   async function onSubmit(event: FormEvent) {
     event.preventDefault();
     setError("");
+    setNotice("");
     setBusy(true);
 
     try {
-      try {
-        const user = signIn(email, password);
-        if (user.mustChangePassword) {
-          navigate("/account/password");
+      if (showDemoAccounts) {
+        try {
+          const user = signIn(email, password);
+          if (user.mustChangePassword) {
+            navigate("/account/password");
+            return;
+          }
+          navigate(user.role === "applicant" ? "/me" : "/staff");
           return;
+        } catch (localError) {
+          if (!isSupabaseConfigured()) throw localError;
         }
-        navigate(user.role === "applicant" ? "/me" : "/staff");
-        return;
-      } catch (localError) {
-        if (!isSupabaseConfigured()) throw localError;
       }
 
       const client = requireSupabase();
@@ -41,7 +46,7 @@ export default function Login() {
 
       const staff = await getLiveStaffContext();
       if (staff) {
-        navigate("/staff/references");
+        navigate("/staff");
         return;
       }
 
@@ -60,6 +65,33 @@ export default function Login() {
     }
   }
 
+  async function sendStaffSignInLink() {
+    setError("");
+    setNotice("");
+    const normalized = email.trim().toLowerCase();
+    if (!normalized || !normalized.includes("@")) {
+      setError("Enter your staff email address first.");
+      return;
+    }
+    setBusy(true);
+    try {
+      const authorized = await isStaffEmailAuthorized(normalized);
+      if (authorized) {
+        const client = requireSupabase();
+        const { error: otpError } = await client.auth.signInWithOtp({
+          email: normalized,
+          options: { shouldCreateUser: true }
+        });
+        if (otpError) throw otpError;
+      }
+      setNotice("If this email has credentialing staff access, a secure sign-in link has been sent. Check your inbox and spam folder.");
+    } catch (err) {
+      setError(err instanceof Error ? err.message : "Could not send the staff sign-in link.");
+    } finally {
+      setBusy(false);
+    }
+  }
+
   return (
     <div className="wrap">
       <p className="eyebrow">Credentialing account</p>
@@ -71,33 +103,29 @@ export default function Login() {
 
         {showDemoAccounts && (
           <>
-            <p className="muted">
-              Development staff accounts use password <strong>openbible</strong>.
-            </p>
+            <p className="muted">Development staff accounts use password <strong>openbible</strong>.</p>
             <table className="table">
-              <thead>
-                <tr><th>Account</th><th>Email</th><th>Sees</th></tr>
-              </thead>
-              <tbody>
-                {DEMO_STAFF.map((row) => (
-                  <tr key={row.email}>
-                    <td>{row.name}</td>
-                    <td><button type="button" className="link" onClick={() => { setEmail(row.email); setPassword("openbible"); }}>{row.email}</button></td>
-                    <td className="muted">{row.description}</td>
-                  </tr>
-                ))}
-              </tbody>
+              <thead><tr><th>Account</th><th>Email</th><th>Sees</th></tr></thead>
+              <tbody>{DEMO_STAFF.map((row) => (
+                <tr key={row.email}>
+                  <td>{row.name}</td>
+                  <td><button type="button" className="link" onClick={() => { setEmail(row.email); setPassword("openbible"); }}>{row.email}</button></td>
+                  <td className="muted">{row.description}</td>
+                </tr>
+              ))}</tbody>
             </table>
           </>
         )}
 
+        {notice && <div className="ok">{notice}</div>}
         {error && <div className="errors">{error}</div>}
         <label>Email</label>
         <input type="email" value={email} onChange={(e) => setEmail(e.target.value)} autoComplete="username" required />
         <label>Password</label>
-        <input type="password" value={password} onChange={(e) => setPassword(e.target.value)} autoComplete="current-password" required />
+        <input type="password" value={password} onChange={(e) => setPassword(e.target.value)} autoComplete="current-password" />
         <div className="actions">
-          <button className="btn btn-primary" type="submit" disabled={busy}>{busy ? "Signing in…" : "Sign in"}</button>
+          <button className="btn btn-primary" type="submit" disabled={busy || !password}>{busy ? "Working…" : "Sign in"}</button>
+          {!showDemoAccounts && <button className="btn btn-secondary" type="button" disabled={busy || !email} onClick={() => void sendStaffSignInLink()}>Staff: email me a sign-in link</button>}
           <Link className="btn btn-secondary" to="/start">I need to begin as an applicant</Link>
         </div>
       </form>
