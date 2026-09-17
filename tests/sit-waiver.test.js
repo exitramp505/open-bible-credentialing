@@ -6,7 +6,7 @@ const migration = fs.readFileSync(new URL("../supabase/migrations/0032_sit_waive
 const applicant = fs.readFileSync(new URL("../apps/web/src/applicant/SitWaiver.tsx", import.meta.url), "utf8");
 const pathway = fs.readFileSync(new URL("../apps/web/src/applicant/SitWaiverCard.tsx", import.meta.url), "utf8");
 const staff = fs.readFileSync(new URL("../apps/web/src/staff/SitWaiverPanel.tsx", import.meta.url), "utf8");
-const staffPage = fs.readFileSync(new URL("../apps/web/src/staff/StaffApplicantPage.tsx", import.meta.url), "utf8");
+const managementCard = fs.readFileSync(new URL("../apps/web/src/staff/ApplicantManagementCard.tsx", import.meta.url), "utf8");
 const app = fs.readFileSync(new URL("../apps/web/src/App.tsx", import.meta.url), "utf8");
 
 test("SIT eligibility requires the three Form 6.0 screening conditions", () => {
@@ -35,7 +35,7 @@ test("regional approval is RED-only and distinct from final National approval", 
   assert.match(migration, /national_decision/);
   assert.match(migration, /ra\.role_key='red'/);
   assert.match(migration, /Only the Regional Executive Director can record the regional SIT decision/);
-  assert.match(staffPage, /setCanDecide\(roles\.has\("red"\)\)/);
+  assert.match(managementCard, /const canSitDecide=roles\.has\("red"\)/);
   assert.match(staff, /Approve for National review/);
   assert.match(staff, /Final approval is not complete until National \/ the Open Bible Administrative Committee acts/);
 });
