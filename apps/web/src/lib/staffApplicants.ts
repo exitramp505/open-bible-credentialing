@@ -20,6 +20,13 @@ export type LiveStaffApplicantRow = {
   hasOpenException: boolean;
   referencesStatus: string | null;
   doctrineStatus: string | null;
+  backgroundStatus: string | null;
+  sitWaiverStatus: string | null;
+  packetStatus: string | null;
+  committeeStatus: string | null;
+  interviewStatus: string | null;
+  drOpenCount: number;
+  noteCount: number;
 };
 
 export type StaffOption = { id: string; code: string; name: string };
