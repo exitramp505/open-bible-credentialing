@@ -1,5 +1,11 @@
 import { requireSupabase } from "./supabase";
 
+export type DivorceRemarriageApplicantStatus = {
+  caseId: string;
+  subjectType: "applicant" | "spouse";
+  status: string;
+};
+
 export type LiveApplicantContext = {
   applicationId: string;
   personId: string;
@@ -14,6 +20,7 @@ export type LiveApplicantContext = {
   applicationFormAnswers: Record<string, unknown>;
   applicationFormSavedAt: string | null;
   applicationFormSubmittedAt: string | null;
+  divorceRemarriage: DivorceRemarriageApplicantStatus[];
 };
 
 export type ApplicantUploadKind = "photo" | "resume" | "transcripts" | "immigration";
@@ -29,7 +36,12 @@ function asContext(value: unknown): LiveApplicantContext | null {
   if (!value || typeof value !== "object") return null;
   const row = value as Record<string, unknown>;
   if (!row.applicationId || !row.personId) return null;
-  return row as unknown as LiveApplicantContext;
+  return {
+    ...(row as unknown as LiveApplicantContext),
+    divorceRemarriage: Array.isArray(row.divorceRemarriage)
+      ? (row.divorceRemarriage as DivorceRemarriageApplicantStatus[])
+      : []
+  };
 }
 
 export async function getLiveApplicantContext() {

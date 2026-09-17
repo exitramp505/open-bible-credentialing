@@ -1,0 +1,10 @@
+create index if not exists idx_board_actions_board_meeting_id on public.board_actions(board_meeting_id);
+create index if not exists idx_board_actions_recorded_by on public.board_actions(recorded_by);
+create index if not exists idx_board_actions_supersedes_action_id on public.board_actions(supersedes_action_id);
+create index if not exists idx_board_meetings_created_by on public.board_meetings(created_by);
+create index if not exists idx_dr_applicant_status_application_id on public.divorce_remarriage_applicant_status(application_id);
+create index if not exists idx_dr_cases_assigned_by_user_id on public.divorce_remarriage_cases(assigned_by_user_id);
+create index if not exists idx_dr_cases_exception_case_id on public.divorce_remarriage_cases(exception_case_id);
+create index if not exists idx_dr_cases_owner_red_user_id on public.divorce_remarriage_cases(owner_red_user_id);
+create index if not exists idx_dr_cases_person_id on public.divorce_remarriage_cases(person_id);
+create index if not exists idx_dr_reviews_red_user_id on public.divorce_remarriage_reviews(red_user_id);
