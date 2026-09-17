@@ -1,80 +1,111 @@
 import { FormEvent, useState } from "react";
 import { Link, useNavigate } from "react-router-dom";
+import { signInLiveApplicant } from "../lib/liveApplicant";
+import { isSupabaseConfigured } from "../lib/supabase";
 import { DEMO_STAFF, signIn } from "../lib/session";
 
-const shown = DEMO_STAFF;
+const showDemoAccounts = import.meta.env.DEV;
 
 export default function Login() {
   const navigate = useNavigate();
-  const [email, setEmail] = useState("master@openbible.local");
-  const [password, setPassword] = useState("openbible");
+  const [email, setEmail] = useState(showDemoAccounts ? "master@openbible.local" : "");
+  const [password, setPassword] = useState(showDemoAccounts ? "openbible" : "");
   const [error, setError] = useState("");
+  const [busy, setBusy] = useState(false);
 
-  function onSubmit(event: FormEvent) {
+  async function onSubmit(event: FormEvent) {
     event.preventDefault();
+    setError("");
+    setBusy(true);
+
     try {
-      const user = signIn(email, password);
-      if (user.mustChangePassword) {
-        navigate("/account/password");
+      try {
+        const user = signIn(email, password);
+        if (user.mustChangePassword) {
+          navigate("/account/password");
+          return;
+        }
+        navigate(user.role === "applicant" ? "/me" : "/staff");
         return;
+      } catch (localError) {
+        if (!isSupabaseConfigured()) throw localError;
       }
-      navigate(user.role === "applicant" ? "/me" : "/staff");
+
+      await signInLiveApplicant(email, password);
+      navigate("/me");
     } catch (err) {
       setError(err instanceof Error ? err.message : "Sign-in failed.");
+    } finally {
+      setBusy(false);
     }
   }
 
   return (
     <div className="wrap">
-      <p className="eyebrow">Local accounts</p>
+      <p className="eyebrow">Credentialing account</p>
       <h1>Sign in</h1>
-      <form className="card" style={{ maxWidth: 720 }} onSubmit={onSubmit}>
+      <form className="card" style={{ maxWidth: 720 }} onSubmit={(event) => void onSubmit(event)}>
         <p className="muted">
-          Staff seed accounts use password <strong>openbible</strong>. Applicants create a password
-          from the invite email after the RED approves Getting Acquainted.
+          Applicants create an account from the invitation sent after RED approval, then sign in here with that email and password.
         </p>
-        <table className="table">
-          <thead>
-            <tr>
-              <th>Account</th>
-              <th>Email</th>
-              <th>Sees</th>
-            </tr>
-          </thead>
-          <tbody>
-            {shown.map((row) => (
-              <tr key={row.email}>
-                <td>{row.name}</td>
-                <td>
-                  <button
-                    type="button"
-                    className="link"
-                    onClick={() => {
-                      setEmail(row.email);
-                      setPassword("openbible");
-                    }}
-                  >
-                    {row.email}
-                  </button>
-                </td>
-                <td className="muted">{row.description}</td>
-              </tr>
-            ))}
-          </tbody>
-        </table>
+
+        {showDemoAccounts && (
+          <>
+            <p className="muted">
+              Development staff accounts use password <strong>openbible</strong>.
+            </p>
+            <table className="table">
+              <thead>
+                <tr>
+                  <th>Account</th>
+                  <th>Email</th>
+                  <th>Sees</th>
+                </tr>
+              </thead>
+              <tbody>
+                {DEMO_STAFF.map((row) => (
+                  <tr key={row.email}>
+                    <td>{row.name}</td>
+                    <td>
+                      <button
+                        type="button"
+                        className="link"
+                        onClick={() => {
+                          setEmail(row.email);
+                          setPassword("openbible");
+                        }}
+                      >
+                        {row.email}
+                      </button>
+                    </td>
+                    <td className="muted">{row.description}</td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </>
+        )}
+
         {error && <div className="errors">{error}</div>}
         <label>Email</label>
-        <input type="email" value={email} onChange={(e) => setEmail(e.target.value)} autoComplete="username" />
+        <input
+          type="email"
+          value={email}
+          onChange={(e) => setEmail(e.target.value)}
+          autoComplete="username"
+          required
+        />
         <label>Password</label>
         <input
           type="password"
           value={password}
           onChange={(e) => setPassword(e.target.value)}
           autoComplete="current-password"
+          required
         />
         <div className="actions">
-          <button className="btn btn-primary" type="submit">
-            Sign in
+          <button className="btn btn-primary" type="submit" disabled={busy}>
+            {busy ? "Signing in…" : "Sign in"}
           </button>
           <Link className="btn btn-secondary" to="/start">
             I need to begin as an applicant
