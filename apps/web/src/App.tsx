@@ -4,6 +4,7 @@ import Landing from "./public-intake/Landing";
 import GettingAcquainted from "./public-intake/GettingAcquainted";
 import ThankYou from "./public-intake/ThankYou";
 import ReferenceForm from "./public-intake/ReferenceForm";
+import InterviewCommitteePortal from "./public-intake/InterviewCommitteePortal";
 import Login from "./applicant/Login";
 import Invite from "./applicant/Invite";
 import ApplicantPortal from "./applicant/ApplicantPortal";
@@ -22,6 +23,7 @@ import StaffBackgroundChecks from "./staff/StaffBackgroundChecks";
 import Accounts from "./staff/Accounts";
 import RegionContactPage from "./staff/RegionContact";
 import "./staff/interview-packet.css";
+import "./staff/interview-committee.css";
 import ChangePassword from "./applicant/ChangePassword";
 import { canManageAccounts } from "./lib/accounts";
 import { signOutLiveApplicant } from "./lib/liveApplicant";
@@ -111,6 +113,7 @@ export default function App() {
         <Route path="/start" element={<GettingAcquainted />} />
         <Route path="/received" element={<ThankYou />} />
         <Route path="/reference/:token" element={<ReferenceForm />} />
+        <Route path="/interview/committee" element={<InterviewCommitteePortal />} />
         <Route path="/login" element={<Login />} />
         <Route path="/invite/:token" element={<Invite />} />
         <Route path="/account/password" element={<ChangePassword />} />
