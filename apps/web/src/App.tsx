@@ -5,6 +5,7 @@ import ThankYou from "./public-intake/ThankYou";
 import Login from "./applicant/Login";
 import Invite from "./applicant/Invite";
 import ApplicantHome from "./applicant/ApplicantHome";
+import MinisterialApplication from "./applicant/MinisterialApplication";
 import StaffHome from "./staff/StaffHome";
 import StaffApplicant from "./staff/StaffApplicant";
 import Accounts from "./staff/Accounts";
@@ -82,6 +83,7 @@ export default function App() {
         <Route path="/invite/:token" element={<Invite />} />
         <Route path="/account/password" element={<ChangePassword />} />
         <Route path="/me" element={<ApplicantHome />} />
+        <Route path="/me/application" element={<MinisterialApplication />} />
         <Route path="/staff" element={<StaffHome />} />
         <Route path="/staff/accounts" element={<Accounts />} />
         <Route path="/staff/region" element={<RegionContactPage />} />
