@@ -37,11 +37,14 @@ test("production ministerial application explicitly prefers Supabase", () => {
 });
 
 test("production staff applicants route uses the live Supabase screens", () => {
-  const source = read("apps/web/src/App.tsx");
-  assert.match(source, /import LiveStaffHome from ".\/staff\/LiveStaffHome";/);
-  assert.match(source, /import LiveStaffApplicant from ".\/staff\/LiveStaffApplicant";/);
-  assert.match(source, /<Route path="\/staff" element={<LiveStaffHome \/>} \/>/);
-  assert.match(source, /<Route path="\/staff\/:id" element={<LiveStaffApplicant \/>} \/>/);
+  const app = read("apps/web/src/App.tsx");
+  const staffApplicantPage = read("apps/web/src/staff/StaffApplicantPage.tsx");
+  assert.match(app, /import LiveStaffHome from ".\/staff\/LiveStaffHome";/);
+  assert.match(app, /import StaffApplicantPage from ".\/staff\/StaffApplicantPage";/);
+  assert.match(app, /<Route path="\/staff" element={<LiveStaffHome \/>} \/>/);
+  assert.match(app, /<Route path="\/staff\/:id" element={<StaffApplicantPage \/>} \/>/);
+  assert.match(staffApplicantPage, /import LiveStaffApplicant from "\.\/LiveStaffApplicant";/);
+  assert.match(staffApplicantPage, /<LiveStaffApplicant \/>/);
 });
 
 test("local demo login is development-only", () => {
