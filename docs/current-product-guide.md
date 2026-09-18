@@ -1,0 +1,298 @@
+# Open Bible Credentialing Platform — Current Product Guide
+
+**Status:** Current source of truth for product direction  
+**Last updated:** 2026-09-18  
+**Product owner for East implementation:** George Williams
+
+This document exists so a developer, AI coding assistant, or future maintainer can understand not only how the application is built, but why it is built this way.
+
+If an older architecture proposal conflicts with this document, this document reflects the later product decision. Database migrations and regression tests remain the implementation source of truth.
+
+## Product purpose
+
+The product is one Open Bible Credentialing Platform, not five copied regional apps and not an extension of CMC Pathway.
+
+Open Bible East is the first implementation and proving ground. The platform must support National plus Open Bible East, Central, Pacific, Mountain Plains, and Southeast.
+
+The hierarchy is:
+
+**Open Bible Churches → Region → District → Person → Credentialing lifecycle**
+
+The person is the center of the system. Forms, uploads, references, assessments, waivers, interviews, votes, packets, credentials, renewals, and notes attach to that person and their credentialing application.
+
+## Product philosophy
+
+### 1. Make a complicated process feel calm
+
+The process itself is complex. The interface should not reproduce that complexity as a maze of dashboards and management tabs.
+
+Preferred UX:
+
+- Applicants list stays simple.
+- Each applicant card shows identity, current status, a segmented progress bar, and one clear **Do next** action.
+- Opening a card opens that person's dedicated credentialing file.
+- The dedicated file shows the entire journey in order.
+- Detail and controls expand inside the relevant task.
+- Settings are consolidated under one Settings destination.
+- Do not create a new top-level management tab for every workflow.
+
+### 2. Show the entire credentialing journey, not only staff work
+
+The staff applicant file should include tasks owned by the Applicant, Regional credentialing staff, District Director, Regional Executive Director, Doctrine reviewer, Interview leader / committee, Regional Board, National Credentialing Committee Admin, National Credentialing Committee, and system / credential administration.
+
+Applicant-owned tasks must remain visible even when staff does not need to act on them. Conditional tasks such as D&R and SIT remain visible and may show **Not required**.
+
+### 3. Separate workflow state from requirement completion
+
+The top-level application state answers: Where is this person in the lifecycle and who owns the next action?
+
+Individual requirements answer: What work has or has not been completed?
+
+Do not collapse these concepts into one status field.
+
+### 4. One clear next action, full context behind it
+
+A user should not have to scan dozens of alerts. Applicant cards and applicant files may show one prominent **Do next** indicator. The complete ordered task list remains available underneath it.
+
+### 5. Preserve human judgment
+
+Credentialing includes doctrine, interviews, exception review, D&R review, and Board/National action. Software can organize, calculate, surface, and document. It must not silently replace the human decision-maker.
+
+Doctrine scoring priorities established for the East workflow:
+
+1. doctrinal alignment
+2. clear articulation
+3. completion
+
+### 6. Privacy is structural, not cosmetic
+
+Sensitive material must not merely be hidden in the UI. Examples include raw background reports, D&R sensitive payloads, immigration/legal-status documents, tax/identity numbers, and confidential references.
+
+Use private schemas, restricted storage, scoped RPCs/server functions, short-lived links, and least-privilege access.
+
+### 7. National and regional authority are different
+
+Regional staff administer applicants inside their Region.
+
+Master Administrator is a system-wide administration role.
+
+**National Credentialing Committee Admin** is a distinct operational National role. It is not a Master Administrator. It receives files only after Regional Board action, works the National credentialing stage, and does not receive regional settings or user-administration authority.
+
+## Current staff navigation
+
+Keep the primary staff navigation small:
+
+- Start
+- Applicants
+- Settings
+- Sign out
+
+Settings contains My profile, Regional information, Background checks, and User access.
+
+Master Administrator user access is organized as National, East, Central, Pacific, Mountain Plains, and Southeast.
+
+Do not return to a flat global people table unless there is a compelling operational reason.
+
+## Applicant list and file
+
+### Applicant card
+
+Each applicant card should include applicant name, region / district, credential type, display ID, email, current workflow status, segmented progress bar, current phase, and one **Do next** indicator.
+
+Opening the card navigates to the dedicated applicant file.
+
+### Five staff-facing phases
+
+The current applicant file is intentionally organized into five subtle phases:
+
+1. **Entry & approval**
+2. **Applicant requirements**
+3. **Interview readiness**
+4. **Regional decision**
+5. **National & completion**
+
+These are staff-facing organizational phases. They do not replace individual requirement statuses or Pathwright-style applicant content sections.
+
+### Applicant-side Pathwright reference
+
+The legacy Pathwright pathway is a valuable migration reference. Screenshots supplied by the product owner establish this current applicant-side order after approval:
+
+#### Pathway to Credentials
+- Introduction to Pathway to Credentials
+- Levels of Credentials
+
+#### Our Statements
+- Open Bible Manual
+- Our Statements
+- Statement of Faith
+- Official Statements
+- Ministerial Standards
+
+#### Credential Application
+- Before you begin
+- Credential Application
+- Application Fee
+- Upload Documents
+
+#### References
+- Submit your three references
+- Confirm References
+
+#### New Ministers Orientation — Who We Are
+- New Minister Orientation
+- Mission, Vision & Values Orientation
+- Heritage & Horizons Orientation
+- We Believe Orientation
+
+#### New Ministers Orientation — How We Function
+- Governance Orientation
+- Partnership 1 Orientation
+- Partnership 2 Orientation
+
+#### New Ministers Orientation — How We Minister
+- Mission Venture Plan Orientation
+- Global Missions Orientation
+- Connections Orientation
+
+#### Doctrine
+- Prepare for the Assessment
+- Take the Doctrinal Exam
+
+#### Open Bible East
+- Pioneering New Churches
+
+#### Information & Forms
+- Take your "Uniquely You Profiler"
+- Complete Background Screening
+- Life Beneficiary Form
+- Secular Income Tithe Waiver Explained
+
+#### What's Next?
+- Interview
+- Approval Process
+
+Not all legacy content has been migrated yet. Preserve the order first; migrate content one section at a time.
+
+## Current credentialing file sequence
+
+The dedicated staff applicant file models the full path from Getting Acquainted through credential issuance. Keep that sequence explicit and ordered.
+
+Some requirements have native platform status today. Others are still external/manual. Do not mark an external requirement complete unless a real source of truth supports it.
+
+Examples still transitioning from external/manual tracking include some Pathwright learning content, education verification, application fee, Uniquely You, and portions of New Ministers Orientation.
+
+## Interview philosophy
+
+The credential interview is the final regional interview step.
+
+Current committee standard reflected in the system:
+
+- at least two Regional Board members
+- at least one Open Bible credentialed minister from the applicant's church/local area
+- at least three distinct active committee members
+- exactly one interview leader
+
+The committee should review the confidential packet and resource material before the interview, meet approximately 20–30 minutes beforehand, align on concerns, and assign questions.
+
+One designated committee member submits the official interview report.
+
+## Board and National philosophy
+
+Credential action and D&R action are separate official Board actions.
+
+Regional Board action is not the final National decision.
+
+Expected handoff:
+
+**Regional Board action → final regional packet → National handoff → National Credentialing Committee review/vote → National result recorded → applicant sees result → credential issued**
+
+The National Credentialing Committee Admin owns the operational National file after Regional Board approval.
+
+## Authentication and accounts
+
+Credentialing uses dedicated Supabase Auth accounts.
+
+Staff users can manage their own name, sign-in email, and password.
+
+Staff access is role-based and scoped.
+
+Do not create or expose passwords for users. Invitations and recovery should use secure authentication flows.
+
+Transactional auth email must use custom SMTP / Resend rather than Supabase's development mailer.
+
+## Roles
+
+Current role model includes:
+
+- Master Administrator (national_administrator)
+- National Credentialing Committee Admin (national_credentialing_committee_admin)
+- Regional Executive Director (red)
+- Regional Credentialing Leader (credentialing_manager)
+- Regional Administrator
+- District Director
+- Doctrine Reviewer
+- Interview Coordinator
+- Advocate
+
+Roles are dated and scoped. Never introduce a generic unscoped admin role.
+
+## Notes
+
+Staff notes are part of the applicant file.
+
+Notes can be general file notes, tied to a credentialing step, or workflow-generated notes preserved from audited decisions.
+
+Do not remove notes from the applicant file when redesigning navigation.
+
+## Packets
+
+Packet types are versioned and immutable once frozen.
+
+The packet framework supports pre-interview, post-interview, and national final packets.
+
+A later build creates a new version rather than mutating a previously frozen packet.
+
+Sensitive material must be excluded unless specifically required and authorized.
+
+## Deployment rule
+
+Netlify production publishing is intentionally manual.
+
+GitHub merges do **not** imply production publication.
+
+Normal workflow:
+
+1. Build coherent feature chunks.
+2. Merge them into main.
+3. Apply and verify required Supabase migrations.
+4. Let CI validate tests and production build.
+5. Accumulate meaningful changes.
+6. Publish Netlify deliberately at a checkpoint.
+
+Do not turn automatic production publishing back on without an explicit product-owner decision.
+
+## Source-of-truth hierarchy
+
+When returning to this repository after a context reset, read in this order:
+
+1. README.md
+2. docs/current-product-guide.md — current product philosophy and later decisions
+3. docs/ui-design-system.md — interface rules
+4. docs/architecture.md — original architecture reasoning and background
+5. newest files in supabase/migrations/
+6. regression tests in tests/
+7. current implementation
+
+If documentation and code disagree, investigate before changing behavior. Do not assume the oldest document wins.
+
+## Change discipline
+
+When a meaningful product decision changes:
+
+- update this guide in the same PR when practical
+- add/update a regression test when the decision can be expressed in code
+- use migrations for database changes
+- avoid undocumented permission expansion
+- do not invent credentialing policy to fill an information gap
+
+The goal is that the repository itself can recover the product context even when the person or AI working on it has limited conversational memory.
