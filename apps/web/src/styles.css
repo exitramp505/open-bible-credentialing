@@ -1716,3 +1716,14 @@ form .row { gap: var(--obe-space-4); }
 }
 .staff-applicant-file-head .muted { margin-bottom: 0; }
 .settings-page-head { margin-bottom: var(--obe-space-5); }
+
+
+.supporting-meta {
+  font-size: var(--obe-type-label);
+  line-height: 1.5;
+}
+.compact-heading { margin-top: var(--obe-space-1); }
+.section-spaced-sm { margin-top: var(--obe-space-3); }
+.member-note { margin-top: var(--obe-space-2); }
+.packet-error { margin-bottom: var(--obe-space-4); }
+.committee-public-head { margin-bottom: var(--obe-space-4); }
