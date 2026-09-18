@@ -1755,3 +1755,19 @@ form .row { gap: var(--obe-space-4); }
     row-gap: var(--obe-space-2);
   }
 }
+
+
+.prewrap { white-space: pre-wrap; }
+.panel-notice { margin-bottom: var(--obe-space-3); }
+.panel-empty { margin-top: var(--obe-space-3); }
+.panel-help { margin-top: var(--obe-space-2); }
+.embedded-panel { margin: 0; }
+.panel-title { margin-top: 0; }
+.flush-heading { margin-bottom: 0; }
+.panel-section { margin-top: var(--obe-space-4); }
+.panel-section-lg { margin-top: var(--obe-space-5); }
+.activity-details summary {
+  cursor: pointer;
+  font-weight: 800;
+  color: var(--obe-navy);
+}
