@@ -114,14 +114,14 @@ export default function LiveMinisterialApplication() {
   if (!signedIn) return <Navigate to="/login" replace />;
   if (loading) {
     return (
-      <div className="wrap">
+      <div className="wrap page-shell page-form">
         <p className="muted">Loading your application…</p>
       </div>
     );
   }
   if (!context) {
     return (
-      <div className="wrap">
+      <div className="wrap page-shell page-form">
         <h1>Application for Ministerial Credentials</h1>
         {errors.length > 0 && <div className="errors">{errors.join(" ")}</div>}
         <Link to="/me">Return to my pathway</Link>
@@ -131,7 +131,7 @@ export default function LiveMinisterialApplication() {
 
   if (context.applicationFormStatus === "submitted") {
     return (
-      <div className="wrap">
+      <div className="wrap page-shell page-form">
         <p className="eyebrow">{context.displayId}</p>
         <h1>Application submitted</h1>
         <p className="lede">Your next credentialing section is Uploads.</p>
@@ -144,7 +144,7 @@ export default function LiveMinisterialApplication() {
 
   if (context.workflowState !== "active_pathway") {
     return (
-      <div className="wrap">
+      <div className="wrap page-shell page-form">
         <p className="eyebrow">{context.displayId}</p>
         <h1>Your application is not open yet.</h1>
         <p className="muted">This step opens after the RED approves your file and you claim your invitation.</p>
@@ -215,19 +215,21 @@ export default function LiveMinisterialApplication() {
   }
 
   return (
-    <div className="wrap">
-      <p className="eyebrow">{context.displayId} · Application</p>
-      <h1>Application for Ministerial Credentials</h1>
-      <p className="lede">Complete this application at your own pace. Your answers save automatically as you work.</p>
+    <div className="wrap page-shell page-form">
+      <header className="page-header">
+        <p className="eyebrow">{context.displayId} · Application</p>
+        <h1>Application for Ministerial Credentials</h1>
+        <p className="lede">Complete this application at your own pace. Your answers save automatically as you work.</p>
+      </header>
 
-      <div className="card" style={{ marginBottom: 18 }}>
-        <div className="row" style={{ alignItems: "center" }}>
+      <div className="status-panel application-progress-panel">
+        <div className="row application-progress-row">
           <div>
             <strong>
               Section {sectionIndex + 1} of {MINISTERIAL_APPLICATION_SECTIONS.length}: {section.label}
             </strong>
           </div>
-          <div className="muted" style={{ textAlign: "right" }} aria-live="polite">
+          <div className="muted application-save-status" aria-live="polite">
             {saveStatus === "saving" && "Saving…"}
             {saveStatus === "error" && "Could not save. Your changes are still on this page."}
             {saveStatus === "saved" && savedAt &&
@@ -235,7 +237,7 @@ export default function LiveMinisterialApplication() {
             {saveStatus === "saved" && !savedAt && "Autosave is on"}
           </div>
         </div>
-        <div className="progress" aria-hidden="true" style={{ marginTop: 12 }}>
+        <div className="progress application-section-progress" aria-hidden="true">
           {MINISTERIAL_APPLICATION_SECTIONS.map((item, index) => (
             <span key={item.key} className={index <= sectionIndex ? "on" : ""} />
           ))}
@@ -259,12 +261,12 @@ export default function LiveMinisterialApplication() {
           const value = answers[fieldDef.key];
           if (fieldDef.type === "checkbox") {
             return (
-              <label key={fieldDef.key} style={{ display: "flex", gap: 10, alignItems: "flex-start", marginBottom: 18 }}>
+              <label key={fieldDef.key} className="choice-row form-question">
                 <input
                   type="checkbox"
                   checked={Boolean(value)}
                   onChange={(event) => setValue(fieldDef.key, event.target.checked)}
-                  style={{ width: "auto", marginTop: 4 }}
+                  className="choice-input"
                 />
                 <span>{fieldDef.label}</span>
               </label>
@@ -272,7 +274,7 @@ export default function LiveMinisterialApplication() {
           }
 
           return (
-            <div key={fieldDef.key} style={{ marginBottom: 18 }}>
+            <div key={fieldDef.key} className="form-question">
               <label>{fieldDef.label}</label>
               {fieldDef.type === "textarea" ? (
                 <textarea value={controlValue(value)} onChange={(event) => setValue(fieldDef.key, event.target.value)} />
@@ -314,7 +316,7 @@ export default function LiveMinisterialApplication() {
         </div>
       </form>
 
-      <p className="muted" style={{ marginTop: 14 }}>
+      <p className="form-help application-autosave-note">
         You can leave this page and come back later. There is no Save button because your draft is saved automatically.
       </p>
     </div>

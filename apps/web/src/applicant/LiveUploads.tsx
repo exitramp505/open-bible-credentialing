@@ -89,14 +89,14 @@ export default function LiveUploads() {
   if (!signedIn) return <Navigate to="/login" replace />;
   if (loading) {
     return (
-      <div className="wrap">
+      <div className="wrap page-shell page-form">
         <p className="muted">Loading uploads…</p>
       </div>
     );
   }
   if (!context) {
     return (
-      <div className="wrap">
+      <div className="wrap page-shell page-form">
         <h1>Uploads</h1>
         <div className="errors">{error || "Your credentialing file could not be loaded."}</div>
       </div>
@@ -143,24 +143,26 @@ export default function LiveUploads() {
   );
 
   return (
-    <div className="wrap">
-      <p className="eyebrow">{context.displayId} · Uploads</p>
-      <h1>Upload documents</h1>
-      <p className="lede">
-        Add the documents needed for your credential file. Files are stored privately and are available only to authorized credentialing staff.
-      </p>
+    <div className="wrap page-shell page-form">
+      <header className="page-header">
+        <p className="eyebrow">{context.displayId} · Uploads</p>
+        <h1>Upload documents</h1>
+        <p className="lede">
+          Add the documents needed for your credential file. Files are stored privately and are available only to authorized credentialing staff.
+        </p>
+      </header>
       {error && <div className="errors">{error}</div>}
 
       {items.map((item) => {
         const files = byKind.get(item.kind) || [];
         return (
-          <section className="card" key={item.kind}>
+          <section className="card section-spaced upload-card" key={item.kind}>
             <div className="req-row">
               <div>
-                <p className="label" style={{ marginBottom: 4 }}>
+                <p className="label upload-item-label">
                   {files.length ? "✓" : "○"} {item.label}
                 </p>
-                <p className="muted" style={{ margin: 0 }}>{item.help}</p>
+                <p className="muted flush-copy">{item.help}</p>
               </div>
             </div>
 
@@ -179,14 +181,14 @@ export default function LiveUploads() {
             ))}
 
             <div className="actions">
-              <label className="btn btn-primary" style={{ cursor: busyKind === item.kind ? "wait" : "pointer" }}>
+              <label className={"btn btn-primary upload-trigger"+(busyKind === item.kind ? " busy" : "")}>
                 {busyKind === item.kind ? "Uploading…" : files.length ? "Replace / add file" : "Choose file"}
                 <input
                   type="file"
                   accept=".pdf,.doc,.docx,.jpg,.jpeg,.png,.heic"
                   disabled={busyKind !== null}
                   onChange={(event) => void onUpload(item.kind, event)}
-                  style={{ display: "none" }}
+                  className="file-input-hidden"
                 />
               </label>
             </div>
@@ -194,13 +196,13 @@ export default function LiveUploads() {
         );
       })}
 
-      <div className={requiredComplete ? "ok" : "card"}>
+      <div className={(requiredComplete ? "ok" : "status-panel")+" section-spaced"}>
         {requiredComplete
           ? "Required uploads are present. You can return to your pathway."
           : "Complete the required uploads above. You can leave and return later; uploaded files remain attached to your credential file."}
       </div>
 
-      <div className="actions" style={{ marginTop: 18 }}>
+      <div className="actions">
         <Link className="btn btn-secondary" to="/me">Return to my pathway</Link>
       </div>
     </div>

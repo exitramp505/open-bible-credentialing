@@ -205,24 +205,26 @@ export default function DoctrineAssessment() {
   }, [remainingMs, context?.attempt?.status, context?.attempt?.expiresAt]);
 
   if (!signedIn) return <Navigate to="/login" replace />;
-  if (loading) return <div className="wrap"><p className="muted">Loading doctrine assessment…</p></div>;
-  if (!context) return <div className="wrap"><h1>Doctrine Assessment</h1><div className="errors">{error || "Your doctrine pathway could not be loaded."}</div></div>;
+  if (loading) return <div className="wrap page-shell page-form"><p className="muted">Loading doctrine assessment…</p></div>;
+  if (!context) return <div className="wrap page-shell page-form"><h1>Doctrine Assessment</h1><div className="errors">{error || "Your doctrine pathway could not be loaded."}</div></div>;
 
   if (!context.attempt || context.attempt.status === "retake_authorized") {
     return (
-      <div className="wrap">
-        <p className="eyebrow">Credentialing pathway · Doctrine</p>
-        <h1>4.0 Doctrine Assessment</h1>
-        <p className="lede">This assessment verifies doctrinal alignment with Open Bible Churches. It includes 21 objective questions and eight essay responses.</p>
+      <div className="wrap page-shell page-form">
+        <header className="page-header">
+          <p className="eyebrow">Credentialing pathway · Doctrine</p>
+          <h1>4.0 Doctrine Assessment</h1>
+          <p className="lede">This assessment verifies doctrinal alignment with Open Bible Churches. It includes 21 objective questions and eight essay responses.</p>
+        </header>
         {error && <div className="errors">{error}</div>}
-        <section className="card" style={{ marginTop: 20 }}>
+        <section className="card section-spaced">
           <h2>{context.attempt?.status === "retake_authorized" ? "Authorized retake" : "Before you begin"}</h2>
           {!context.canStart ? <p className="muted">The doctrine assessment opens after your ministerial references are underway. Return here after your reference requests have been sent.</p> : <>
             <p><strong>Time limit:</strong> 3 hours. The clock begins when you select Start assessment and the assessment automatically submits when time expires.</p>
             <p><strong>Allowed resource:</strong> Your Bible only.</p>
             <p><strong>Essay requirement:</strong> Choose one essay option in each of eight topics and respond in approximately one paragraph.</p>
-            <label style={{ display: "flex", gap: 10, alignItems: "flex-start", marginTop: 20 }}>
-              <input type="checkbox" checked={honorAccepted} onChange={(event) => setHonorAccepted(event.target.checked)} style={{ width: 20, marginTop: 3 }} />
+            <label className="choice-row doctrine-honor">
+              <input type="checkbox" checked={honorAccepted} onChange={(event) => setHonorAccepted(event.target.checked)} className="choice-input" />
               <span>I commit to take this assessment alone, without assistance from another person; to use no resource except the Bible; and to protect the confidentiality of the assessment.</span>
             </label>
             <div className="actions"><button className="btn btn-primary" type="button" disabled={!honorAccepted || busy} onClick={() => void begin()}>{busy ? "Starting…" : "Start 3-hour assessment"}</button><Link className="btn btn-secondary" to="/me">Return to pathway</Link></div>
@@ -234,12 +236,14 @@ export default function DoctrineAssessment() {
 
   if (context.attempt.status !== "in_progress" || !context.assessment) {
     return (
-      <div className="wrap">
-        <p className="eyebrow">Doctrine · Attempt {context.attempt.attemptNumber}</p>
-        <h1>Doctrine Assessment</h1>
+      <div className="wrap page-shell page-form">
+        <header className="page-header">
+          <p className="eyebrow">Doctrine · Attempt {context.attempt.attemptNumber}</p>
+          <h1>Doctrine Assessment</h1>
+        </header>
         {notice && <div className="ok">{notice}</div>}
         {error && <div className="errors">{error}</div>}
-        <section className="card" style={{ marginTop: 20 }}>
+        <section className="card section-spaced">
           <h2>{statusText(context.attempt.status, context.attempt.resultCode)}</h2>
           <p className="muted">Your assessment responses and each attempt are preserved in your credentialing record. Your regional credentialing team will handle the next review step.</p>
           <div className="actions"><Link className="btn btn-primary" to="/me">Return to pathway</Link></div>
@@ -249,34 +253,34 @@ export default function DoctrineAssessment() {
   }
 
   return (
-    <div className="wrap wide">
-      <div className="dash-head" style={{ position: "sticky", top: 82, zIndex: 5, background: "rgba(255,250,241,.96)", padding: "12px 0" }}>
-        <div><p className="eyebrow">Doctrine · Attempt {context.attempt.attemptNumber}</p><h1 style={{ marginBottom: 4 }}>{context.assessment.title}</h1><p className="muted" style={{ margin: 0 }}>{completion.complete} of {completion.total} items complete · Answers save automatically</p></div>
-        <div className={remainingMs < 10 * 60 * 1000 ? "errors" : "card"} style={{ padding: "12px 18px", textAlign: "center" }}><span className="label">Time remaining</span><div style={{ fontSize: 26, fontWeight: 900 }}>{formatRemaining(remainingMs)}</div></div>
+    <div className="wrap wide page-shell page-workspace doctrine-workspace">
+      <div className="dash-head sticky-work-header">
+        <div><p className="eyebrow">Doctrine · Attempt {context.attempt.attemptNumber}</p><h1>{context.assessment.title}</h1><p className="muted flush-copy">{completion.complete} of {completion.total} items complete · Answers save automatically</p></div>
+        <div className={(remainingMs < 10 * 60 * 1000 ? "errors" : "card")+" timer-card"}><span className="label">Time remaining</span><div className="timer-value">{formatRemaining(remainingMs)}</div></div>
       </div>
 
-      {error && <div className="errors" style={{ marginBottom: 18 }}>{error}</div>}
-      {timeExpired && <div className="errors" style={{ marginBottom: 18 }}>Time has expired. Your saved answers are being submitted.</div>}
-      <section className="card" style={{ marginBottom: 18 }}><p className="muted" style={{ margin: 0 }}>{context.assessment.instructions}</p></section>
+      {error && <div className="errors section-spaced">{error}</div>}
+      {timeExpired && <div className="errors section-spaced">Time has expired. Your saved answers are being submitted.</div>}
+      <section className="status-panel assessment-instructions"><p className="muted flush-copy">{context.assessment.instructions}</p></section>
 
       {questions.map((question) => {
         const answer = answers[question.id] || emptyAnswer();
         const isObjective = question.questionType === "objective";
-        return <section className="card" key={question.id} style={{ marginBottom: 18 }}>
+        return <section className="card question-card" key={question.id}>
           <p className="eyebrow">{question.topicLabel}</p>
-          <h2 style={{ fontSize: 21 }}>{question.sortOrder}. {question.prompt}</h2>
+          <h2 className="question-title">{question.sortOrder}. {question.prompt}</h2>
           {isObjective ? <>
             <p className="muted">Select {question.expectedSelectionCount === 1 ? "one answer" : `${question.expectedSelectionCount} answers`}.</p>
-            <div style={{ display: "grid", gap: 10 }}>
+            <div className="choice-list">
               {question.options.map((option) => {
                 const checked = answer.selectedOptionKeys.includes(option.key);
-                return <label key={option.key} style={{ display: "flex", gap: 10, alignItems: "flex-start", padding: 10, border: "1px solid var(--obe-line)", borderRadius: 12 }}>
+                return <label key={option.key} className="choice-card">
                   <input
                     type={question.expectedSelectionCount === 1 ? "radio" : "checkbox"}
                     name={question.id}
                     checked={checked}
                     disabled={timeExpired || busy}
-                    style={{ width: 18, marginTop: 3 }}
+                    className="choice-input"
                     onChange={() => {
                       let selected: string[];
                       if (question.expectedSelectionCount === 1) selected = [option.key];
@@ -291,17 +295,17 @@ export default function DoctrineAssessment() {
               })}
             </div>
           </> : <>
-            {question.options.length > 1 && <div style={{ display: "grid", gap: 10, marginBottom: 14 }}>{question.options.map((option) => <label key={option.key} style={{ display: "flex", gap: 10, alignItems: "flex-start" }}><input type="radio" name={`${question.id}-essay`} checked={answer.essayOptionKey === option.key} disabled={timeExpired || busy} onChange={() => updateAnswer(question, { ...answer, essayOptionKey: option.key }, 100)} style={{ width: 18, marginTop: 3 }} /><span><strong>Option {option.key}:</strong> {option.text}</span></label>)}</div>}
+            {question.options.length > 1 && <div className="choice-list essay-choice-list">{question.options.map((option) => <label key={option.key} className="choice-row"><input type="radio" name={`${question.id}-essay`} checked={answer.essayOptionKey === option.key} disabled={timeExpired || busy} onChange={() => updateAnswer(question, { ...answer, essayOptionKey: option.key }, 100)} className="choice-input" /><span><strong>Option {option.key}:</strong> {option.text}</span></label>)}</div>}
             {question.options.length === 1 && <p><strong>{question.options[0].text}</strong></p>}
             <textarea
               value={answer.essayText}
               disabled={timeExpired || busy}
               placeholder="Write approximately one paragraph."
               onChange={(event) => updateAnswer(question, { ...answer, essayOptionKey: answer.essayOptionKey || question.options[0]?.key || null, essayText: event.target.value }, 350)}
-              style={{ minHeight: 170 }}
+              className="essay-response"
             />
           </>}
-          <p className="muted" style={{ marginBottom: 0, fontSize: 12 }}>{answer.savedAt ? `Saved ${new Date(answer.savedAt).toLocaleTimeString()}` : "Not yet saved"}</p>
+          <p className="saved-copy">{answer.savedAt ? `Saved ${new Date(answer.savedAt).toLocaleTimeString()}` : "Not yet saved"}</p>
         </section>;
       })}
 

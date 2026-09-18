@@ -41,11 +41,11 @@ export default function StaffApplicantPage(){
   const next=useMemo(()=>row?nextApplicantAction(row):null,[row]);
 
   if(!signedIn)return <Navigate to="/login" replace/>;
-  if(staff===undefined||row===undefined)return <div className="wrap"><p className="muted">Loading credentialing file…</p></div>;
-  if(!staff)return <div className="wrap"><div className="errors">This account does not have credentialing staff access.</div></div>;
-  if(!row)return <div className="wrap"><div className="errors">{error||"Applicant not found, or this file is not visible to your staff role."}</div><Link className="btn btn-secondary" to="/staff">Back to applicants</Link></div>;
+  if(staff===undefined||row===undefined)return <div className="wrap page-shell page-workspace"><p className="muted">Loading credentialing file…</p></div>;
+  if(!staff)return <div className="wrap page-shell page-workspace"><div className="errors">This account does not have credentialing staff access.</div></div>;
+  if(!row)return <div className="wrap page-shell page-workspace"><div className="errors">{error||"Applicant not found, or this file is not visible to your staff role."}</div><Link className="btn btn-secondary" to="/staff">Back to applicants</Link></div>;
 
-  return <div className="wrap wide staff-applicant-file">
+  return <div className="wrap wide page-shell page-workspace staff-applicant-file">
     <div className="staff-applicant-file-head">
       <div>
         <Link className="back-link" to="/staff">← Applicants</Link>

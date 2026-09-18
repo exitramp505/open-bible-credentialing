@@ -87,11 +87,11 @@ export default function LiveStaffHome(){
   }),[rows,tab,isNational,regionFilter,query]);
 
   if(!signedIn)return <Navigate to="/login" replace/>;
-  if(loading)return <div className="wrap"><p className="muted">Loading live applicants…</p></div>;
-  if(!staff)return <div className="wrap"><h1>Applicants</h1><div className="errors">This account does not have credentialing staff access.</div></div>;
+  if(loading)return <div className="wrap page-shell page-workspace"><p className="muted">Loading live applicants…</p></div>;
+  if(!staff)return <div className="wrap page-shell page-workspace"><header className="page-header"><h1>Applicants</h1></header><div className="errors">This account does not have credentialing staff access.</div></div>;
 
-  return <div className="wrap staff-wrap applicant-management-list">
-    <div className="dash-head">
+  return <div className="wrap page-shell page-workspace staff-wrap applicant-management-list">
+    <div className="dash-head staff-list-head">
       <div>
         <p className="eyebrow">{staffLabel(staff)}</p>
         <h1>Applicants</h1>

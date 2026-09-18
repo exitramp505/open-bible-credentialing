@@ -190,15 +190,15 @@ export default function InterviewCommitteePortal() {
     catch (err) { setError(err instanceof Error ? err.message : "Could not open this document."); }
   }
 
-  if (loading) return <div className="wrap"><p className="muted">Opening confidential interview committee workspace…</p></div>;
-  if (!context) return <div className="wrap committee-public"><p className="label">Credential interview</p><h1>Committee access</h1><div className="errors">{error || "This committee link is unavailable."}</div><p className="muted">Ask the interview leader or credentialing staff for a new private link if this one has expired or been revoked.</p></div>;
+  if (loading) return <div className="wrap page-shell page-workspace"><p className="muted">Opening confidential interview committee workspace…</p></div>;
+  if (!context) return <div className="wrap page-shell page-narrow committee-public"><p className="label">Credential interview</p><h1>Committee access</h1><div className="errors">{error || "This committee link is unavailable."}</div><p className="muted">Ask the interview leader or credentialing staff for a new private link if this one has expired or been revoked.</p></div>;
 
   const isLeader = context.member.isLeader;
   const packet = context.packet;
   const applicant = packet?.snapshot.applicant || {};
 
-  return <main className="wrap wide committee-public">
-    <header className="committee-public-head">
+  return <main className="wrap wide page-shell page-workspace committee-public">
+    <header className="committee-public-head page-header">
       <div>
         <p className="label">Open Bible Credentialing · Confidential</p>
         <h1>{isLeader ? "Interview Committee Setup" : "Credential Interview Packet"}</h1>
@@ -207,30 +207,30 @@ export default function InterviewCommitteePortal() {
       <span className={`pill ${context.committee.status === "ready" ? "" : "warn"}`}>{context.committee.status.replace("_", " ")}</span>
     </header>
 
-    {error && <div className="errors" style={{ marginTop: 14 }}>{error}</div>}
-    {notice && <div className="ok" style={{ marginTop: 14 }}>{notice}</div>}
-    <p className="muted" style={{ fontSize: 12 }}>This private link expires {new Date(context.expiresAt).toLocaleString([], { dateStyle: "medium", timeStyle: "short" })}. Do not forward it.</p>
+    {error && <div className="errors section-spaced">{error}</div>}
+    {notice && <div className="ok section-spaced">{notice}</div>}
+    <p className="muted supporting-meta">This private link expires {new Date(context.expiresAt).toLocaleString([], { dateStyle: "medium", timeStyle: "short" })}. Do not forward it.</p>
 
-    {access && <section className="card committee-access-box" style={{ marginTop: 18 }}>
+    {access && <section className="card committee-access-box section-spaced">
       <strong>Private participant packet link</strong>
       <p className="muted">Expires {new Date(access.expiresAt).toLocaleString([], { dateStyle: "medium", timeStyle: "short" })}. Creating another link for this participant revokes this one.</p>
       <input readOnly value={committeeAccessUrl(access.token)} onFocus={(event) => event.currentTarget.select()} />
       <div className="actions"><button className="btn btn-secondary" onClick={() => void copyAccess()}>Copy private link</button></div>
     </section>}
 
-    {isLeader && <section className="card" style={{ marginTop: 18 }}>
-      <div className="packet-builder-head"><div><p className="label">Committee requirements</p><h2 style={{ marginTop: 4 }}>Roster validation</h2></div><span className={`pill ${context.validation.valid ? "" : "warn"}`}>{context.validation.valid ? "Requirements satisfied" : "Setup incomplete"}</span></div>
-      <div className="committee-requirements" style={{ marginTop: 14 }}>
+    {isLeader && <section className="card section-spaced">
+      <div className="packet-builder-head"><div><p className="label">Committee requirements</p><h2 className="compact-heading">Roster validation</h2></div><span className={`pill ${context.validation.valid ? "" : "warn"}`}>{context.validation.valid ? "Requirements satisfied" : "Setup incomplete"}</span></div>
+      <div className="committee-requirements section-spaced-sm">
         {context.validation.requirements.map((item) => <div className="packet-readiness-row" key={item.key}><span>{item.complete ? "✓" : "○"}</span><strong>{item.label}</strong><span className="muted">{item.complete ? "Satisfied" : item.count !== undefined ? `${item.count} currently` : "Required"}</span></div>)}
       </div>
-      {context.validation.reasons.length > 0 && <div className="packet-note" style={{ marginTop: 12 }}><strong>Still needed</strong><ul>{context.validation.reasons.map((reason) => <li key={reason}>{reason}</li>)}</ul></div>}
+      {context.validation.reasons.length > 0 && <div className="packet-note section-spaced-sm"><strong>Still needed</strong><ul>{context.validation.reasons.map((reason) => <li key={reason}>{reason}</li>)}</ul></div>}
     </section>}
 
-    <section className="card" style={{ marginTop: 18 }}>
+    <section className="card section-spaced">
       <p className="label">Interview committee</p>
-      <div className="committee-members" style={{ marginTop: 12 }}>
+      <div className="committee-members section-spaced-sm">
         {context.members.map((member) => <div className="committee-member" key={member.memberId}>
-          <div><strong>{member.name}{member.isLeader ? " · Leader" : ""}</strong><div className="muted" style={{ fontSize: 12 }}>{member.email}</div><div className="committee-tags">{qualifications(member).map((item) => <span className="pill" key={item}>{item}</span>)}</div>{member.qualificationNote && <div className="muted" style={{ fontSize: 12, marginTop: 6 }}>{member.qualificationNote}</div>}</div>
+          <div><strong>{member.name}{member.isLeader ? " · Leader" : ""}</strong><div className="muted supporting-meta">{member.email}</div><div className="committee-tags">{qualifications(member).map((item) => <span className="pill" key={item}>{item}</span>)}</div>{member.qualificationNote && <div className="muted supporting-meta member-note">{member.qualificationNote}</div>}</div>
           {isLeader && !member.isLeader && <div className="committee-member-actions">
             {context.committee.status === "ready" && <button className="btn btn-secondary" disabled={busy === `issue:${member.memberId}`} onClick={() => void issue(member)}>{member.accessActive ? "Reissue packet link" : "Create packet link"}</button>}
             {["draft","ready"].includes(context.committee.status) && <><button className="btn btn-ghost" onClick={() => setEditing(member)}>Edit</button><button className="btn btn-ghost" disabled={busy === `remove:${member.memberId}`} onClick={() => void remove(member)}>Remove</button></>}
@@ -239,9 +239,9 @@ export default function InterviewCommitteePortal() {
       </div>
     </section>
 
-    {isLeader && ["draft","ready"].includes(context.committee.status) && <section className="card" style={{ marginTop: 18 }}>
+    {isLeader && ["draft","ready"].includes(context.committee.status) && <section className="card section-spaced">
       <p className="label">{editing ? "Edit member" : "Add member"}</p>
-      <h2 style={{ marginTop: 4 }}>{editing ? editing.name : "Add an interviewer"}</h2>
+      <h2 className="compact-heading">{editing ? editing.name : "Add an interviewer"}</h2>
       {editing ? <MemberForm key={editing.memberId} initial={editing} busy={busy === "save"} onSave={(value) => void update(value)} onCancel={() => setEditing(null)} /> : <MemberForm busy={busy === "save"} onSave={(value) => void add(value)} />}
       {context.committee.status === "ready" && <p className="muted">Changing the roster reopens committee setup and automatically revokes participant packet links.</p>}
       {context.committee.status === "draft" && context.validation.valid && <div className="actions"><button className="btn btn-primary" disabled={busy === "ready"} onClick={() => void markReady()}>{busy === "ready" ? "Confirming…" : "Confirm committee ready"}</button></div>}
@@ -256,7 +256,7 @@ export default function InterviewCommitteePortal() {
       onWorkspace={(workspace) => setContext((current) => current ? { ...current, workspace } : current)}
     />
 
-    {packet ? <article className="packet-sheet committee-packet" style={{ marginTop: 22 }}>
+    {packet ? <article className="packet-sheet committee-packet section-spaced">
       <header className="packet-cover">
         <img src="/brand/obe-east-wordmark.webp" alt="Open Bible East" />
         <p className="packet-confidential">CONFIDENTIAL · READ ONLY · INTERVIEW COMMITTEE</p>
@@ -275,6 +275,6 @@ export default function InterviewCommitteePortal() {
       <section className="packet-section"><h2>Divorce & Remarriage review</h2><RenderValue value={packet.snapshot.divorceRemarriage} /></section>
       <section className="packet-section"><h2>Secular Income Tithe Waiver</h2><RenderValue value={packet.snapshot.sitWaiver} /></section>
       <section className="packet-section"><h2>Interview preparation</h2><p>{packet.snapshot.interviewPreparation.instructions}</p><ul>{(packet.snapshot.interviewPreparation.focusAreas || []).map((item) => <li key={item}>{item}</li>)}</ul><div className="packet-notes-area"><strong>Committee notes / questions</strong>{Array.from({ length: 8 }).map((_, index) => <div className="packet-note-line" key={index} />)}</div></section>
-    </article> : <section className="card" style={{ marginTop: 18 }}><p className="muted">The packet becomes available to participants after the interview leader confirms a compliant committee roster. Leaders may review it during setup.</p></section>}
+    </article> : <section className="card section-spaced"><p className="muted">The packet becomes available to participants after the interview leader confirms a compliant committee roster. Leaders may review it during setup.</p></section>}
   </main>;
 }

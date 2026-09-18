@@ -123,3 +123,77 @@ When adding a new UI pattern, ask:
 5. Is the same action appearing in multiple competing places?
 
 If the answer suggests fragmentation, simplify before merging.
+
+
+## Page width and flow
+
+Use purposeful content widths rather than letting every page fill the same container.
+
+- **Auth / single-purpose page:** approximately 560–680px content measure.
+- **Long applicant form:** approximately 820–900px.
+- **Standard content page:** approximately 1040–1120px.
+- **Staff workspace / settings / packet:** up to 1180–1220px when the information genuinely benefits from width.
+
+A page should normally flow in this order:
+
+1. page header / identity
+2. supporting lead copy
+3. notice or status, if needed
+4. primary content sections
+5. final action / return path
+
+Avoid scattering unrelated buttons above and below the same content unless the workflow needs both.
+
+## Heading hierarchy
+
+Use semantic heading elements and shared tokens.
+
+- **H1:** one per page; page identity.
+- **H2:** major section within the page or a primary card title.
+- **H3:** subsection inside an H2 section.
+- Labels/eyebrows are metadata, not substitutes for headings.
+
+Do not use a visually large paragraph or a stat class to imitate a heading.
+
+## Vertical rhythm
+
+Prefer shared spacing tokens.
+
+- Page header to first content section: space-5 or space-6.
+- Between major sections/cards: space-4.
+- Inside a card: space-3 to space-4.
+- Label to heading: space-1.
+- Heading to supporting copy: space-2.
+- Supporting copy to controls: space-3 or space-4.
+
+Do not use scattered inline margin styles to create page rhythm. Add or reuse a semantic class.
+
+## Forms
+
+Long forms should feel like a sequence of understandable sections rather than one uninterrupted sheet.
+
+- keep labels close to their control
+- use one consistent field spacing
+- use helper copy below the related control
+- keep Back / Continue / Submit actions together
+- make checkboxes and radio choices comfortable tap targets
+- do not let very long text fields stretch unnecessarily wide
+
+## Authentication screens
+
+Sign in, invitation, password setup, and account-recovery screens should use the same narrow centered shell and card treatment. They should feel like one security/account experience.
+
+
+## Implementation convention
+
+Active routed pages should use shared semantic classes from the design system instead of component-local inline layout styling.
+
+For normal routed UI:
+
+- do not use React `style={{ ... }}` for spacing, typography, widths, or layout
+- do not use inline `fontSize` values
+- do not introduce literal pixel `font-size` declarations in application CSS
+- add or reuse a semantic class when a layout pattern is needed
+- update this guide if a genuinely new reusable pattern is introduced
+
+Exceptions should be rare and tied to output behavior that cannot reasonably be represented by the shared UI system.

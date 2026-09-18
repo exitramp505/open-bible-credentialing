@@ -70,7 +70,7 @@ export default function ApplicantNotesPanel({applicationId,onCountChange}:{appli
   if(loading) return <p className="muted">Loading notes…</p>;
 
   return <div className="applicant-notes-panel">
-    {error && <div className="errors" style={{marginBottom:12}}>{error}</div>}
+    {error && <div className="errors panel-notice">{error}</div>}
 
     <form className="applicant-note-form" onSubmit={(event)=>void save(event)}>
       <div className="row">
@@ -86,7 +86,7 @@ export default function ApplicantNotesPanel({applicationId,onCountChange}:{appli
       <button className="btn btn-secondary" disabled={busy || !body.trim()}>{busy?"Saving…":"Save note"}</button>
     </form>
 
-    {notes.length===0 ? <p className="muted" style={{marginTop:14}}>No staff notes yet.</p> :
+    {notes.length===0 ? <p className="muted panel-empty">No staff notes yet.</p> :
       <div className="note-list applicant-note-list">
         {notes.map((note)=><div className="applicant-note" key={note.id}>
           <div className="note-meta">
@@ -100,6 +100,6 @@ export default function ApplicantNotesPanel({applicationId,onCountChange}:{appli
       </div>
     }
 
-    {grouped.size>1 && <p className="muted" style={{marginTop:8}}>Notes stay attached to the applicant and can also be tied to the step they concern.</p>}
+    {grouped.size>1 && <p className="muted panel-help">Notes stay attached to the applicant and can also be tied to the step they concern.</p>}
   </div>;
 }

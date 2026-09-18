@@ -72,11 +72,13 @@ export default function Invite() {
     }
 
     return (
-      <div className="wrap">
-        <p className="eyebrow">Pathway invitation</p>
-        <h1>Create your account</h1>
-        <p className="lede">This account attaches to the Getting Acquainted file you already submitted.</p>
-        <form className="card" style={{ maxWidth: 560 }} onSubmit={onLocalSubmit}>
+      <div className="wrap page-shell page-auth">
+        <header className="page-header">
+          <p className="eyebrow">Pathway invitation</p>
+          <h1>Create your account</h1>
+          <p className="lede">This account attaches to the Getting Acquainted file you already submitted.</p>
+        </header>
+        <form className="card auth-card" onSubmit={onLocalSubmit}>
           <p className="muted">
             {name} · {application.displayId}
             {application.regionCode ? ` · ${regionLabel(application.regionCode)}` : ""}
@@ -129,7 +131,7 @@ export default function Invite() {
 
   if (!isSupabaseConfigured()) {
     return (
-      <div className="wrap">
+      <div className="wrap page-shell page-auth">
         <p className="eyebrow">Pathway invitation</p>
         <h1>This invitation cannot be opened yet.</h1>
         <p className="muted">Ask your regional office to resend your credentialing invitation.</p>
@@ -180,13 +182,15 @@ export default function Invite() {
   }
 
   return (
-    <div className="wrap">
-      <p className="eyebrow">Pathway invitation</p>
-      <h1>Create your credentialing account</h1>
-      <p className="lede">
-        Use the same email address that received this invitation. Your account will attach securely to the credentialing file approved by your RED.
-      </p>
-      <form className="card" style={{ maxWidth: 560 }} onSubmit={(event) => void createLiveAccount(event)}>
+    <div className="wrap page-shell page-auth">
+      <header className="page-header">
+        <p className="eyebrow">Pathway invitation</p>
+        <h1>Create your credentialing account</h1>
+        <p className="lede">
+          Use the same email address that received this invitation. Your account will attach securely to the credentialing file approved by your RED.
+        </p>
+      </header>
+      <form className="card auth-card" onSubmit={(event) => void createLiveAccount(event)}>
         {checkingLiveSession && <p className="muted">Checking your invitation…</p>}
         {notice && <div className="ok">{notice}</div>}
         {error && <div className="errors">{error}</div>}

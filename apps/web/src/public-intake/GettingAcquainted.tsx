@@ -28,6 +28,8 @@ const empty = {
   marital: { status: "single", previousMarriages: false, previousMarriagesExplanation: "" }
 };
 
+const STEP_LABELS = ["Contact", "Church & calling", "Family"] as const;
+
 type SubmissionResponse = {
   displayId?: string;
   workflowState?: string;
@@ -127,18 +129,23 @@ export default function GettingAcquainted() {
   }
 
   return (
-    <div className="wrap">
-      <p className="eyebrow">Step 1 of the pathway</p>
-      <h1>Getting Acquainted</h1>
-      <p className="lede">
-        You do not need an account yet. After this form, your District Director reviews it within
-        three business days, then the Regional Executive Director. If approved, we will invite you
-        to continue.
-      </p>
-      <div className="progress" aria-hidden="true">
+    <div className="wrap page-shell page-form">
+      <header className="page-header">
+        <p className="eyebrow">Step 1 of the pathway</p>
+        <h1>Getting Acquainted</h1>
+        <p className="lede">
+          You do not need an account yet. After this form, your District Director reviews it within
+          three business days, then the Regional Executive Director. If approved, we will invite you
+          to continue.
+        </p>
+      </header>
+      <div className="form-progress">
+        <div className="progress" aria-hidden="true">
         <span className={step >= 0 ? "on" : ""} />
         <span className={step >= 1 ? "on" : ""} />
-        <span className={step >= 2 ? "on" : ""} />
+          <span className={step >= 2 ? "on" : ""} />
+        </div>
+        <div className="form-progress-copy"><span>Part {step + 1} of 3</span><strong>{STEP_LABELS[step]}</strong></div>
       </div>
       <form className="card" onSubmit={onSubmit}>
         {errors.length > 0 && (
@@ -213,7 +220,7 @@ export default function GettingAcquainted() {
               readOnly
               value={suggested ? REGION_NAMES[suggested as keyof typeof REGION_NAMES] : "Not in a mapped Open Bible region yet"}
             />
-            <p className="muted">
+            <p className="form-help">
               Region is assigned from your mailing state.
               {suggestedDistrict
                 ? ` District will be ${suggestedDistrict}.`

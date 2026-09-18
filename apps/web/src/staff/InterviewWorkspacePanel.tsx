@@ -329,8 +329,8 @@ export default function InterviewWorkspacePanel({ applicationId }: { application
     finally { setBusy(""); }
   }
 
-  if (loading) return <section className="card" style={{ marginTop:18 }}><p className="muted">Loading interview workspace…</p></section>;
-  if (!context?.workspace) return <section className="card" style={{ marginTop:18 }}><p className="label">Credential interview</p><h2 style={{ marginTop:4 }}>Scheduling & Workspace</h2><p className="muted">Create the interview committee first. Scheduling and interview-day tools appear here once a committee exists.</p>{error && <div className="errors">{error}</div>}</section>;
+  if (loading) return <section className="card embedded-panel"><p className="muted">Loading interview workspace…</p></section>;
+  if (!context?.workspace) return <section className="card embedded-panel"><p className="label">Credential interview</p><h2 className="compact-heading">Scheduling & Workspace</h2><p className="muted">Create the interview committee first. Scheduling and interview-day tools appear here once a committee exists.</p>{error && <div className="errors">{error}</div>}</section>;
 
   const workspace=context.workspace;
   const session=workspace.session;
@@ -341,35 +341,35 @@ export default function InterviewWorkspacePanel({ applicationId }: { application
   const selectedQuestions=workspace.assignments.length;
   const assignedQuestions=workspace.assignments.filter((row) => row.assignedMemberId).length;
 
-  return <section className="card interview-workspace-panel" style={{ marginTop:18 }}>
+  return <section className="card interview-workspace-panel embedded-panel">
     <div className="packet-builder-head">
       <div>
         <p className="label">Credential interview</p>
-        <h2 style={{ marginTop:4 }}>Scheduling & Interview Workspace</h2>
+        <h2 className="compact-heading">Scheduling & Interview Workspace</h2>
         <p className="muted">Schedule the applicant, prepare the committee, assign questions, and run the interview from one controlled workspace.</p>
       </div>
       <span className={"pill " + (session?.status==="scheduled" || inProgress ? "" : "warn")}>{session?.status?.replace("_"," ") || "not scheduled"}</span>
     </div>
 
-    {error && <div className="errors" style={{ marginTop:14 }}>{error}</div>}
-    {notice && <div className="ok" style={{ marginTop:14 }}>{notice}</div>}
+    {error && <div className="errors section-spaced-sm">{error}</div>}
+    {notice && <div className="ok section-spaced-sm">{notice}</div>}
 
-    {session?.status==="discussion_complete" && <div className="committee-access-box" style={{ marginTop:14 }}>
+    {session?.status==="discussion_complete" && <div className="committee-access-box section-spaced-sm">
       <strong>Interview discussion complete</strong>
       <p>The committee discussion is finished, but the official Credential Applicant Interview Report has not been submitted yet. That recommendation becomes the next workflow step in Chunk 5.</p>
     </div>}
 
-    <div className="committee-summary-grid" style={{ marginTop:16 }}>
+    <div className="committee-summary-grid section-spaced">
       <div><span className="label">Applicant joins</span><strong>{formatWhen(session?.scheduledAt || null)}</strong><small>{session?.timezone || "Time zone not set"}</small></div>
       <div><span className="label">Committee prep</span><strong>{formatWhen(session?.prepStartsAt || null)}</strong><small>{session ? String(session.prepMinutes) + " minutes before applicant" : "Default: 20 minutes before applicant"}</small></div>
       <div><span className="label">Question plan</span><strong>{selectedQuestions} selected</strong><small>{assignedQuestions} assigned to an interviewer</small></div>
     </div>
 
-    <div className="interview-readiness" style={{ marginTop:16 }}>
+    <div className="interview-readiness section-spaced">
       {workspace.readiness.map((item) => <div className="packet-readiness-row" key={item.key}><span>{item.complete ? "✓" : "○"}</span><strong>{item.label}</strong><span className="muted">{item.complete ? "Ready" : item.blocking===false ? "Recommended" : "Required"}</span></div>)}
     </div>
 
-    {schedule && <form className="interview-schedule-form" onSubmit={(event) => void saveSchedule(event)} style={{ marginTop:20 }}>
+    {schedule && <form className="interview-schedule-form section-spaced" onSubmit={(event) => void saveSchedule(event)}>
       <div className="packet-builder-head"><div><p className="label">Schedule</p><h3>Interview logistics</h3></div></div>
       <div className="row">
         <label>Applicant interview date & time

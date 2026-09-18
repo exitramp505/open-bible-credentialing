@@ -2,7 +2,7 @@ import { Link } from "react-router-dom";
 
 export default function Landing() {
   return (
-    <div className="wrap">
+    <div className="wrap page-shell page-standard">
       <section className="hero">
         <div>
           <p className="eyebrow">Open Bible Churches · Credentialing</p>
@@ -24,7 +24,7 @@ export default function Landing() {
         </div>
         <div className="card">
           <p className="label">The pathway</p>
-          <ol className="steps" style={{ padding: 0, margin: "12px 0 0" }}>
+          <ol className="steps pathway-steps">
             <li>Getting Acquainted</li>
             <li>District Director and RED review</li>
             <li>Open Bible Orientation</li>
@@ -38,17 +38,17 @@ export default function Landing() {
       <section className="grid-3">
         <article className="card">
           <p className="label">For the applicant</p>
-          <h2 className="stat" style={{ fontSize: 22 }}>One record. One next step.</h2>
+          <h2 className="pathway-feature-title">One record. One next step.</h2>
           <p className="muted">You will always know where you are and what is required next.</p>
         </article>
         <article className="card">
           <p className="label">For district and regional leaders</p>
-          <h2 className="stat" style={{ fontSize: 22 }}>Approvals that find you.</h2>
+          <h2 className="pathway-feature-title">Approvals that find you.</h2>
           <p className="muted">District Directors review their district. The RED reviews the region. Nothing is guessed from a spreadsheet.</p>
         </article>
         <article className="card">
           <p className="label">For credentialing staff</p>
-          <h2 className="stat" style={{ fontSize: 22 }}>The pipeline is the system.</h2>
+          <h2 className="pathway-feature-title">The pipeline is the system.</h2>
           <p className="muted">Who is waiting, what is missing, and who owns the next action — in one dashboard.</p>
         </article>
       </section>

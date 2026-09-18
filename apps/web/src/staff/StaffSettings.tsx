@@ -44,13 +44,13 @@ export default function StaffSettings() {
   })();return()=>{current=false;};},[]);
 
   if(!signedIn)return <Navigate to="/login" replace/>;
-  if(staff===undefined)return <div className="wrap"><p className="muted">Loading settings…</p></div>;
+  if(staff===undefined)return <div className="wrap page-shell page-workspace"><p className="muted">Loading settings…</p></div>;
   if(!staff)return <Navigate to="/account/settings" replace/>;
 
-  return <div className="wrap wide staff-settings-page">
-    <div className="settings-page-head">
+  return <div className="wrap wide page-shell page-workspace staff-settings-page">
+    <header className="settings-page-head page-header">
       <div><p className="eyebrow">Administration</p><h1>Settings</h1><p className="lede">One place for your profile, regional setup, background checks, and user access.</p></div>
-    </div>
+    </header>
     {error&&<div className="errors">{error}</div>}
 
     <div className="settings-layout">
