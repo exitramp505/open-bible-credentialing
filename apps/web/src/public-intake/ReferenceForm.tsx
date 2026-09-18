@@ -43,17 +43,19 @@ export default function ReferenceForm() {
     } finally { setSubmitting(false); }
   }
 
-  if (loading) return <div className="wrap"><p className="muted">Loading reference request…</p></div>;
-  if (submitted) return <div className="wrap"><p className="eyebrow">Open Bible Churches</p><h1>Thank you.</h1><p className="lede">Your confidential ministerial reference has been submitted to the credentialing team.</p><p className="muted">The applicant will be notified only that you completed the reference. Your answers will not be shared with the applicant.</p></div>;
-  if (!context) return <div className="wrap"><p className="eyebrow">Open Bible Churches</p><h1>Reference link unavailable</h1><div className="errors">{errors.join(" ") || "This link may have expired, been replaced, or already been completed."}</div></div>;
+  if (loading) return <div className="wrap page-shell page-form"><p className="muted">Loading reference request…</p></div>;
+  if (submitted) return <div className="wrap page-shell page-narrow"><header className="page-header"><p className="eyebrow">Open Bible Churches</p><h1>Thank you.</h1><p className="lede">Your confidential ministerial reference has been submitted to the credentialing team.</p></header><div className="status-panel"><p className="muted">The applicant will be notified only that you completed the reference. Your answers will not be shared with the applicant.</p></div></div>;
+  if (!context) return <div className="wrap page-shell page-narrow"><header className="page-header"><p className="eyebrow">Open Bible Churches</p><h1>Reference link unavailable</h1></header><div className="errors">{errors.join(" ") || "This link may have expired, been replaced, or already been completed."}</div></div>;
 
   const template = referenceTemplate(context.templateKey);
   return (
-    <div className="wrap">
-      <p className="eyebrow">Open Bible Churches · Ministerial Credentialing</p>
-      <h1>{template.label}</h1>
-      <p className="lede">{context.applicantName} has applied for a ministerial credential and listed you as a reference. Thank you for helping us evaluate the applicant’s suitability for ministry.</p>
-      <section className="card" style={{ marginBottom: 18 }}>
+    <div className="wrap page-shell page-form">
+      <header className="page-header">
+        <p className="eyebrow">Open Bible Churches · Ministerial Credentialing</p>
+        <h1>{template.label}</h1>
+        <p className="lede">{context.applicantName} has applied for a ministerial credential and listed you as a reference. Thank you for helping us evaluate the applicant’s suitability for ministry.</p>
+      </header>
+      <section className="status-panel section-spaced">
         <strong>Confidential reference</strong>
         <p className="muted">Your responses are provided to authorized credentialing leaders. The applicant can see that the request was completed but cannot see your answers.</p>
       </section>
@@ -61,7 +63,7 @@ export default function ReferenceForm() {
       <form className="card" onSubmit={(event) => void onSubmit(event)}>
         {template.questions.filter((question) => visibleReferenceQuestion(question, answers)).map((question) => {
           const value = answers[question.key] ?? "";
-          return <div key={question.key} style={{ marginBottom: 18 }}>
+          return <div key={question.key} className="form-question">
             <label>{question.label}{question.required ? " *" : ""}</label>
             {question.type === "textarea" ? <textarea value={String(value)} onChange={(e) => setValue(question.key, e.target.value)} required={question.required} />
               : question.type === "select" ? <select value={String(value)} onChange={(e) => setValue(question.key, e.target.value)} required={question.required}><option value="">Choose…</option>{(question.options || []).map((option) => <option key={option.value} value={option.value}>{option.label}</option>)}</select>
