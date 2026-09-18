@@ -14,18 +14,16 @@ import LiveReferences from "./applicant/LiveReferences";
 import DoctrineAssessment from "./applicant/DoctrineAssessment";
 import SitWaiver from "./applicant/SitWaiver";
 import AccountSettings from "./applicant/AccountSettings";
+import StaffSettings from "./staff/StaffSettings";
 import LiveStaffHome from "./staff/LiveStaffHome";
 import InterviewPacketView from "./staff/InterviewPacketView";
 import StaffApplicantPage from "./staff/StaffApplicantPage";
-import Accounts from "./staff/Accounts";
-import RegionContactPage from "./staff/RegionContact";
 import "./staff/interview-packet.css";
 import "./staff/interview-committee.css";
 import ChangePassword from "./applicant/ChangePassword";
-import { canManageAccounts } from "./lib/accounts";
 import { signOutLiveApplicant } from "./lib/liveApplicant";
 import { getLiveStaffContext, type LiveStaffContext } from "./lib/references";
-import { canEditRegionContact, formatRegionContact, getRegionContact } from "./lib/regionContacts";
+import { formatRegionContact, getRegionContact } from "./lib/regionContacts";
 import { getSession, isStaff, mustChangePassword, signOut } from "./lib/session";
 import { supabase } from "./lib/supabase";
 
@@ -89,15 +87,11 @@ export default function App() {
           {signedIn ? <>
             {session && isStaff(session) ? <>
               <NavLink to="/staff">Applicants</NavLink>
-              {canManageAccounts(session) && <NavLink to="/staff/accounts">Accounts</NavLink>}
-              {canEditRegionContact(session) && <NavLink to="/staff/region">Region contact</NavLink>}
-              <NavLink to="/account/settings">Account</NavLink>
+              <NavLink to="/settings">Settings</NavLink>
             </> : liveStaff ? <>
               <NavLink to="/staff">Applicants</NavLink>
-              {liveStaffContext?.canManageAccounts && <NavLink to="/staff/accounts">Accounts</NavLink>}
-              <NavLink to="/staff/region">Region settings</NavLink>
-              <NavLink to="/account/settings">Account</NavLink>
-            </> : <><NavLink to="/me">My pathway</NavLink><NavLink to="/account/settings">Account</NavLink></>}
+              <NavLink to="/settings">Settings</NavLink>
+            </> : <><NavLink to="/me">My pathway</NavLink><NavLink to="/account/settings">Settings</NavLink></>}
             <button className="link" onClick={() => void handleSignOut()}>Sign out</button>
           </> : <NavLink to="/login">Sign in</NavLink>}
         </nav>
@@ -114,6 +108,7 @@ export default function App() {
         <Route path="/invite/:token" element={<Invite />} />
         <Route path="/account/password" element={<ChangePassword />} />
         <Route path="/account/settings" element={<AccountSettings />} />
+        <Route path="/settings" element={<StaffSettings />} />
         <Route path="/me" element={<ApplicantPortal />} />
         <Route path="/me/application" element={<MinisterialApplicationPortal />} />
         <Route path="/me/uploads" element={<LiveUploads />} />
@@ -126,8 +121,8 @@ export default function App() {
         <Route path="/staff/background-checks" element={<Navigate to="/staff" replace />} />
         <Route path="/staff/background-checks/:id" element={<Navigate to="/staff" replace />} />
         <Route path="/staff/divorce-remarriage" element={<Navigate to="/staff" replace />} />
-        <Route path="/staff/accounts" element={<Accounts />} />
-        <Route path="/staff/region" element={<RegionContactPage />} />
+        <Route path="/staff/accounts" element={<Navigate to="/settings?section=users" replace />} />
+        <Route path="/staff/region" element={<Navigate to="/settings?section=regional" replace />} />
         <Route path="/staff/:id/interview-packet/:packetId" element={<InterviewPacketView />} />
         <Route path="/staff/:id" element={<StaffApplicantPage />} />
       </Routes>

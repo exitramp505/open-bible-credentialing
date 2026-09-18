@@ -8,6 +8,7 @@ const liveClient = fs.readFileSync(new URL("../apps/web/src/lib/liveStaffAccount
 const password = fs.readFileSync(new URL("../apps/web/src/applicant/ChangePassword.tsx", import.meta.url), "utf8");
 const login = fs.readFileSync(new URL("../apps/web/src/applicant/Login.tsx", import.meta.url), "utf8");
 const app = fs.readFileSync(new URL("../apps/web/src/App.tsx", import.meta.url), "utf8");
+const settings = fs.readFileSync(new URL("../apps/web/src/staff/StaffSettings.tsx", import.meta.url), "utf8");
 const endpoint = fs.readFileSync(new URL("../netlify/functions/staff-admin.js", import.meta.url), "utf8");
 
 test("staff grants track invitation identity and explicit password completion", () => {
@@ -74,7 +75,9 @@ test("staff magic-link button no longer auto-creates unauthorized Auth users", (
   assert.match(login, /staff\.mustSetPassword \? "\/account\/password" : "\/staff"/);
 });
 
-test("live account navigation is only shown to authorized account managers", () => {
-  assert.match(app, /liveStaffContext\?\.canManageAccounts/);
-  assert.match(app, /NavLink to="\/staff\/accounts"/);
+test("user access settings are only exposed to authorized account managers", () => {
+  assert.match(settings, /canManageUsers=Boolean\(staff\?\.canManageAccounts\)/);
+  assert.match(settings, /\.\.\.\(canManageUsers\?\["users" as Section\]:\[\]\)/);
+  assert.match(settings, /section==="users"&&canManageUsers&&<UserAccessSettings\/>/);
+  assert.match(app, /NavLink to="\/settings">Settings<\/NavLink>/);
 });
