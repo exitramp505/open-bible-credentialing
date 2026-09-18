@@ -61,6 +61,18 @@ function Phase({title,subtitle,children}:{title:string;subtitle:string;children:
   </section>;
 }
 
+function answerText(value:unknown){
+  if(value===true)return "Yes";
+  if(value===false)return "No";
+  return String(value||"").trim();
+}
+
+function AnswerField({label,value}:{label:string;value:unknown}){
+  const rendered=answerText(value);
+  if(!rendered)return null;
+  return <div className="file-block"><p className="label">{label}</p><p>{rendered}</p></div>;
+}
+
 function intakeStatus(row:LiveStaffApplicantRow,point:"submitted"|"routing"|"district"|"red"|"account"){
   const state=row.workflowState;
   const states=["draft_intake","awaiting_routing","awaiting_district_review","awaiting_red_review","red_exception_review","invited","active_pathway","awaiting_staff_review","background_check","ready_for_interview","interview_scheduled","awaiting_regional_board","awaiting_national","approved","credentialed"];
@@ -231,25 +243,40 @@ export default function ApplicantCredentialingTimeline({
     finally{setBusy(false);}
   }
 
-  const intakeBody=loadingDetail?<p className="muted">Loading Getting Acquainted…</p>:detail?<>
-    {detail.workflowState==="awaiting_routing"&&canManage&&<>
-      <label>District<select value={districtId} onChange={(event)=>setDistrictId(event.target.value)}><option value="">Choose district</option>{detail.districtOptions.map((item)=><option key={item.id} value={item.id}>{item.code} — {item.name}</option>)}</select></label>
-      <label>Staff note<textarea value={actionNote} onChange={(event)=>setActionNote(event.target.value)} placeholder="Optional unless declining"/></label>
-      <div className="actions"><button className="btn btn-primary" disabled={busy||!districtId} onClick={()=>void act("confirm_routing_to_district")}>Send to District Director</button>{detail.hasOpenException&&<button className="btn btn-secondary" disabled={busy||!districtId} onClick={()=>void act("confirm_routing_with_exception")}>Send to RED exception review</button>}<button className="btn btn-secondary" disabled={busy} onClick={()=>void act("cm_decline_intake")}>Decline</button></div>
-    </>}
-    {detail.workflowState==="awaiting_district_review"&&canDistrict&&<>
-      <p className="muted">Review the submitted Getting Acquainted responses before advancing the candidate.</p>
-      <label>Review note<textarea value={actionNote} onChange={(event)=>setActionNote(event.target.value)}/></label>
-      <div className="actions"><button className="btn btn-primary" disabled={busy} onClick={()=>void act("dd_approve_intake")}>Approve → RED review</button><button className="btn btn-secondary" disabled={busy} onClick={()=>void act("dd_decline_intake")}>Decline</button></div>
-    </>}
-    {(detail.workflowState==="awaiting_red_review"||detail.workflowState==="red_exception_review")&&canRed&&<>
-      <label>Credential type<select value={credentialTypeCode} onChange={(event)=>setCredentialTypeCode(event.target.value)}><option value="">Choose credential type</option>{detail.credentialTypeOptions.map((item)=><option key={item.id} value={item.code}>{item.name}</option>)}</select></label>
-      <label>Review note<textarea value={actionNote} onChange={(event)=>setActionNote(event.target.value)}/></label>
-      <div className="actions"><button className="btn btn-primary" disabled={busy||!credentialTypeCode} onClick={()=>void act("red_approve_intake")}>Approve and invite applicant</button><button className="btn btn-secondary" disabled={busy} onClick={()=>void act("red_decline_intake")}>Decline</button></div>
-    </>}
-    {detail.workflowState==="invited"&&<><p className="muted">The applicant has been approved and must create their account from the secure invitation.</p>{canRed&&<button className="btn btn-secondary" disabled={busy} onClick={()=>void resendInvite()}>Create and send a new invitation</button>}</>}
-    {!["awaiting_routing","awaiting_district_review","awaiting_red_review","red_exception_review","invited"].includes(detail.workflowState)&&<p className="muted">This intake requirement has moved beyond active review.</p>}
-  </>:<p className="muted">Applicant detail is unavailable.</p>;
+  const answers=(detail?.gettingAcquaintedAnswers||{}) as Record<string,unknown>;
+  const address=(answers.address||{}) as Record<string,unknown>;
+  const pastor=(answers.pastor||{}) as Record<string,unknown>;
+  const marital=(answers.marital||{}) as Record<string,unknown>;
+
+  const gettingAcquaintedBody=loadingDetail?<p className="muted">Loading Getting Acquainted…</p>:detail?<div className="file-panel compact-file-panel">
+    <section><h3>Call and preparation</h3><AnswerField label="God's call" value={answers.godsCall}/><AnswerField label="Why seeking a credential" value={answers.whySeekingCredential}/><AnswerField label="Ministry preparation" value={answers.ministryPreparation}/><AnswerField label="Family attitude toward ministry" value={answers.familyAttitude}/></section>
+    <section><h3>Church and Open Bible</h3><AnswerField label="Church" value={answers.churchName}/><AnswerField label="Pastor" value={pastor.name}/><AnswerField label="Pastor email" value={pastor.email}/><AnswerField label="Pastor supportive" value={pastor.supportive}/></section>
+    <section><h3>Identity and contact</h3><AnswerField label="Legal name" value={answers.legalName}/><AnswerField label="Preferred name" value={answers.preferredName}/><AnswerField label="Email" value={answers.email}/><AnswerField label="Phone" value={answers.phone}/><AnswerField label="Address" value={[address.line1,address.line2,address.city,address.state,address.postalCode].filter(Boolean).join(", ")}/></section>
+    <section><h3>Family</h3><AnswerField label="Marital status" value={marital.status}/><AnswerField label="Spouse" value={answers.spouseName}/></section>
+  </div>:<p className="muted">Applicant detail is unavailable.</p>;
+
+  const routingBody=detail?.workflowState==="awaiting_routing"&&canManage?<>
+    <label>District<select value={districtId} onChange={(event)=>setDistrictId(event.target.value)}><option value="">Choose district</option>{detail.districtOptions.map((item)=><option key={item.id} value={item.id}>{item.code} — {item.name}</option>)}</select></label>
+    <label>Staff note<textarea value={actionNote} onChange={(event)=>setActionNote(event.target.value)} placeholder="Optional unless declining"/></label>
+    <div className="actions"><button className="btn btn-primary" disabled={busy||!districtId} onClick={()=>void act("confirm_routing_to_district")}>Send to District Director</button>{detail.hasOpenException&&<button className="btn btn-secondary" disabled={busy||!districtId} onClick={()=>void act("confirm_routing_with_exception")}>Send to RED exception review</button>}<button className="btn btn-secondary" disabled={busy} onClick={()=>void act("cm_decline_intake")}>Decline</button></div>
+  </>:<p className="muted">Routing is {intakeStatus(row,"routing").toLowerCase()}.</p>;
+
+  const districtReviewBody=detail?.workflowState==="awaiting_district_review"&&canDistrict?<>
+    <p className="muted">Review the submitted Getting Acquainted responses before advancing the candidate.</p>
+    <label>Review note<textarea value={actionNote} onChange={(event)=>setActionNote(event.target.value)}/></label>
+    <div className="actions"><button className="btn btn-primary" disabled={busy} onClick={()=>void act("dd_approve_intake")}>Approve → RED review</button><button className="btn btn-secondary" disabled={busy} onClick={()=>void act("dd_decline_intake")}>Decline</button></div>
+  </>:<p className="muted">District Director review is {intakeStatus(row,"district").toLowerCase()}.</p>;
+
+  const redReviewBody=detail&&["awaiting_red_review","red_exception_review"].includes(detail.workflowState)&&canRed?<>
+    <label>Credential type<select value={credentialTypeCode} onChange={(event)=>setCredentialTypeCode(event.target.value)}><option value="">Choose credential type</option>{detail.credentialTypeOptions.map((item)=><option key={item.id} value={item.code}>{item.name}</option>)}</select></label>
+    <label>Review note<textarea value={actionNote} onChange={(event)=>setActionNote(event.target.value)}/></label>
+    <div className="actions"><button className="btn btn-primary" disabled={busy||!credentialTypeCode} onClick={()=>void act("red_approve_intake")}>Approve and invite applicant</button><button className="btn btn-secondary" disabled={busy} onClick={()=>void act("red_decline_intake")}>Decline</button></div>
+  </>:<p className="muted">RED intake approval is {intakeStatus(row,"red").toLowerCase()}.</p>;
+
+  const accountBody=detail?.workflowState==="invited"?<>
+    <p className="muted">The applicant has been approved and must create their account from the secure invitation.</p>
+    {canRed&&<button className="btn btn-secondary" disabled={busy} onClick={()=>void resendInvite()}>Create and send a new invitation</button>}
+  </>:<p className="muted">Account activation is {intakeStatus(row,"account").toLowerCase()}.</p>;
 
   return <div className="credential-timeline">
     {error&&<div className="errors">{error}</div>}
@@ -257,11 +284,11 @@ export default function ApplicantCredentialingTimeline({
     {inviteUrl&&<div className="committee-access-box"><strong>Applicant invitation</strong><input readOnly value={inviteUrl}/><div className="actions"><button className="btn btn-secondary" onClick={()=>void navigator.clipboard.writeText(inviteUrl)}>Copy invitation link</button></div></div>}
 
     <Phase title="Phase 1 · Entry & approval" subtitle="Initial inquiry, regional routing, and authorization to enter the credentialing pathway.">
-      <Task id="ga" number={1} title="Getting Acquainted submitted" owner="Applicant" status={intakeStatus(row,"submitted")} open={open.has("ga")} onToggle={()=>toggle("ga")}>{intakeBody}</Task>
-      <Task id="routing" number={2} title="Regional routing & district assignment" owner="Regional credentialing staff" status={intakeStatus(row,"routing")} open={open.has("routing")} onToggle={()=>toggle("routing")}>{intakeBody}</Task>
-      <Task id="district-review" number={3} title="District Director review" owner="District Director" status={intakeStatus(row,"district")} open={open.has("district-review")} onToggle={()=>toggle("district-review")}>{intakeBody}</Task>
-      <Task id="red-intake" number={4} title="RED approval & credential level" owner="Regional Executive Director" status={intakeStatus(row,"red")} open={open.has("red-intake")} onToggle={()=>toggle("red-intake")}>{intakeBody}</Task>
-      <Task id="account" number={5} title="Credentialing account invitation & activation" owner="Applicant / regional staff" status={intakeStatus(row,"account")} open={open.has("account")} onToggle={()=>toggle("account")}>{intakeBody}</Task>
+      <Task id="ga" number={1} title="Getting Acquainted submitted" owner="Applicant" status={intakeStatus(row,"submitted")} open={open.has("ga")} onToggle={()=>toggle("ga")}>{gettingAcquaintedBody}</Task>
+      <Task id="routing" number={2} title="Regional routing & district assignment" owner="Regional credentialing staff" status={intakeStatus(row,"routing")} open={open.has("routing")} onToggle={()=>toggle("routing")}>{routingBody}</Task>
+      <Task id="district-review" number={3} title="District Director review" owner="District Director" status={intakeStatus(row,"district")} open={open.has("district-review")} onToggle={()=>toggle("district-review")}>{districtReviewBody}</Task>
+      <Task id="red-intake" number={4} title="RED approval & credential level" owner="Regional Executive Director" status={intakeStatus(row,"red")} open={open.has("red-intake")} onToggle={()=>toggle("red-intake")}>{redReviewBody}</Task>
+      <Task id="account" number={5} title="Credentialing account invitation & activation" owner="Applicant / regional staff" status={intakeStatus(row,"account")} open={open.has("account")} onToggle={()=>toggle("account")}>{accountBody}</Task>
     </Phase>
 
     <Phase title="Phase 2 · Applicant requirements" subtitle="Everything the candidate and regional team must complete before the credential interview can be prepared.">
