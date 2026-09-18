@@ -13,9 +13,11 @@ export default function ThankYou() {
   };
 
   return (
-    <div className="wrap">
-      <p className="eyebrow">Received</p>
-      <h1>Thank you. Your Getting Acquainted form is in.</h1>
+    <div className="wrap page-shell page-narrow">
+      <header className="page-header">
+        <p className="eyebrow">Received</p>
+        <h1>Thank you. Your Getting Acquainted form is in.</h1>
+      </header>
       <div className="card">
         <p className="muted">
           Your District Director will review this first. The current standard is three business
