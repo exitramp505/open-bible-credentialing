@@ -53,14 +53,14 @@ export default function InterviewPacketPanel({ applicationId }: { applicationId:
     }
   }
 
-  if (loading) return <section className="card" style={{ marginTop: 18 }}><p className="muted">Loading interview packet builder…</p></section>;
-  if (!context) return <section className="card" style={{ marginTop: 18 }}><p className="label">Interview packet</p><div className="errors">{error || "Interview packet data is unavailable."}</div></section>;
+  if (loading) return <section className="card embedded-panel"><p className="muted">Loading interview packet builder…</p></section>;
+  if (!context) return <section className="card embedded-panel"><p className="label">Interview packet</p><div className="errors">{error || "Interview packet data is unavailable."}</div></section>;
 
-  return <section className="card packet-builder" style={{ marginTop: 18 }}>
+  return <section className="card packet-builder embedded-panel">
     <div className="packet-builder-head">
       <div>
         <p className="label">Pre-interview packet</p>
-        <h2 style={{ marginTop: 4 }}>Interview Packet Builder</h2>
+        <h2 className="compact-heading">Interview Packet Builder</h2>
         <p className="muted">Collects the credentialing record into a versioned, read-only snapshot for the interview committee. Building a new version never changes an older packet.</p>
       </div>
       <span className={`pill ${context.preview.readyForInterview ? "" : "warn"}`}>
@@ -68,21 +68,21 @@ export default function InterviewPacketPanel({ applicationId }: { applicationId:
       </span>
     </div>
 
-    {error && <div className="errors" style={{ marginTop: 14 }}>{error}</div>}
-    {notice && <div className="ok" style={{ marginTop: 14 }}>{notice}</div>}
+    {error && <div className="errors section-spaced-sm">{error}</div>}
+    {notice && <div className="ok section-spaced-sm">{notice}</div>}
 
-    <div className="packet-readiness" style={{ marginTop: 16 }}>
+    <div className="packet-readiness section-spaced">
       {context.preview.readiness.map((item) => <div className="packet-readiness-row" key={item.key}>
         <span aria-hidden="true">{item.tracked === false ? "◇" : item.complete ? "✓" : "○"}</span>
         <div>
           <strong>{item.label}</strong>
-          {item.note && <div className="muted" style={{ fontSize: 12 }}>{item.note}</div>}
+          {item.note && <div className="muted supporting-meta">{item.note}</div>}
         </div>
         <span className="muted">{item.tracked === false ? "Verify externally" : item.complete ? "Complete" : "Missing"}</span>
       </div>)}
     </div>
 
-    {external.length > 0 && <div className="packet-note" style={{ marginTop: 14 }}>
+    {external.length > 0 && <div className="packet-note section-spaced-sm">
       <strong>External checks are intentionally visible.</strong> The builder does not mark the packet fully verified for items the credentialing site does not yet track natively.
     </div>}
 
@@ -92,13 +92,13 @@ export default function InterviewPacketPanel({ applicationId }: { applicationId:
       </button> : <span className="muted">Your role can review packets but cannot create a new packet version.</span>}
     </div>
 
-    {context.history.length > 0 && <div style={{ marginTop: 22 }}>
+    {context.history.length > 0 && <div className="panel-section-lg">
       <p className="label">Packet history</p>
       <div className="packet-history">
         {context.history.map((item) => <div className="packet-history-row" key={item.packetId}>
           <div>
             <strong>Version {item.version}</strong>
-            <div className="muted" style={{ fontSize: 12 }}>{formatWhen(item.createdAt)}{item.createdBy ? ` · ${item.createdBy}` : ""}</div>
+            <div className="muted supporting-meta">{formatWhen(item.createdAt)}{item.createdBy ? ` · ${item.createdBy}` : ""}</div>
           </div>
           <div className="packet-history-meta">
             <span className={`pill ${item.ready ? "" : "warn"}`}>{item.ready ? "Ready" : "Review copy"}</span>
