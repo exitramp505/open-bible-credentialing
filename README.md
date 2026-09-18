@@ -99,6 +99,22 @@ Netlify. Functions live in `netlify/functions/`. Scheduled workers include SLA p
 
 The credentialing deployment must store its Supabase and transactional-email secrets in Netlify environment variables. Do not reuse the CMC Pathway Supabase database or place credentialing secrets in source control.
 
+## Documentation and continuity
+
+For product direction and continuity, read these in order:
+
+1. `docs/current-product-guide.md` — **current product philosophy, credentialing order, role boundaries, UX direction, and deployment rules**
+2. `docs/ui-design-system.md` — UI hierarchy, typography, spacing, and interaction conventions
+3. `docs/architecture.md` — original architecture reasoning and data-model background
+4. latest files in `supabase/migrations/` — implementation truth
+5. `tests/` — important workflow and permission invariants
+
+The repository should be able to restore product context even when a developer or AI coding session begins with limited conversational history.
+
+When a meaningful product decision changes, update the Current Product Guide in the same PR whenever practical.
+
 ## Architecture
 
-See `docs/architecture.md`. Do not invent form questions or credentialing policy.
+See `docs/architecture.md` for the original architecture package. It is now a historical baseline; later product decisions are recorded in `docs/current-product-guide.md`.
+
+Do not invent form questions or credentialing policy.
