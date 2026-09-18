@@ -65,7 +65,7 @@ function Readiness({ packet }: { packet: FrozenInterviewPacket }) {
   return <div className="packet-readiness packet-readiness-print">
     {packet.snapshot.readiness.map((item) => <div className="packet-readiness-row" key={item.key}>
       <span>{item.tracked === false ? "◇" : item.complete ? "✓" : "○"}</span>
-      <div><strong>{item.label}</strong>{item.note && <div className="muted" style={{ fontSize: 12 }}>{item.note}</div>}</div>
+      <div><strong>{item.label}</strong>{item.note && <div className="muted supporting-meta">{item.note}</div>}</div>
       <span>{item.tracked === false ? "Verify externally" : item.complete ? "Complete" : "Missing"}</span>
     </div>)}
   </div>;
@@ -107,19 +107,19 @@ export default function InterviewPacketView() {
     }
   }
 
-  if (loading) return <div className="wrap"><p className="muted">Loading frozen interview packet…</p></div>;
-  if (!packet) return <div className="wrap"><h1>Interview packet</h1><div className="errors">{error || "Packet not found."}</div><div className="actions"><Link className="btn btn-secondary" to={`/staff/${id}`}>Back to applicant</Link></div></div>;
+  if (loading) return <div className="wrap page-shell page-workspace"><p className="muted">Loading frozen interview packet…</p></div>;
+  if (!packet) return <div className="wrap page-shell page-narrow"><h1>Interview packet</h1><div className="errors">{error || "Packet not found."}</div><div className="actions"><Link className="btn btn-secondary" to={`/staff/${id}`}>Back to applicant</Link></div></div>;
 
   const snapshot = packet.snapshot;
   const applicantName = String(snapshot.applicant?.name || "Applicant");
   const displayId = String(snapshot.applicant?.displayId || "");
 
-  return <div className="wrap wide packet-page">
+  return <div className="wrap wide page-shell page-workspace packet-page">
     <div className="packet-actions actions">
       <Link className="btn btn-secondary" to={`/staff/${id}`}>Back to applicant</Link>
       <button className="btn btn-primary" onClick={() => window.print()}>Print / Save as PDF</button>
     </div>
-    {error && <div className="errors packet-actions" style={{ marginBottom: 16 }}>{error}</div>}
+    {error && <div className="errors packet-actions packet-error">{error}</div>}
 
     <article className="packet-sheet">
       <header className="packet-cover">
