@@ -1,3 +1,5 @@
+> **Historical baseline:** This document captures the original 2026-09-15 architecture package. The product has evolved since then. For current product philosophy, role boundaries, applicant workflow order, UX decisions, and deployment rules, read [Current Product Guide](./current-product-guide.md) first. Where the two conflict, the Current Product Guide reflects the later product decision; migrations and tests remain implementation truth.
+
 # Open Bible Credentialing Pathway — Architecture Design
 
 | Field | Value |
