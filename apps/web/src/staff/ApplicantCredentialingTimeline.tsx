@@ -8,7 +8,7 @@ import {
   type LiveStaffApplicantRow
 } from "../lib/staffApplicants";
 import type {LiveStaffContext} from "../lib/references";
-import {prettyWorkflow,type ApplicantStepKey} from "../lib/credentialingProgress";
+import {prettyWorkflow} from "../lib/credentialingProgress";
 import ApplicantReferencesStep from "./ApplicantReferencesStep";
 import ApplicantDoctrineStep from "./ApplicantDoctrineStep";
 import BackgroundCheckPanel from "./BackgroundCheckPanel";
