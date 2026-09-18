@@ -1690,3 +1690,10 @@ form .row { gap: var(--obe-space-4); }
 .application-section-progress { margin-top: var(--obe-space-3); margin-bottom: 0; }
 .choice-input { width: 20px; min-height: 20px; margin-top: 2px; flex: 0 0 auto; }
 .application-autosave-note { margin-top: var(--obe-space-3); }
+
+
+.doctrine-honor { margin-top: var(--obe-space-4); }
+.assessment-instructions { margin-bottom: var(--obe-space-4); }
+.essay-choice-list { margin-bottom: var(--obe-space-3); }
+.essay-response { min-height: 190px; }
+.doctrine-workspace .question-card + .question-card { margin-top: 0; }
