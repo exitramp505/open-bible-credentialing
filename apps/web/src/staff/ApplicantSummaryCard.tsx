@@ -1,17 +1,12 @@
 import { Link } from "react-router-dom";
-import { credentialingProgress, nextApplicantAction, prettyWorkflow } from "../lib/credentialingProgress";
+import { actionAttentionLabel, credentialingProgress, nextApplicantAction, prettyWorkflow } from "../lib/credentialingProgress";
 import type { LiveStaffApplicantRow } from "../lib/staffApplicants";
 import CredentialingPhaseTrack from "./CredentialingPhaseTrack";
 
 export default function ApplicantSummaryCard({ row }: { row: LiveStaffApplicantRow }) {
   const progress = credentialingProgress(row);
   const next = nextApplicantAction(row);
-  const attentionLabel =
-    next.attention === "staff" ? "Waiting on us" :
-    next.attention === "applicant" ? "Waiting on applicant" :
-    next.attention === "shared" ? "Shared next step" :
-    next.attention === "complete" ? "Complete" :
-    null;
+  const attentionLabel = actionAttentionLabel(next.attention);
 
   return <article className={"applicant-card applicant-summary-card"+(row.needsDistrict?" needs-region":"")+(next.attention==="staff"?" waiting-on-us":"")}>
     <Link className="applicant-summary-main" to={"/staff/"+row.applicationId} aria-label={"Open "+row.applicantName+"'s credentialing file"}>
