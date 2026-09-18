@@ -403,6 +403,55 @@ as $$
   from aggregate_context;
 $$;
 
+create or replace function app_private.user_has_role(
+  p_role text,
+  p_region_id uuid,
+  p_district_id uuid default null
+)
+returns boolean
+language sql
+stable
+security definer
+set search_path=''
+as $
+  select case
+    when p_role='national_administrator' then app_private.user_is_national_admin()
+    when p_role='national_credentialing_committee_admin' then exists(
+      select 1
+      from public.role_assignments ra
+      where ra.user_id=(select auth.uid())
+        and ra.role_key='national_credentialing_committee_admin'
+        and ra.starts_at<=current_date
+        and (ra.ends_at is null or ra.ends_at>=current_date)
+        and ra.region_id is null
+        and ra.district_id is null
+    )
+    when p_role='district_director' then exists(
+      select 1 from public.role_assignments ra
+      where ra.user_id=(select auth.uid())
+        and ra.role_key='district_director'
+        and ra.starts_at<=current_date
+        and (ra.ends_at is null or ra.ends_at>=current_date)
+        and p_district_id is not null
+        and ra.district_id is not distinct from p_district_id
+        and ra.region_id is not distinct from p_region_id
+    )
+    when p_role in (
+      'red','credentialing_manager','regional_administrator',
+      'interview_coordinator','doctrinal_reviewer','advocate'
+    ) then exists(
+      select 1 from public.role_assignments ra
+      where ra.user_id=(select auth.uid())
+        and ra.role_key=p_role
+        and ra.starts_at<=current_date
+        and (ra.ends_at is null or ra.ends_at>=current_date)
+        and p_region_id is not null
+        and ra.region_id is not distinct from p_region_id
+    )
+    else false
+  end;
+$;
+
 create or replace function app_private.current_staff_can_view_application(p_application_id uuid)
 returns boolean
 language sql
@@ -440,9 +489,11 @@ revoke all on function app_private.actor_can_create_staff_role(uuid,text,uuid) f
 revoke all on function app_private.current_staff_account_admin_context() from public;
 revoke all on function app_private.server_prepare_staff_invite(uuid,text,text,text,uuid,uuid) from public;
 revoke all on function app_private.current_staff_context() from public,anon;
+revoke all on function app_private.user_has_role(text,uuid,uuid) from public,anon;
 revoke all on function app_private.current_staff_can_view_application(uuid) from public,anon;
 
 grant execute on function app_private.current_staff_account_admin_context() to authenticated;
 grant execute on function app_private.current_staff_context() to authenticated;
+grant execute on function app_private.user_has_role(text,uuid,uuid) to authenticated;
 grant execute on function app_private.current_staff_can_view_application(uuid) to authenticated;
 grant execute on function app_private.server_prepare_staff_invite(uuid,text,text,text,uuid,uuid) to service_role;
