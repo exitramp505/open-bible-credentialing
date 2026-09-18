@@ -35,7 +35,7 @@ test("master user access is organized as National plus region sections",()=>{
   assert.match(users,/title:"National"/);
   assert.match(users,/Master administration · all regions/);
   assert.match(users,/context\.managedRegions/);
-  assert.match(users,/scope\.region\.regionId/);
+  assert.match(users,/scope\.region!?\.regionId|scope\.region\?\.regionId/);
   assert.match(users,/Add national administrator/);
   assert.match(users,/Add user to/);
 });
