@@ -2,6 +2,7 @@ import { requireSupabase } from "./supabase";
 
 export type LiveStaffRole =
   | "national_administrator"
+  | "national_credentialing_committee_admin"
   | "regional_administrator"
   | "credentialing_manager"
   | "red"
@@ -12,6 +13,7 @@ export type LiveStaffRole =
 
 export const LIVE_STAFF_ROLE_LABELS: Record<LiveStaffRole,string> = {
   national_administrator: "Master Administrator",
+  national_credentialing_committee_admin: "National Credentialing Committee Admin",
   regional_administrator: "Regional Administrator",
   credentialing_manager: "Regional Credentialing Leader",
   red: "Regional Executive Director",
