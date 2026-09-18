@@ -47,8 +47,11 @@ The printable credential packet is an exception. Print CSS may use point sizes b
 
 ### Applicant list
 - compact applicant card
-- segmented progress bar
-- current phase/status
+- list-level identity stays to name, Region, and District once assigned
+- labeled five-stage pathway rather than an unlabeled progress bar
+- completed, current, and upcoming phases are visually distinct and text-labeled
+- explicit action ownership; use **Waiting on us** when Open Bible staff owns the next move
+- current workflow status
 - one Do next action
 - click card to open dedicated file
 
@@ -100,6 +103,8 @@ Good examples:
 - External / manual verification
 
 Avoid ambiguous labels such as only a colored dot.
+
+For ownership/attention, prefer plain-language labels such as **Waiting on us** and **Waiting on applicant**. Color may reinforce the state but must not carry the meaning by itself.
 
 ## Responsive behavior
 
