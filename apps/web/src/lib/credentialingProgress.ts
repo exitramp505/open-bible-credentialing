@@ -78,6 +78,14 @@ export type NextApplicantAction = {
   attention: ApplicantActionAttention;
 };
 
+export function actionAttentionLabel(attention: ApplicantActionAttention) {
+  if (attention === "staff") return "Waiting on us";
+  if (attention === "applicant") return "Waiting on applicant";
+  if (attention === "shared") return "Shared next step";
+  if (attention === "complete") return "Complete";
+  return null;
+}
+
 export function nextApplicantAction(row: LiveStaffApplicantRow): NextApplicantAction {
   if (row.workflowState === "awaiting_routing") return { label: "Route Getting Acquainted", owner: "Regional staff", step: "intake", attention: "staff" };
   if (row.workflowState === "awaiting_district_review") return { label: "District Director review", owner: "District Director", step: "intake", attention: "staff" };
