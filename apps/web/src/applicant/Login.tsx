@@ -93,10 +93,12 @@ export default function Login() {
   }
 
   return (
-    <div className="wrap">
-      <p className="eyebrow">Credentialing account</p>
-      <h1>Sign in</h1>
-      <form className="card" style={{ maxWidth: 720 }} onSubmit={(event) => void onSubmit(event)}>
+    <div className="wrap page-shell page-auth">
+      <header className="page-header">
+        <p className="eyebrow">Credentialing account</p>
+        <h1>Sign in</h1>
+      </header>
+      <form className="card auth-card" onSubmit={(event) => void onSubmit(event)}>
         <p className="muted">
           Applicants sign in from the account created after RED approval. Credentialing staff use their assigned staff account.
         </p>
