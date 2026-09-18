@@ -113,7 +113,7 @@ export default function ApplicantDoctrineStep({applicationId,canResolveRed}:{app
   if(!row)return <p className="muted">Doctrine is not open for this applicant yet.</p>;
 
   return <div className="inline-management-panel">
-    {notice&&<div className="ok" style={{marginBottom:12}}>{notice}</div>}
+    {notice&&<div className="ok panel-notice">{notice}</div>}
     <div className="req-row"><span>Status</span><strong>{pretty(row.status)}</strong></div>
     {row.attemptNumber&&<div className="req-row"><span>Attempt</span><strong>{row.attemptNumber}{row.mode==="oral"?" · Oral":""}</strong></div>}
     {row.finalPercentage!==null&&<div className="req-row"><span>Final score</span><strong>{row.finalPercentage}%</strong></div>}
@@ -130,7 +130,7 @@ export default function ApplicantDoctrineStep({applicationId,canResolveRed}:{app
           <summary><span><strong>Essay {index+1}</strong> · {q.topicLabel}</span><span className="pill">{d.score?"Score "+d.score:"Needs score"}</span></summary>
           <div className="inline-substep-body">
             <p><strong>{q.prompt}</strong></p>
-            <div className="packet-note"><p style={{whiteSpace:"pre-wrap"}}>{q.response?.essayText||"No response"}</p></div>
+            <div className="packet-note"><p className="prewrap">{q.response?.essayText||"No response"}</p></div>
             {q.rubric&&<p className="muted"><strong>Rubric:</strong> {q.rubric}</p>}
             <label>Score
               <select value={d.score??""} onChange={(e)=>setDrafts((cur)=>({...cur,[q.id]:{...d,score:e.target.value?Number(e.target.value):null}}))}>
