@@ -12,13 +12,15 @@ export default function AccountSettings() {
     return()=>{current=false;};
   },[]);
 
-  if(signedIn===null)return <div className="wrap"><p className="muted">Loading settings…</p></div>;
+  if(signedIn===null)return <div className="wrap page-shell page-form"><p className="muted">Loading settings…</p></div>;
   if(!signedIn)return <Navigate to="/login" replace/>;
 
-  return <div className="wrap account-settings-page">
-    <p className="eyebrow">Settings</p>
-    <h1>My profile</h1>
-    <p className="lede">Update your name, sign-in email, and password.</p>
+  return <div className="wrap page-shell page-form account-settings-page">
+    <header className="page-header">
+      <p className="eyebrow">Settings</p>
+      <h1>My profile</h1>
+      <p className="lede">Update your name, sign-in email, and password.</p>
+    </header>
     <AccountSettingsPanel/>
   </div>;
 }
