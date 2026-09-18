@@ -7,6 +7,7 @@ const home = fs.readFileSync(new URL("../apps/web/src/staff/LiveStaffHome.tsx", 
 const card = fs.readFileSync(new URL("../apps/web/src/staff/ApplicantManagementCard.tsx", import.meta.url), "utf8");
 const notes = fs.readFileSync(new URL("../apps/web/src/staff/ApplicantNotesPanel.tsx", import.meta.url), "utf8");
 const account = fs.readFileSync(new URL("../apps/web/src/applicant/AccountSettings.tsx", import.meta.url), "utf8");
+const accountPanel = fs.readFileSync(new URL("../apps/web/src/applicant/AccountSettingsPanel.tsx", import.meta.url), "utf8");
 const accountClient = fs.readFileSync(new URL("../apps/web/src/lib/accountSettings.ts", import.meta.url), "utf8");
 const migration = fs.readFileSync(new URL("../supabase/migrations/0044_applicant_management_account_settings.sql", import.meta.url), "utf8");
 const hardening = fs.readFileSync(new URL("../supabase/migrations/0045_applicant_management_security_hardening.sql", import.meta.url), "utf8");
@@ -66,9 +67,10 @@ test("staff notes are persistent, can be file or step notes, and preserve workfl
 
 test("account settings support changing name, email, and password", () => {
   assert.match(app, /path="\/account\/settings" element={<AccountSettings \/>}/);
-  assert.match(account, /Display name/);
-  assert.match(account, /Sign-in email/);
-  assert.match(account, /Change password/);
+  assert.match(account, /AccountSettingsPanel/);
+  assert.match(accountPanel, /Personal account/);
+  assert.match(accountPanel, /Sign-in email/);
+  assert.match(accountPanel, /Password/);
   assert.match(accountClient, /auth\.updateUser\(\{\s*data: \{ full_name: clean \}/);
   assert.match(accountClient, /auth\.updateUser\(\{ email: clean \}\)/);
   assert.match(accountClient, /auth\.updateUser\(\{ password \}\)/);
