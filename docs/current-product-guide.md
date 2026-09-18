@@ -29,7 +29,7 @@ The process itself is complex. The interface should not reproduce that complexit
 Preferred UX:
 
 - Applicants list stays simple.
-- Each applicant card shows identity, current status, a segmented progress bar, and one clear **Do next** action.
+- Each applicant card shows simple identity, current status, a labeled five-stage pathway, action ownership, and one clear **Do next** action.
 - Opening a card opens that person's dedicated credentialing file.
 - The dedicated file shows the entire journey in order.
 - Detail and controls expand inside the relevant task.
@@ -97,7 +97,9 @@ Do not return to a flat global people table unless there is a compelling operati
 
 ### Applicant card
 
-Each applicant card should include applicant name, region / district, credential type, display ID, email, current workflow status, segmented progress bar, current phase, and one **Do next** indicator.
+Each applicant card should keep identity intentionally simple: applicant name, Region, and District once assigned. Do not surface internal display IDs, email addresses, or credential type in the list-level identity line; those details belong inside the dedicated applicant file.
+
+The card should also show current workflow status, the labeled five-stage pathway, who currently owns the next move, and one **Do next** indicator. When the next action belongs to Open Bible staff, show an explicit **Waiting on us** indicator that does not rely on color alone.
 
 Opening the card navigates to the dedicated applicant file.
 
@@ -111,7 +113,7 @@ The current applicant file is intentionally organized into five subtle phases:
 4. **Regional decision**
 5. **National & completion**
 
-These are staff-facing organizational phases. They do not replace individual requirement statuses or Pathwright-style applicant content sections.
+These are staff-facing organizational phases. In list and file views, show them as a labeled five-stage pathway with completed, current, and upcoming states rather than an unlabeled completion bar. They do not replace individual requirement statuses or Pathwright-style applicant content sections.
 
 ### Applicant-side Pathwright reference
 
