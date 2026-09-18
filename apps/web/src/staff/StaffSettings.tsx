@@ -23,12 +23,13 @@ export default function StaffSettings() {
 
   const requested=(params.get("section")||"profile") as Section;
   const canManageUsers=Boolean(staff?.canManageAccounts);
+  const roleKeys=new Set(staff?.roles.map((item)=>item.role) || []);
+  const canManageRegionalSettings=roleKeys.has("national_administrator") || roleKeys.has("red") || roleKeys.has("credentialing_manager");
   const available=useMemo<Section[]>(()=>[
     "profile",
-    "regional",
-    "background",
+    ...(canManageRegionalSettings?["regional" as Section,"background" as Section]:[]),
     ...(canManageUsers?["users" as Section]:[])
-  ],[canManageUsers]);
+  ],[canManageRegionalSettings,canManageUsers]);
   const section=available.includes(requested)?requested:"profile";
 
   useEffect(()=>{let current=true;void (async()=>{

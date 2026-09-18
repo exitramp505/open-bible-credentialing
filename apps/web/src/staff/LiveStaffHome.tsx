@@ -23,6 +23,7 @@ function bucketFor(state:string):Bucket{
 function staffLabel(staff:LiveStaffContext){
   const roles=staff.roles.map((item)=>item.role);
   if(roles.includes("national_administrator"))return "National · all regions";
+  if(roles.includes("national_credentialing_committee_admin"))return "National Credentialing Committee";
   if(roles.includes("credentialing_manager"))return "Credentialing Manager";
   if(roles.includes("red"))return "Regional Executive Director";
   if(roles.includes("regional_administrator"))return "Regional Administrator";

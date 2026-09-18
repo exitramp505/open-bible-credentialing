@@ -130,6 +130,7 @@ export default function ApplicantManagementCard({
   const canSitDecide=roles.has("red");
   const canBackgroundReports=canManage||roles.has("regional_administrator")||roles.has("red");
   const canResolveDoctrineRed=roles.has("national_administrator")||roles.has("credentialing_manager")||roles.has("regional_administrator")||roles.has("red");
+  const isNationalCommitteeAdmin=roles.has("national_credentialing_committee_admin")&&!roles.has("national_administrator");
   const next=nextAction(row);
 
   async function ensureDetail(){
@@ -281,6 +282,7 @@ export default function ApplicantManagementCard({
         <div className="actions"><button type="button" className="btn btn-secondary" onClick={()=>void navigator.clipboard.writeText(inviteUrl)}>Copy invitation link</button></div>
       </div>}
 
+      {!isNationalCommitteeAdmin&&<>
       <div id={"applicant-"+row.applicationId+"-intake"}>
         <Step stepKey="intake" label="Getting Acquainted & intake" status={stepStatus(row,"intake")} attention={next.step==="intake"} open={openSteps.has("intake")} onToggle={()=>void openStep("intake")}>
           {loadingDetail&&!detail?<p className="muted">Loading intake…</p>:detail?<>
@@ -366,10 +368,13 @@ export default function ApplicantManagementCard({
         </Step>
       </div>
 
+      </>}
+
       <div id={"applicant-"+row.applicationId+"-board"}>
-        <Step stepKey="board" label="Board & National" status={stepStatus(row,"board")} attention={next.step==="board"} open={openSteps.has("board")} onToggle={()=>void openStep("board")}>
-          <p className="muted">Credential action, any required D&amp;R action, and National processing remain separate official actions in the file.</p>
-          <div className="req-row"><span>Current workflow</span><strong>{pretty(row.workflowState)}</strong></div>
+        <Step stepKey="board" label={isNationalCommitteeAdmin?"National credentialing":"Board & National"} status={stepStatus(row,"board")} attention={next.step==="board"} open={openSteps.has("board")} onToggle={()=>void openStep("board")}>
+          {isNationalCommitteeAdmin
+            ? <><p className="muted">This file reached National after Regional Board action. The final credentialing packet and National Committee result controls will live in this section as the National handoff workflow is completed.</p><div className="req-row"><span>National status</span><strong>{pretty(row.workflowState)}</strong></div></>
+            : <><p className="muted">Credential action, any required D&amp;R action, and National processing remain separate official actions in the file.</p><div className="req-row"><span>Current workflow</span><strong>{pretty(row.workflowState)}</strong></div></>}
         </Step>
       </div>
 
