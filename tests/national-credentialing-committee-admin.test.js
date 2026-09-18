@@ -44,11 +44,11 @@ test("national committee admin does not get regional or background settings",()=
   assert.doesNotMatch(settings,/canManageRegionalSettings=.*national_credentialing_committee_admin/);
 });
 
-test("national committee applicant card focuses on national work and notes",()=>{
-  assert.match(card,/isNationalCommitteeAdmin/);
-  assert.match(card,/!isNationalCommitteeAdmin&&<>/);
-  assert.match(card,/National credentialing/);
-  assert.match(card,/final credentialing packet and National Committee result controls/);
+test("national committee applicant timeline keeps the full file visible but protects regional tools",()=>{
+  assert.match(timeline,/isNationalCommitteeAdmin/);
+  assert.match(timeline,/Completed during the regional credentialing process/);
+  assert.match(timeline,/National Credentialing Committee Admin/);
+  assert.match(timeline,/National Credentialing Committee vote/);
 });
 
 test("applicants page labels the national committee workspace",()=>{
