@@ -1,30 +1,35 @@
 import { Link } from "react-router-dom";
-import { credentialingProgress, nextApplicantAction, prettyWorkflow } from "../lib/credentialingProgress";
+import { actionAttentionLabel, credentialingProgress, nextApplicantAction, prettyWorkflow } from "../lib/credentialingProgress";
 import type { LiveStaffApplicantRow } from "../lib/staffApplicants";
+import CredentialingPhaseTrack from "./CredentialingPhaseTrack";
 
 export default function ApplicantSummaryCard({ row }: { row: LiveStaffApplicantRow }) {
   const progress = credentialingProgress(row);
   const next = nextApplicantAction(row);
+  const attentionLabel = actionAttentionLabel(next.attention);
 
-  return <article className={"applicant-card applicant-summary-card"+(row.needsDistrict?" needs-region":"")}>
+  return <article className={"applicant-card applicant-summary-card"+(row.needsDistrict?" needs-region":"")+(next.attention==="staff"?" waiting-on-us":"")}>
     <Link className="applicant-summary-main" to={"/staff/"+row.applicationId} aria-label={"Open "+row.applicantName+"'s credentialing file"}>
       <header className="applicant-head">
         <div>
           <h2 className="applicant-card-name">{row.applicantName}</h2>
-          <div className="meta">{row.regionName||"Region not set"}{row.districtCode?" · "+row.districtCode:""}{" · "}{row.credentialTypeName||"Credential type pending"}{" · "}{row.displayId}</div>
-          <div className="muted">{row.email}</div>
+          <div className="meta applicant-location">
+            <span>{row.regionName||"Region not set"}</span>
+            {row.districtName&&<><span aria-hidden="true">·</span><span>{row.districtName}</span></>}
+          </div>
           {row.hasOpenException&&<p className="region-flag">Additional regional review required</p>}
         </div>
-        <div className="progress-num"><span>Status</span>{prettyWorkflow(row.workflowState)}</div>
+        <div className="applicant-status-stack">
+          {attentionLabel&&<span className={"attention-pill "+next.attention}>{attentionLabel}</span>}
+          <div className="progress-num"><span>Status</span>{prettyWorkflow(row.workflowState)}</div>
+        </div>
       </header>
 
       <div className="applicant-progress-wrap">
-        <div className="progress applicant-phase-progress" aria-label={"Phase "+progress.phaseNumber+" of 5"}>
-          {progress.segments.map((on,index)=><span key={index} className={on?"on":""}/>)}
-        </div>
+        <CredentialingPhaseTrack progress={progress} compact />
         <div className="applicant-progress-copy">
-          <strong>{progress.completed?"Complete":"Phase "+progress.phaseNumber+" of 5"}</strong>
-          <span>{progress.phaseLabel}</span>
+          <strong>{progress.completed?"Credentialing complete":"Current: "+progress.phaseLabel}</strong>
+          <span>{progress.completed?"All five stages complete":"Stage "+progress.phaseNumber+" of 5"}</span>
         </div>
       </div>
     </Link>

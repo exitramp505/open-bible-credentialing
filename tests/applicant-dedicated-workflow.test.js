@@ -8,11 +8,11 @@ const page=fs.readFileSync(new URL("../apps/web/src/staff/StaffApplicantPage.tsx
 const timeline=fs.readFileSync(new URL("../apps/web/src/staff/ApplicantCredentialingTimeline.tsx",import.meta.url),"utf8");
 const progress=fs.readFileSync(new URL("../apps/web/src/lib/credentialingProgress.ts",import.meta.url),"utf8");
 
-test("applicant cards use the segmented five-phase progress model",()=>{
+test("applicant cards use the labeled five-phase progress model",()=>{
   assert.match(home,/ApplicantSummaryCard/);
   assert.doesNotMatch(home,/ApplicantManagementCard/);
-  assert.match(summary,/applicant-phase-progress/);
-  assert.match(summary,/progress\.segments\.map/);
+  assert.match(summary,/CredentialingPhaseTrack/);
+  assert.match(progress,/phaseStates/);
   assert.match(progress,/CREDENTIALING_PHASES/);
   for(const phase of ["Entry & approval","Applicant requirements","Interview readiness","Regional decision","National & completion"]){
     assert.match(progress,new RegExp(phase.replace(/[.*+?^$\{\}()|[\]\\]/g,"\\$&")));

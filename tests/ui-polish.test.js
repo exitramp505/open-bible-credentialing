@@ -28,6 +28,7 @@ const embeddedComponents=[
   "apps/web/src/applicant/AccountSettingsPanel.tsx",
   "apps/web/src/applicant/SitWaiverCard.tsx",
   "apps/web/src/staff/ApplicantCredentialingTimeline.tsx",
+  "apps/web/src/staff/CredentialingPhaseTrack.tsx",
   "apps/web/src/staff/ApplicantDoctrineStep.tsx",
   "apps/web/src/staff/ApplicantNotesPanel.tsx",
   "apps/web/src/staff/ApplicantReferencesStep.tsx",
@@ -80,4 +81,28 @@ test("design guide documents page flow and shared styling rules",()=>{
   assert.match(guide,/Authentication screens/);
   assert.match(guide,/Implementation convention/);
   assert.match(guide,/do not use React .*style=/);
+});
+
+
+test("applicant list keeps identity simple and makes ownership visible",()=>{
+  const list=read("apps/web/src/staff/LiveStaffHome.tsx");
+  const card=read("apps/web/src/staff/ApplicantSummaryCard.tsx");
+  const progress=read("apps/web/src/lib/credentialingProgress.ts");
+
+  assert.match(list,/Search name, region, or district/);
+  assert.doesNotMatch(list,/row\.displayId/);
+  assert.doesNotMatch(list,/row\.email/);
+
+  assert.match(card,/applicantName/);
+  assert.match(card,/regionName/);
+  assert.match(card,/districtName/);
+  assert.doesNotMatch(card,/row\.displayId/);
+  assert.doesNotMatch(card,/row\.email/);
+  assert.doesNotMatch(card,/credentialTypeName/);
+  assert.match(card,/CredentialingPhaseTrack/);
+  assert.match(card,/attention-pill/);
+
+  assert.match(progress,/Waiting on us/);
+  assert.match(progress,/Waiting on applicant/);
+  assert.match(progress,/phaseStates/);
 });

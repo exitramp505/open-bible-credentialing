@@ -82,7 +82,7 @@ export default function LiveStaffHome(){
     if(bucketFor(row.workflowState)!==tab)return false;
     if(isNational&&regionFilter!=="all"&&row.regionCode!==regionFilter)return false;
     if(!query.trim())return true;
-    const haystack=(row.applicantName+" "+row.displayId+" "+row.email+" "+(row.regionName||"")+" "+(row.districtCode||"")+" "+(row.districtName||"")).toLowerCase();
+    const haystack=(row.applicantName+" "+(row.regionName||"")+" "+(row.districtName||"")).toLowerCase();
     return haystack.includes(query.trim().toLowerCase());
   }),[rows,tab,isNational,regionFilter,query]);
 
@@ -95,9 +95,9 @@ export default function LiveStaffHome(){
       <div>
         <p className="eyebrow">{staffLabel(staff)}</p>
         <h1>Applicants</h1>
-        <p className="muted">Each card shows where the applicant is in the full credentialing process. Open the card for the complete file and task timeline.</p>
+        <p className="muted">See where each applicant is in the credentialing process, who has the next move, and what needs attention from our team.</p>
       </div>
-      <input className="search" placeholder="Search name, email, or ID" value={query} onChange={(event)=>setQuery(event.target.value)}/>
+      <input className="search" placeholder="Search name, region, or district" value={query} onChange={(event)=>setQuery(event.target.value)}/>
     </div>
 
     <div className="dash-controls">
