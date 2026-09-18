@@ -3,8 +3,9 @@ import {Link,Navigate,useParams,useSearchParams} from "react-router-dom";
 import {getLiveAuthSession} from "../lib/liveApplicant";
 import {getLiveStaffContext,type LiveStaffContext} from "../lib/references";
 import {getStaffApplicantQueue,type LiveStaffApplicantRow} from "../lib/staffApplicants";
-import {credentialingProgress,nextApplicantAction,prettyWorkflow} from "../lib/credentialingProgress";
+import {actionAttentionLabel,credentialingProgress,nextApplicantAction,prettyWorkflow} from "../lib/credentialingProgress";
 import ApplicantCredentialingTimeline from "./ApplicantCredentialingTimeline";
+import CredentialingPhaseTrack from "./CredentialingPhaseTrack";
 
 export default function StaffApplicantPage(){
   const {id=""}=useParams();
@@ -39,6 +40,7 @@ export default function StaffApplicantPage(){
 
   const progress=useMemo(()=>row?credentialingProgress(row):null,[row]);
   const next=useMemo(()=>row?nextApplicantAction(row):null,[row]);
+  const attentionLabel=next?actionAttentionLabel(next.attention):null;
 
   if(!signedIn)return <Navigate to="/login" replace/>;
   if(staff===undefined||row===undefined)return <div className="wrap page-shell page-workspace"><p className="muted">Loading credentialing file…</p></div>;
@@ -53,17 +55,18 @@ export default function StaffApplicantPage(){
         <h1>{row.applicantName}</h1>
         <p className="muted">{row.email}{row.credentialTypeName?" · "+row.credentialTypeName:""}</p>
       </div>
-      <div className="progress-num"><span>Status</span>{prettyWorkflow(row.workflowState)}</div>
+      <div className="applicant-status-stack">
+        {attentionLabel&&next&&<span className={"attention-pill "+next.attention}>{attentionLabel}</span>}
+        <div className="progress-num"><span>Status</span>{prettyWorkflow(row.workflowState)}</div>
+      </div>
     </div>
 
     {error&&<div className="errors">{error}</div>}
 
     {progress&&<section className="applicant-file-progress" aria-label={"Credentialing progress: phase "+progress.phaseNumber+" of 5"}>
-      <div className="progress applicant-phase-progress">
-        {progress.segments.map((on,index)=><span key={index} className={on?"on":""}/>)}
-      </div>
+      <CredentialingPhaseTrack progress={progress}/>
       <div className="applicant-file-progress-copy">
-        <div><strong>{progress.completed?"Credentialing complete":"Phase "+progress.phaseNumber+" of 5"}</strong><span>{progress.phaseLabel}</span></div>
+        <div><strong>{progress.completed?"Credentialing complete":"Current: "+progress.phaseLabel}</strong><span>{progress.completed?"All five stages complete":"Stage "+progress.phaseNumber+" of 5"}</span></div>
         <span className="muted">All requirements remain visible below, including applicant-owned and conditional tasks.</span>
       </div>
     </section>}
