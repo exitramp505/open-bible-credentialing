@@ -182,21 +182,23 @@ export default function LiveReferences() {
   }
 
   if (!signedIn) return <Navigate to="/login" replace />;
-  if (loading) return <div className="wrap"><p className="muted">Loading references…</p></div>;
-  if (!context) return <div className="wrap"><h1>References</h1><div className="errors">{errors.join(" ")}</div></div>;
-  if (context.applicationFormStatus !== "submitted") return <div className="wrap"><h1>References</h1><p className="muted">Submit your ministerial credential application before entering references.</p><Link to="/me/application">Return to application</Link></div>;
+  if (loading) return <div className="wrap page-shell page-form"><p className="muted">Loading references…</p></div>;
+  if (!context) return <div className="wrap page-shell page-form"><h1>References</h1><div className="errors">{errors.join(" ")}</div></div>;
+  if (context.applicationFormStatus !== "submitted") return <div className="wrap page-shell page-form"><h1>References</h1><p className="muted">Submit your ministerial credential application before entering references.</p><Link to="/me/application">Return to application</Link></div>;
 
   return (
-    <div className="wrap">
-      <p className="eyebrow">{context.displayId} · References</p>
-      <h1>Ministerial references</h1>
-      <p className="lede">Provide three references. One must be your current pastor. If you do not currently have a pastor, explain why and provide another qualified person instead.</p>
-      <p className="muted">Your references’ answers are confidential. You will see when each request is sent, opened, and completed, but you will not see their responses.</p>
+    <div className="wrap page-shell page-form">
+      <header className="page-header">
+        <p className="eyebrow">{context.displayId} · References</p>
+        <h1>Ministerial references</h1>
+        <p className="lede">Provide three references. One must be your current pastor. If you do not currently have a pastor, explain why and provide another qualified person instead.</p>
+        <p className="muted">Your references’ answers are confidential. You will see when each request is sent, opened, and completed, but you will not see their responses.</p>
+      </header>
       {errors.length > 0 && <div className="errors">{errors.map((item) => <div key={item}>{item}</div>)}</div>}
-      {notice && <div className="card" style={{ marginBottom: 16 }}><strong>{notice}</strong></div>}
+      {notice && <div className="ok"><strong>{notice}</strong></div>}
 
       {!sent ? (
-        <form onSubmit={(event) => void save(event)}>
+        <form className="page-section-stack" onSubmit={(event) => void save(event)}>
           <section className="card">
             <p className="label">Pastor reference</p>
             <label>Do you currently have a pastor?</label>
@@ -207,7 +209,7 @@ export default function LiveReferences() {
           </section>
 
           {contacts.filter((item) => item.referenceType !== "denomination").sort((a,b) => (a.slotNumber || 9) - (b.slotNumber || 9)).map((item) => (
-            <section className="card" key={item.key} style={{ marginTop: 16 }}>
+            <section className="card" key={item.key}>
               <p className="label">Reference {item.slotNumber}{item.slotNumber === 1 ? pastorAvailable === false ? " · Pastor substitute" : " · Pastor" : ""}</p>
               {item.slotNumber !== 1 && <><label>Reference type</label><select value={item.referenceType} onChange={(e) => updateContact(item.key, "referenceType", e.target.value)}><option value="individual">Individual / ministry reference</option><option value="employer">Employer</option></select></>}
               <label>Name</label><input value={item.recipientName} onChange={(e) => updateContact(item.key, "recipientName", e.target.value)} required />
@@ -219,7 +221,7 @@ export default function LiveReferences() {
           ))}
 
           {denominationRequired && contacts.filter((item) => item.referenceType === "denomination").map((item) => (
-            <section className="card" key={item.key} style={{ marginTop: 16 }}>
+            <section className="card" key={item.key}>
               <p className="label">Additional required reference</p><h2>Denomination / credentialing body</h2>
               <p className="muted">Because you reported current or former credentials with another body, this reference is required in addition to your three core references.</p>
               <label>Contact name</label><input value={item.recipientName} onChange={(e) => updateContact(item.key, "recipientName", e.target.value)} required />
@@ -229,7 +231,7 @@ export default function LiveReferences() {
             </section>
           ))}
 
-          <div className="actions" style={{ marginTop: 18 }}><button className="btn btn-secondary" type="submit" disabled={busy}>Save contacts</button><button className="btn btn-primary" type="button" onClick={() => void sendRequests()} disabled={busy}>Save and send requests</button><Link className="btn btn-secondary" to="/me">Back to pathway</Link></div>
+          <div className="actions"><button className="btn btn-secondary" type="submit" disabled={busy}>Save contacts</button><button className="btn btn-primary" type="button" onClick={() => void sendRequests()} disabled={busy}>Save and send requests</button><Link className="btn btn-secondary" to="/me">Back to pathway</Link></div>
         </form>
       ) : (
         <>
@@ -239,16 +241,16 @@ export default function LiveReferences() {
             {denominationRequired && <p className="muted">Denomination reference: {references?.denominationSubmitted ? "Complete" : "Pending"}</p>}
           </section>
           {(references?.requests || []).map((item) => (
-            <section className="card" key={item.id} style={{ marginTop: 14 }}>
+            <section className="card section-spaced" key={item.id}>
               <div className="req-row"><div><strong>{item.recipientName}</strong><br /><span className="muted">{item.isSupplemental ? "Denomination reference" : `Reference ${item.slotNumber}`} · {item.recipientEmail}</span></div><strong>{statusLabel(item.status)}</strong></div>
               {item.status !== "submitted" && <div className="actions"><button className="btn btn-secondary" type="button" onClick={() => void remind(item.id)} disabled={busy}>Send reminder</button><button className="btn btn-secondary" type="button" onClick={() => { setReplaceId(item.id); setReplacement({ ...blank(null, item.referenceType === "employer" ? "employer" : item.referenceType === "denomination" ? "denomination" : "individual", "replacement"), referenceType: item.referenceType === "pastor" || item.referenceType === "pastor_substitute" ? item.referenceType : item.referenceType }); }}>Replace reference</button></div>}
             </section>
           ))}
-          <div className="actions" style={{ marginTop: 18 }}><Link className="btn btn-secondary" to="/me">Back to pathway</Link></div>
+          <div className="actions"><Link className="btn btn-secondary" to="/me">Back to pathway</Link></div>
         </>
       )}
 
-      {replaceId && <section className="card" style={{ marginTop: 18 }}><h2>Replace reference</h2><p className="muted">The old request will remain in the audit history and its link will stop working.</p>{replacement.referenceType !== "pastor" && replacement.referenceType !== "pastor_substitute" && replacement.referenceType !== "denomination" && <><label>Reference type</label><select value={replacement.referenceType} onChange={(e) => setReplacement((r) => ({ ...r, referenceType: e.target.value as ReferenceType }))}><option value="individual">Individual / ministry reference</option><option value="employer">Employer</option></select></>}<label>Name</label><input value={replacement.recipientName} onChange={(e) => setReplacement((r) => ({ ...r, recipientName: e.target.value }))} /><label>Email</label><input type="email" value={replacement.recipientEmail} onChange={(e) => setReplacement((r) => ({ ...r, recipientEmail: e.target.value }))} /><label>Phone</label><input value={replacement.recipientPhone} onChange={(e) => setReplacement((r) => ({ ...r, recipientPhone: e.target.value }))} /><label>Relationship / capacity</label><input value={replacement.relationshipCapacity} onChange={(e) => setReplacement((r) => ({ ...r, relationshipCapacity: e.target.value }))} /><label>Organization</label><input value={replacement.organizationName} onChange={(e) => setReplacement((r) => ({ ...r, organizationName: e.target.value }))} /><div className="actions"><button className="btn btn-primary" type="button" onClick={() => void replace()} disabled={busy}>Replace and send</button><button className="btn btn-secondary" type="button" onClick={() => setReplaceId(null)}>Cancel</button></div></section>}
+      {replaceId && <section className="card section-spaced"><h2>Replace reference</h2><p className="muted">The old request will remain in the audit history and its link will stop working.</p>{replacement.referenceType !== "pastor" && replacement.referenceType !== "pastor_substitute" && replacement.referenceType !== "denomination" && <><label>Reference type</label><select value={replacement.referenceType} onChange={(e) => setReplacement((r) => ({ ...r, referenceType: e.target.value as ReferenceType }))}><option value="individual">Individual / ministry reference</option><option value="employer">Employer</option></select></>}<label>Name</label><input value={replacement.recipientName} onChange={(e) => setReplacement((r) => ({ ...r, recipientName: e.target.value }))} /><label>Email</label><input type="email" value={replacement.recipientEmail} onChange={(e) => setReplacement((r) => ({ ...r, recipientEmail: e.target.value }))} /><label>Phone</label><input value={replacement.recipientPhone} onChange={(e) => setReplacement((r) => ({ ...r, recipientPhone: e.target.value }))} /><label>Relationship / capacity</label><input value={replacement.relationshipCapacity} onChange={(e) => setReplacement((r) => ({ ...r, relationshipCapacity: e.target.value }))} /><label>Organization</label><input value={replacement.organizationName} onChange={(e) => setReplacement((r) => ({ ...r, organizationName: e.target.value }))} /><div className="actions"><button className="btn btn-primary" type="button" onClick={() => void replace()} disabled={busy}>Replace and send</button><button className="btn btn-secondary" type="button" onClick={() => setReplaceId(null)}>Cancel</button></div></section>}
     </div>
   );
 }
