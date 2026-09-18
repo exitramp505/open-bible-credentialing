@@ -5,7 +5,7 @@ import fs from "node:fs";
 const migration = fs.readFileSync(new URL("../supabase/migrations/0042_interview_scheduling_workspace.sql", import.meta.url), "utf8");
 const client = fs.readFileSync(new URL("../apps/web/src/lib/interviewWorkspace.ts", import.meta.url), "utf8");
 const staff = fs.readFileSync(new URL("../apps/web/src/staff/InterviewWorkspacePanel.tsx", import.meta.url), "utf8");
-const managementCard = fs.readFileSync(new URL("../apps/web/src/staff/ApplicantManagementCard.tsx", import.meta.url), "utf8");
+const timeline = fs.readFileSync(new URL("../apps/web/src/staff/ApplicantCredentialingTimeline.tsx", import.meta.url), "utf8");
 const portal = fs.readFileSync(new URL("../apps/web/src/public-intake/InterviewWorkspacePortalSection.tsx", import.meta.url), "utf8");
 const committeePortal = fs.readFileSync(new URL("../apps/web/src/public-intake/InterviewCommitteePortal.tsx", import.meta.url), "utf8");
 const endpoint = fs.readFileSync(new URL("../netlify/functions/interview-committee.js", import.meta.url), "utf8");
@@ -89,7 +89,7 @@ test("committee endpoint exposes only supported leader workspace actions", () =>
 });
 
 test("staff applicant and token portal both render the same workspace", () => {
-  assert.match(managementCard,/InterviewWorkspacePanel/);
+  assert.match(timeline,/InterviewWorkspacePanel/);
   assert.match(committeePortal,/InterviewWorkspacePortalSection/);
   assert.match(committeePortal,/workspace=\{context\.workspace\}/);
 });
