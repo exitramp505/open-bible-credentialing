@@ -1697,3 +1697,22 @@ form .row { gap: var(--obe-space-4); }
 .essay-choice-list { margin-bottom: var(--obe-space-3); }
 .essay-response { min-height: 190px; }
 .doctrine-workspace .question-card + .question-card { margin-top: 0; }
+
+
+.staff-list-head {
+  margin-bottom: var(--obe-space-4);
+}
+.staff-list-head > div:first-child {
+  max-width: 720px;
+}
+.staff-list-head h1 { margin-bottom: var(--obe-space-2); }
+.staff-list-head .muted { margin-bottom: 0; }
+.staff-list-head .search {
+  align-self: end;
+  min-height: 44px;
+}
+.staff-applicant-file-head h1 {
+  font-size: var(--obe-type-section);
+}
+.staff-applicant-file-head .muted { margin-bottom: 0; }
+.settings-page-head { margin-bottom: var(--obe-space-5); }
