@@ -413,7 +413,7 @@ language sql
 stable
 security definer
 set search_path=''
-as $
+as $$
   select case
     when p_role='national_administrator' then app_private.user_is_national_admin()
     when p_role='national_credentialing_committee_admin' then exists(
@@ -450,7 +450,7 @@ as $
     )
     else false
   end;
-$;
+$$;
 
 create or replace function app_private.current_staff_can_view_application(p_application_id uuid)
 returns boolean
