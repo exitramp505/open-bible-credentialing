@@ -7,7 +7,7 @@ const hardening = fs.readFileSync(new URL("../supabase/migrations/0035_interview
 const panel = fs.readFileSync(new URL("../apps/web/src/staff/InterviewPacketPanel.tsx", import.meta.url), "utf8");
 const view = fs.readFileSync(new URL("../apps/web/src/staff/InterviewPacketView.tsx", import.meta.url), "utf8");
 const app = fs.readFileSync(new URL("../apps/web/src/App.tsx", import.meta.url), "utf8");
-const managementCard = fs.readFileSync(new URL("../apps/web/src/staff/ApplicantManagementCard.tsx", import.meta.url), "utf8");
+const timeline = fs.readFileSync(new URL("../apps/web/src/staff/ApplicantCredentialingTimeline.tsx", import.meta.url), "utf8");
 
 test("packet framework is reusable for interview, board, and National packet stages", () => {
   assert.match(migration, /'pre_interview','post_interview','national_final'/);
@@ -58,6 +58,6 @@ test("staff UI can build frozen versions, open history, and print the packet", (
   assert.match(view, /Print \/ Save as PDF/);
   assert.match(view, /openPacketDocument/);
   assert.match(view, /Credential Applicant Interview Packet/);
-  assert.match(managementCard, /InterviewPacketPanel/);
+  assert.match(timeline, /InterviewPacketPanel/);
   assert.match(app, /interview-packet\/:packetId/);
 });

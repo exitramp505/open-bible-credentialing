@@ -10,7 +10,7 @@ const staffPanel = fs.readFileSync(new URL("../apps/web/src/staff/InterviewCommi
 const portal = fs.readFileSync(new URL("../apps/web/src/public-intake/InterviewCommitteePortal.tsx", import.meta.url), "utf8");
 const endpoint = fs.readFileSync(new URL("../netlify/functions/interview-committee.js", import.meta.url), "utf8");
 const app = fs.readFileSync(new URL("../apps/web/src/App.tsx", import.meta.url), "utf8");
-const managementCard = fs.readFileSync(new URL("../apps/web/src/staff/ApplicantManagementCard.tsx", import.meta.url), "utf8");
+const timeline = fs.readFileSync(new URL("../apps/web/src/staff/ApplicantCredentialingTimeline.tsx", import.meta.url), "utf8");
 
 test("committee model encodes Josh's required interview composition", () => {
   assert.match(migration, /regionalBoardMembers/);
@@ -90,7 +90,7 @@ test("staff and public UI expose the committee workflow without extending into i
   assert.match(portal, /Roster validation/);
   assert.match(portal, /Add an interviewer/);
   assert.match(portal, /Create packet link/);
-  assert.match(managementCard, /InterviewCommitteePanel/);
+  assert.match(timeline, /InterviewCommitteePanel/);
   assert.match(app, /path="\/interview\/committee"/);
   assert.doesNotMatch(portal, /Interview Report|committee recommendation|RED approval/i);
 });

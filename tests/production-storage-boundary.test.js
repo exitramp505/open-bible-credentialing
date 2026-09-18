@@ -39,17 +39,20 @@ test("production ministerial application explicitly prefers Supabase", () => {
 test("production staff applicants route uses the live Supabase screens", () => {
   const app = read("apps/web/src/App.tsx");
   const staffHome = read("apps/web/src/staff/LiveStaffHome.tsx");
-  const managementCard = read("apps/web/src/staff/ApplicantManagementCard.tsx");
+  const summaryCard = read("apps/web/src/staff/ApplicantSummaryCard.tsx");
+  const timeline = read("apps/web/src/staff/ApplicantCredentialingTimeline.tsx");
   const staffApplicantPage = read("apps/web/src/staff/StaffApplicantPage.tsx");
   assert.match(app, /import LiveStaffHome from ".\/staff\/LiveStaffHome";/);
   assert.match(app, /import StaffApplicantPage from ".\/staff\/StaffApplicantPage";/);
   assert.match(app, /<Route path="\/staff" element={<LiveStaffHome \/>} \/>/);
   assert.match(app, /<Route path="\/staff\/:id" element={<StaffApplicantPage \/>} \/>/);
   assert.match(staffHome, /getStaffApplicantQueue/);
-  assert.match(staffHome, /ApplicantManagementCard/);
-  assert.match(managementCard, /getStaffApplicant/);
-  assert.match(managementCard, /BackgroundCheckPanel/);
-  assert.match(staffApplicantPage, /Navigate to=\{["']\/staff\?app=/);
+  assert.match(staffHome, /ApplicantSummaryCard/);
+  assert.match(summaryCard, /to=\{"\/staff\/"\+row\.applicationId\}/);
+  assert.match(timeline, /getStaffApplicant/);
+  assert.match(timeline, /BackgroundCheckPanel/);
+  assert.match(staffApplicantPage, /ApplicantCredentialingTimeline/);
+  assert.doesNotMatch(staffApplicantPage, /Navigate to=\{["']\/staff\?app=/);
 });
 
 test("local demo login is development-only", () => {

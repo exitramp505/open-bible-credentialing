@@ -1,0 +1,344 @@
+import {useEffect,useMemo,useState,type ReactNode} from "react";
+import {
+  getStaffApplicant,
+  resendStaffInvite,
+  sendLiveApplicantInvite,
+  transitionStaffIntake,
+  type LiveStaffApplicant,
+  type LiveStaffApplicantRow
+} from "../lib/staffApplicants";
+import type {LiveStaffContext} from "../lib/references";
+import {prettyWorkflow} from "../lib/credentialingProgress";
+import ApplicantReferencesStep from "./ApplicantReferencesStep";
+import ApplicantDoctrineStep from "./ApplicantDoctrineStep";
+import BackgroundCheckPanel from "./BackgroundCheckPanel";
+import SitWaiverPanel from "./SitWaiverPanel";
+import InterviewPacketPanel from "./InterviewPacketPanel";
+import InterviewCommitteePanel from "./InterviewCommitteePanel";
+import InterviewWorkspacePanel from "./InterviewWorkspacePanel";
+import ApplicantNotesPanel from "./ApplicantNotesPanel";
+
+type TaskStatusTone="complete"|"active"|"waiting"|"manual"|"not-required";
+type TaskProps={
+  id:string;
+  number:number;
+  title:string;
+  owner:string;
+  status:string;
+  tone?:TaskStatusTone;
+  open?:boolean;
+  onToggle?:()=>void;
+  children?:ReactNode;
+};
+
+function statusTone(status:string):TaskStatusTone{
+  const value=status.toLowerCase();
+  if(value.includes("complete")||value.includes("approved")||value.includes("credentialed")||value==="submitted"||value==="frozen")return "complete";
+  if(value.includes("not required")||value.includes("none"))return "not-required";
+  if(value.includes("manual")||value.includes("external"))return "manual";
+  if(value.includes("progress")||value.includes("review")||value.includes("ready")||value.includes("scheduled")||value.includes("requested")||value.includes("pending"))return "active";
+  return "waiting";
+}
+
+function Task({id,number,title,owner,status,tone,onToggle,open,children}:TaskProps){
+  const resolved=tone||statusTone(status);
+  const expandable=Boolean(children);
+  return <section id={"task-"+id} className={"credential-task "+resolved+(open?" open":"")}>
+    <button type="button" className="credential-task-head" onClick={expandable?onToggle:undefined} aria-expanded={expandable?open:undefined}>
+      <span className="credential-task-number">{number}</span>
+      <span className="credential-task-copy"><strong>{title}</strong><small>{owner}</small></span>
+      <span className={"credential-task-status "+resolved}>{status}</span>
+      {expandable&&<span className="credential-task-chevron">{open?"−":"+"}</span>}
+    </button>
+    {expandable&&open&&<div className="credential-task-body">{children}</div>}
+  </section>;
+}
+
+function Phase({title,subtitle,children}:{title:string;subtitle:string;children:ReactNode}){
+  return <section className="credential-phase">
+    <div className="credential-phase-head"><span></span><div><p className="label">{title}</p><p className="muted">{subtitle}</p></div></div>
+    <div className="credential-phase-tasks">{children}</div>
+  </section>;
+}
+
+function answerText(value:unknown){
+  if(value===true)return "Yes";
+  if(value===false)return "No";
+  return String(value||"").trim();
+}
+
+function AnswerField({label,value}:{label:string;value:unknown}){
+  const rendered=answerText(value);
+  if(!rendered)return null;
+  return <div className="file-block"><p className="label">{label}</p><p>{rendered}</p></div>;
+}
+
+function intakeStatus(row:LiveStaffApplicantRow,point:"submitted"|"routing"|"district"|"red"|"account"){
+  const state=row.workflowState;
+  const states=["draft_intake","awaiting_routing","awaiting_district_review","awaiting_red_review","red_exception_review","invited","active_pathway","awaiting_staff_review","background_check","ready_for_interview","interview_scheduled","awaiting_regional_board","awaiting_national","approved","credentialed"];
+  const index=states.indexOf(state);
+  const threshold={submitted:1,routing:2,district:3,red:5,account:6}[point];
+  if(point==="submitted")return index>=1?"Complete":"Waiting";
+  if(point==="routing")return state==="awaiting_routing"?"Action required":index>=2?"Complete":"Waiting";
+  if(point==="district")return state==="awaiting_district_review"?"Action required":index>=3?"Complete":"Waiting";
+  if(point==="red")return ["awaiting_red_review","red_exception_review"].includes(state)?"Action required":index>=5?"Complete":"Waiting";
+  if(point==="account")return state==="invited"?"Waiting on applicant":index>=6?"Complete":"Waiting";
+  return "Waiting";
+}
+
+function requirementStatus(row:LiveStaffApplicantRow,key:"application"|"references"|"doctrine"|"background"|"sit"|"dr"){
+  if(key==="application"){
+    if(["draft_intake","awaiting_routing","awaiting_district_review","awaiting_red_review","red_exception_review","invited"].includes(row.workflowState))return "Waiting";
+    if(["awaiting_staff_review","background_check","ready_for_interview","interview_scheduled","awaiting_regional_board","awaiting_national","approved","credentialed"].includes(row.workflowState))return "Submitted";
+    return "In progress";
+  }
+  if(key==="references")return prettyWorkflow(row.referencesStatus||"Not started");
+  if(key==="doctrine")return prettyWorkflow(row.doctrineStatus||"Not started");
+  if(key==="background")return prettyWorkflow(row.backgroundStatus||"Not requested");
+  if(key==="sit"){
+    if(!row.sitWaiverStatus)return "Not started / may not apply";
+    if(row.sitWaiverStatus==="not_applicable")return "Not required";
+    return prettyWorkflow(row.sitWaiverStatus);
+  }
+  if(key==="dr")return row.drOpenCount>0?row.drOpenCount+" open":"Not required";
+  return "Waiting";
+}
+
+function interviewStatus(row:LiveStaffApplicantRow,key:"file"|"packet"|"committee"|"schedule"|"interview"|"report"){
+  if(key==="file"){
+    if(["awaiting_staff_review","background_check"].includes(row.workflowState))return "Action required";
+    if(["ready_for_interview","interview_scheduled","awaiting_regional_board","awaiting_national","approved","credentialed"].includes(row.workflowState))return "Complete";
+    return "Waiting";
+  }
+  if(key==="packet")return prettyWorkflow(row.packetStatus||"Not started");
+  if(key==="committee")return prettyWorkflow(row.committeeStatus||"Not started");
+  if(key==="schedule"){
+    if(row.workflowState==="interview_scheduled"||["scheduled","in_progress","discussion_complete","completed"].includes(row.interviewStatus||""))return "Complete";
+    if(row.workflowState==="ready_for_interview"||row.committeeStatus==="ready")return "Ready to schedule";
+    return "Waiting";
+  }
+  if(key==="interview")return prettyWorkflow(row.interviewStatus||"Not started");
+  if(key==="report"){
+    if(["discussion_complete","completed"].includes(row.interviewStatus||""))return row.interviewStatus==="completed"?"Complete":"Action required";
+    if(["awaiting_regional_board","awaiting_national","approved","credentialed"].includes(row.workflowState))return "Complete";
+    return "Waiting";
+  }
+  return "Waiting";
+}
+
+function boardStatus(row:LiveStaffApplicantRow,key:"red"|"credential"|"dr"|"packet"|"submit"|"national-review"|"national-vote"|"result"|"issue"){
+  const s=row.workflowState;
+  if(key==="red"){
+    if(s==="awaiting_regional_board")return "Ready";
+    if(["awaiting_national","approved","credentialed"].includes(s))return "Complete";
+    return "Waiting";
+  }
+  if(key==="credential"){
+    if(s==="awaiting_regional_board")return "Action required";
+    if(["awaiting_national","approved","credentialed"].includes(s))return "Approved / recorded";
+    return "Waiting";
+  }
+  if(key==="dr")return row.drOpenCount>0?(s==="awaiting_regional_board"?"Action may be required":"Required if unresolved"):"Not required";
+  if(key==="packet")return ["awaiting_national","approved","credentialed"].includes(s)?"Regional handoff complete":"Waiting";
+  if(key==="submit")return s==="awaiting_national"?"Submitted to National":["approved","credentialed"].includes(s)?"Complete":"Waiting";
+  if(key==="national-review")return s==="awaiting_national"?"Action required":["approved","credentialed"].includes(s)?"Complete":"Waiting";
+  if(key==="national-vote")return s==="awaiting_national"?"Pending":["approved","credentialed"].includes(s)?"Approved / recorded":"Waiting";
+  if(key==="result")return ["approved","credentialed"].includes(s)?"Result recorded":"Waiting";
+  if(key==="issue")return s==="credentialed"?"Complete":s==="approved"?"Action required":"Waiting";
+  return "Waiting";
+}
+
+export default function ApplicantCredentialingTimeline({
+  row,staff,initialStep,onChanged
+}:{
+  row:LiveStaffApplicantRow;
+  staff:LiveStaffContext;
+  initialStep?:string|null;
+  onChanged?:()=>void|Promise<void>;
+}){
+  const [detail,setDetail]=useState<LiveStaffApplicant|null>(null);
+  const [loadingDetail,setLoadingDetail]=useState(true);
+  const [open,setOpen]=useState<Set<string>>(()=>new Set(initialStep?[initialStep]:[]));
+  const [busy,setBusy]=useState(false);
+  const [error,setError]=useState("");
+  const [notice,setNotice]=useState("");
+  const [districtId,setDistrictId]=useState("");
+  const [credentialTypeCode,setCredentialTypeCode]=useState("");
+  const [actionNote,setActionNote]=useState("");
+  const [inviteUrl,setInviteUrl]=useState("");
+  const [noteCount,setNoteCount]=useState(row.noteCount||0);
+
+  const roles=useMemo(()=>new Set(staff.roles.map((item)=>item.role)),[staff.roles]);
+  const canManage=roles.has("national_administrator")||roles.has("credentialing_manager");
+  const canDistrict=canManage||roles.has("district_director");
+  const canRed=canManage||roles.has("red")||roles.has("national_administrator");
+  const canSitDecide=roles.has("red");
+  const canBackgroundReports=canManage||roles.has("regional_administrator")||roles.has("red");
+  const canResolveDoctrineRed=roles.has("national_administrator")||roles.has("credentialing_manager")||roles.has("regional_administrator")||roles.has("red");
+  const isNationalCommitteeAdmin=roles.has("national_credentialing_committee_admin")&&!roles.has("national_administrator");
+
+  async function loadDetail(){
+    setLoadingDetail(true);
+    try{
+      const next=await getStaffApplicant(row.applicationId);
+      setDetail(next);
+      if(next){
+        setDistrictId(next.districtId||next.districtOptions[0]?.id||"");
+        setCredentialTypeCode(next.credentialTypeCode||next.credentialTypeOptions[0]?.code||"");
+      }
+    }catch(err){setError(err instanceof Error?err.message:"Could not load applicant details.");}
+    finally{setLoadingDetail(false);}
+  }
+
+  useEffect(()=>{void loadDetail();},[row.applicationId]);
+  useEffect(()=>{
+    if(!initialStep)return;
+    const map:Record<string,string>={
+      intake:"ga",application:"application",references:"references",doctrine:"doctrine",dr:"dr",sit:"sit",
+      packet:"packet",background:"background",interview:"interview",board:"regional-board",notes:"notes"
+    };
+    const id=map[initialStep]||initialStep;
+    setOpen((current)=>new Set(current).add(id));
+    requestAnimationFrame(()=>document.getElementById("task-"+id)?.scrollIntoView({behavior:"smooth",block:"center"}));
+  },[initialStep]);
+
+  function toggle(id:string){
+    setOpen((current)=>{const next=new Set(current);if(next.has(id))next.delete(id);else next.add(id);return next;});
+  }
+
+  async function refreshDetail(){
+    await loadDetail();
+    await onChanged?.();
+  }
+
+  async function act(action:string){
+    if(!detail)return;
+    if(["cm_decline_intake","dd_decline_intake","red_decline_intake"].includes(action)&&!actionNote.trim()){setError("Add a short note explaining the decline.");return;}
+    if(["confirm_routing_to_district","confirm_routing_with_exception"].includes(action)&&!districtId){setError("Choose a district first.");return;}
+    if(action==="red_approve_intake"&&!credentialTypeCode){setError("Choose the credential type before approving.");return;}
+    setBusy(true);setError("");setNotice("");setInviteUrl("");
+    try{
+      const result=await transitionStaffIntake({applicationId:detail.applicationId,action,districtId,credentialTypeCode,note:actionNote.trim()||null});
+      setActionNote("");
+      if(result.inviteToken&&result.inviteEmail){
+        const mail=await sendLiveApplicantInvite({email:result.inviteEmail,applicantName:detail.applicantName,token:result.inviteToken,regionName:detail.regionName});
+        setInviteUrl(mail.inviteUrl);
+        setNotice(mail.sent?"Applicant approved and invitation emailed.":"Applicant approved. Copy the invitation link if email delivery needs follow-up.");
+      }else setNotice("Applicant record updated.");
+      await refreshDetail();
+    }catch(err){setError(err instanceof Error?err.message:"Could not update this applicant.");}
+    finally{setBusy(false);}
+  }
+
+  async function resendInvite(){
+    if(!detail)return;
+    setBusy(true);setError("");setNotice("");
+    try{
+      const result=await resendStaffInvite(detail.applicationId);
+      const mail=await sendLiveApplicantInvite({email:result.inviteEmail,applicantName:detail.applicantName,token:result.inviteToken,regionName:detail.regionName});
+      setInviteUrl(mail.inviteUrl);
+      setNotice(mail.sent?"A new invitation was emailed.":"A new invitation is ready. Copy the link if email delivery needs follow-up.");
+      await refreshDetail();
+    }catch(err){setError(err instanceof Error?err.message:"Could not resend the invitation.");}
+    finally{setBusy(false);}
+  }
+
+  const answers=(detail?.gettingAcquaintedAnswers||{}) as Record<string,unknown>;
+  const address=(answers.address||{}) as Record<string,unknown>;
+  const pastor=(answers.pastor||{}) as Record<string,unknown>;
+  const marital=(answers.marital||{}) as Record<string,unknown>;
+
+  const gettingAcquaintedBody=loadingDetail?<p className="muted">Loading Getting Acquainted…</p>:detail?<div className="file-panel compact-file-panel">
+    <section><h3>Call and preparation</h3><AnswerField label="God's call" value={answers.godsCall}/><AnswerField label="Why seeking a credential" value={answers.whySeekingCredential}/><AnswerField label="Ministry preparation" value={answers.ministryPreparation}/><AnswerField label="Family attitude toward ministry" value={answers.familyAttitude}/></section>
+    <section><h3>Church and Open Bible</h3><AnswerField label="Church" value={answers.churchName}/><AnswerField label="Pastor" value={pastor.name}/><AnswerField label="Pastor email" value={pastor.email}/><AnswerField label="Pastor supportive" value={pastor.supportive}/></section>
+    <section><h3>Identity and contact</h3><AnswerField label="Legal name" value={answers.legalName}/><AnswerField label="Preferred name" value={answers.preferredName}/><AnswerField label="Email" value={answers.email}/><AnswerField label="Phone" value={answers.phone}/><AnswerField label="Address" value={[address.line1,address.line2,address.city,address.state,address.postalCode].filter(Boolean).join(", ")}/></section>
+    <section><h3>Family</h3><AnswerField label="Marital status" value={marital.status}/><AnswerField label="Spouse" value={answers.spouseName}/></section>
+  </div>:<p className="muted">Applicant detail is unavailable.</p>;
+
+  const routingBody=detail?.workflowState==="awaiting_routing"&&canManage?<>
+    <label>District<select value={districtId} onChange={(event)=>setDistrictId(event.target.value)}><option value="">Choose district</option>{detail.districtOptions.map((item)=><option key={item.id} value={item.id}>{item.code} — {item.name}</option>)}</select></label>
+    <label>Staff note<textarea value={actionNote} onChange={(event)=>setActionNote(event.target.value)} placeholder="Optional unless declining"/></label>
+    <div className="actions"><button className="btn btn-primary" disabled={busy||!districtId} onClick={()=>void act("confirm_routing_to_district")}>Send to District Director</button>{detail.hasOpenException&&<button className="btn btn-secondary" disabled={busy||!districtId} onClick={()=>void act("confirm_routing_with_exception")}>Send to RED exception review</button>}<button className="btn btn-secondary" disabled={busy} onClick={()=>void act("cm_decline_intake")}>Decline</button></div>
+  </>:<p className="muted">Routing is {intakeStatus(row,"routing").toLowerCase()}.</p>;
+
+  const districtReviewBody=detail?.workflowState==="awaiting_district_review"&&canDistrict?<>
+    <p className="muted">Review the submitted Getting Acquainted responses before advancing the candidate.</p>
+    <label>Review note<textarea value={actionNote} onChange={(event)=>setActionNote(event.target.value)}/></label>
+    <div className="actions"><button className="btn btn-primary" disabled={busy} onClick={()=>void act("dd_approve_intake")}>Approve → RED review</button><button className="btn btn-secondary" disabled={busy} onClick={()=>void act("dd_decline_intake")}>Decline</button></div>
+  </>:<p className="muted">District Director review is {intakeStatus(row,"district").toLowerCase()}.</p>;
+
+  const redReviewBody=detail&&["awaiting_red_review","red_exception_review"].includes(detail.workflowState)&&canRed?<>
+    <label>Credential type<select value={credentialTypeCode} onChange={(event)=>setCredentialTypeCode(event.target.value)}><option value="">Choose credential type</option>{detail.credentialTypeOptions.map((item)=><option key={item.id} value={item.code}>{item.name}</option>)}</select></label>
+    <label>Review note<textarea value={actionNote} onChange={(event)=>setActionNote(event.target.value)}/></label>
+    <div className="actions"><button className="btn btn-primary" disabled={busy||!credentialTypeCode} onClick={()=>void act("red_approve_intake")}>Approve and invite applicant</button><button className="btn btn-secondary" disabled={busy} onClick={()=>void act("red_decline_intake")}>Decline</button></div>
+  </>:<p className="muted">RED intake approval is {intakeStatus(row,"red").toLowerCase()}.</p>;
+
+  const accountBody=detail?.workflowState==="invited"?<>
+    <p className="muted">The applicant has been approved and must create their account from the secure invitation.</p>
+    {canRed&&<button className="btn btn-secondary" disabled={busy} onClick={()=>void resendInvite()}>Create and send a new invitation</button>}
+  </>:<p className="muted">Account activation is {intakeStatus(row,"account").toLowerCase()}.</p>;
+
+  return <div className="credential-timeline">
+    {error&&<div className="errors">{error}</div>}
+    {notice&&<div className="ok">{notice}</div>}
+    {inviteUrl&&<div className="committee-access-box"><strong>Applicant invitation</strong><input readOnly value={inviteUrl}/><div className="actions"><button className="btn btn-secondary" onClick={()=>void navigator.clipboard.writeText(inviteUrl)}>Copy invitation link</button></div></div>}
+
+    <Phase title="Phase 1 · Entry & approval" subtitle="Initial inquiry, regional routing, and authorization to enter the credentialing pathway.">
+      <Task id="ga" number={1} title="Getting Acquainted submitted" owner="Applicant" status={intakeStatus(row,"submitted")} open={open.has("ga")} onToggle={()=>toggle("ga")}>{gettingAcquaintedBody}</Task>
+      <Task id="routing" number={2} title="Regional routing & district assignment" owner="Regional credentialing staff" status={intakeStatus(row,"routing")} open={open.has("routing")} onToggle={()=>toggle("routing")}>{routingBody}</Task>
+      <Task id="district-review" number={3} title="District Director review" owner="District Director" status={intakeStatus(row,"district")} open={open.has("district-review")} onToggle={()=>toggle("district-review")}>{districtReviewBody}</Task>
+      <Task id="red-intake" number={4} title="RED approval & credential level" owner="Regional Executive Director" status={intakeStatus(row,"red")} open={open.has("red-intake")} onToggle={()=>toggle("red-intake")}>{redReviewBody}</Task>
+      <Task id="account" number={5} title="Credentialing account invitation & activation" owner="Applicant / regional staff" status={intakeStatus(row,"account")} open={open.has("account")} onToggle={()=>toggle("account")}>{accountBody}</Task>
+    </Phase>
+
+    <Phase title="Phase 2 · Applicant requirements" subtitle="Everything the candidate and regional team must complete before the credential interview can be prepared.">
+      <Task id="pathways-intro" number={6} title="Pathways to Credentials introduction" owner="Applicant" status="External / pathway verification" tone="manual" open={open.has("pathways-intro")} onToggle={()=>toggle("pathways-intro")}><p className="muted">The applicant completes the introductory Pathways to Credentials section that explains the credentialing journey and expectations.</p></Task>
+      <Task id="our-statements" number={7} title="Our Statements" owner="Applicant" status="External / pathway verification" tone="manual" open={open.has("our-statements")} onToggle={()=>toggle("our-statements")}><p className="muted">The applicant reviews Open Bible's statements and foundational beliefs before moving into the formal credential application.</p></Task>
+      <Task id="application" number={8} title="Application for Ministerial Credentials" owner="Applicant" status={requirementStatus(row,"application")} open={open.has("application")} onToggle={()=>toggle("application")}><p className="muted">The applicant completes the full ministerial credential application in their pathway. Staff normally only needs to review it once submitted.</p></Task>
+      <Task id="fee" number={9} title="Application fee" owner="Applicant" status="External / manual verification" tone="manual" open={open.has("fee")} onToggle={()=>toggle("fee")}><p className="muted">The current platform does not yet store the application-fee result. This remains visible so it cannot disappear from the file while payment tracking is migrated.</p></Task>
+      <Task id="uploads" number={10} title="Required document uploads" owner="Applicant" status="External / storage verification" tone="manual" open={open.has("uploads")} onToggle={()=>toggle("uploads")}><p>Photo, ministerial résumé, and educational transcripts/certificates are required. Immigration/legal-status documentation is conditional and only required when applicable.</p></Task>
+      <Task id="education" number={11} title="Educational requirements verified" owner="Applicant / credentialing staff" status="External / manual verification" tone="manual" open={open.has("education")} onToggle={()=>toggle("education")}><p className="muted">Educational completion is part of the current credentialing pipeline but is not yet a native platform status.</p></Task>
+      <Task id="references" number={12} title="Ministerial references" owner="Applicant / references" status={requirementStatus(row,"references")} open={open.has("references")} onToggle={()=>toggle("references")}>{isNationalCommitteeAdmin?<p className="muted">Completed during the regional credentialing process.</p>:<ApplicantReferencesStep applicationId={row.applicationId}/>}</Task>
+      <Task id="orientation" number={13} title="New Ministers Orientation" owner="Applicant" status="External / Pathwright verification" tone="manual" open={open.has("orientation")} onToggle={()=>toggle("orientation")}><p className="muted">Candidate completes the New Ministers Orientation content. Until orientation completion is brought into this platform, staff verifies it from the existing orientation system.</p></Task>
+      <Task id="doctrine" number={14} title="Doctrinal Assessment" owner="Applicant / doctrinal reviewer" status={requirementStatus(row,"doctrine")} open={open.has("doctrine")} onToggle={()=>toggle("doctrine")}>{isNationalCommitteeAdmin?<p className="muted">Completed during the regional credentialing process.</p>:<ApplicantDoctrineStep applicationId={row.applicationId} canResolveRed={canResolveDoctrineRed}/>}</Task>
+      <Task id="regional-orientation" number={15} title="Regional / Open Bible East pathway information" owner="Applicant" status="External / pathway verification" tone="manual" open={open.has("regional-orientation")} onToggle={()=>toggle("regional-orientation")}><p className="muted">Regional pathway information is currently delivered outside the native status model. It remains listed as a candidate requirement.</p></Task>
+      <Task id="uniquely-you" number={16} title="Uniquely You profile" owner="Applicant" status="External / manual verification" tone="manual" open={open.has("uniquely-you")} onToggle={()=>toggle("uniquely-you")}><p className="muted">The Uniquely You profiler is part of the existing credentialing pipeline and packet, but its completion is not yet stored natively.</p></Task>
+      <Task id="background" number={17} title="Background check" owner="Applicant / regional credentialing staff" status={requirementStatus(row,"background")} open={open.has("background")} onToggle={()=>toggle("background")}>{isNationalCommitteeAdmin?<p className="muted">Completed during regional credentialing. Protected reports remain restricted.</p>:canBackgroundReports?<BackgroundCheckPanel applicationId={row.applicationId}/>:<p className="muted">Protected reports are restricted to authorized regional credentialing staff.</p>}</Task>
+      <Task id="sit" number={18} title="Secular Income Tithe waiver" owner="Applicant / RED / National, if applicable" status={requirementStatus(row,"sit")} open={open.has("sit")} onToggle={()=>toggle("sit")}>{isNationalCommitteeAdmin?<p className="muted">The waiver decision remains a separate requirement when applicable.</p>:<SitWaiverPanel applicationId={row.applicationId} canDecide={canSitDecide}/>}</Task>
+      <Task id="dr" number={19} title="Divorce & Remarriage review" owner="Applicant / RED / Regional Board, if applicable" status={requirementStatus(row,"dr")} open={open.has("dr")} onToggle={()=>toggle("dr")}><p className="muted">{row.drOpenCount>0?"This credential file has an active D&R dependency. Its interview/review and Board action remain separate from the credential vote.":"No active D&R case is attached to this credential application."}</p></Task>
+    </Phase>
+
+    <Phase title="Phase 3 · Interview readiness" subtitle="The regional team confirms the file is complete, compiles the packet, and prepares the credential interview.">
+      <Task id="file-review" number={20} title="Credential file readiness review" owner="Regional credentialing staff" status={interviewStatus(row,"file")} open={open.has("file-review")} onToggle={()=>toggle("file-review")}><p className="muted">Confirm application, fee, uploads, education, references, doctrine, orientation, profiler, background check, and any conditional reviews are ready before the interview packet is released.</p></Task>
+      <Task id="packet" number={21} title="Compile & freeze pre-interview packet" owner="Regional credentialing staff" status={interviewStatus(row,"packet")} open={open.has("packet")} onToggle={()=>toggle("packet")}>{isNationalCommitteeAdmin?<p className="muted">The regional interview packet was prepared before the file reached National.</p>:<InterviewPacketPanel applicationId={row.applicationId}/>}</Task>
+      <Task id="committee" number={22} title="Assign interview leader & build committee" owner="Regional credentialing staff / interview leader" status={interviewStatus(row,"committee")} open={open.has("committee")} onToggle={()=>toggle("committee")}>{isNationalCommitteeAdmin?<p className="muted">The regional interview committee completed this stage.</p>:<InterviewCommitteePanel applicationId={row.applicationId}/>}</Task>
+      <Task id="committee-composition" number={23} title="Confirm committee composition" owner="Interview leader" status={row.committeeStatus==="ready"||["in_progress","completed"].includes(row.committeeStatus||"")?"Complete":row.committeeStatus==="draft"?"Action required":"Waiting"} open={open.has("committee-composition")} onToggle={()=>toggle("committee-composition")}><p className="muted">Current standard: at least two Regional Board members, at least one Open Bible credentialed minister from the applicant's church/local area, at least three distinct members, and exactly one leader.</p></Task>
+      <Task id="schedule" number={24} title="Schedule credential interview" owner="Interview leader / applicant" status={interviewStatus(row,"schedule")} open={open.has("schedule")} onToggle={()=>toggle("schedule")}>{isNationalCommitteeAdmin?<p className="muted">Completed during the regional process.</p>:<InterviewWorkspacePanel applicationId={row.applicationId}/>}</Task>
+      <Task id="committee-prep" number={25} title="Committee resource kit, pre-meeting & question assignments" owner="Interview committee" status={["in_progress","discussion_complete","completed"].includes(row.interviewStatus||"")?"Complete":row.interviewStatus==="scheduled"?"Action required":"Waiting"} open={open.has("committee-prep")} onToggle={()=>toggle("committee-prep")}><p className="muted">Committee reviews the confidential packet and Resource Kit, meets 20–30 minutes beforehand, aligns on concerns, and assigns questions before meeting with the applicant.</p></Task>
+      <Task id="interview" number={26} title="Credential interview" owner="Applicant / interview committee" status={interviewStatus(row,"interview")} open={open.has("interview")} onToggle={()=>toggle("interview")}>{isNationalCommitteeAdmin?<p className="muted">Completed as the final regional interview step.</p>:<InterviewWorkspacePanel applicationId={row.applicationId}/>}</Task>
+      <Task id="interview-report" number={27} title="Official Credential Applicant Interview Report" owner="Designated committee member" status={interviewStatus(row,"report")} open={open.has("interview-report")} onToggle={()=>toggle("interview-report")}><p className="muted">One designated committee member records the official recommendation and interview findings for Regional Board review.</p></Task>
+    </Phase>
+
+    <Phase title="Phase 4 · Regional decision" subtitle="The interview recommendation becomes an official Regional Board action and the completed file is prepared for National.">
+      <Task id="red-final" number={28} title="RED review of interview recommendation" owner="Regional Executive Director" status={boardStatus(row,"red")} open={open.has("red-final")} onToggle={()=>toggle("red-final")}><p className="muted">RED reviews the completed interview record and authorizes the file for Regional Board action, clarification, or hold.</p></Task>
+      <Task id="regional-board" number={29} title="Regional Board credential vote" owner="Regional Board" status={boardStatus(row,"credential")} open={open.has("regional-board")} onToggle={()=>toggle("regional-board")}><p className="muted">The credential vote is an official Board action and remains separate from any D&R action.</p></Task>
+      <Task id="dr-board" number={30} title="Regional Board D&R action" owner="Regional Board, if applicable" status={boardStatus(row,"dr")} open={open.has("dr-board")} onToggle={()=>toggle("dr-board")}><p className="muted">Only required when a D&R case needs Board action. The result is recorded separately from the credential vote.</p></Task>
+      <Task id="post-interview-packet" number={31} title="Compile final regional / post-interview packet" owner="Regional credentialing staff" status={boardStatus(row,"packet")} open={open.has("post-interview-packet")} onToggle={()=>toggle("post-interview-packet")}><p className="muted">The final regional packet adds interview findings, RED authorization, Board actions, D&R action when applicable, and the remaining required documents to the credential file.</p></Task>
+      <Task id="national-submit" number={32} title="Submit final credentialing packet to National" owner="Regional credentialing staff" status={boardStatus(row,"submit")} open={open.has("national-submit")} onToggle={()=>toggle("national-submit")}><p className="muted">After Regional Board approval, the frozen final packet and applicant file are handed to the National Credentialing Committee administration workflow.</p></Task>
+    </Phase>
+
+    <Phase title="Phase 5 · National & completion" subtitle="National review, committee action, applicant result, and credential completion.">
+      <Task id="national-review" number={33} title="National office receives & reviews packet" owner="National Credentialing Committee Admin" status={boardStatus(row,"national-review")} open={open.has("national-review")} onToggle={()=>toggle("national-review")}><p className="muted">The National Credentialing Committee Admin receives the account/file only after Regional Board action and verifies the National packet is ready for committee consideration.</p></Task>
+      <Task id="national-vote" number={34} title="National Credentialing Committee vote" owner="National Credentialing Committee" status={boardStatus(row,"national-vote")} open={open.has("national-vote")} onToggle={()=>toggle("national-vote")}><p className="muted">The National Committee's official decision will be recorded here when the National action workflow is built.</p></Task>
+      <Task id="national-result" number={35} title="Record National Committee result" owner="National Credentialing Committee Admin" status={boardStatus(row,"result")} open={open.has("national-result")} onToggle={()=>toggle("national-result")}><p className="muted">The National admin records the official result so the credentialing file and applicant-facing pathway share the same outcome.</p></Task>
+      <Task id="applicant-result" number={36} title="Applicant result displayed / communicated" owner="System / credentialing staff" status={boardStatus(row,"result")} open={open.has("applicant-result")} onToggle={()=>toggle("applicant-result")}><p className="muted">Once the National result is recorded, the applicant should see the outcome in their own pathway instead of waiting on a separate manual status update.</p></Task>
+      <Task id="credential-issued" number={37} title="Credential issued & file completed" owner="National / credentialing administration" status={boardStatus(row,"issue")} open={open.has("credential-issued")} onToggle={()=>toggle("credential-issued")}><p className="muted">Credential issuance closes the active credentialing workflow and moves the file to completed status.</p></Task>
+    </Phase>
+
+    <section className="credential-file-notes" id="task-notes">
+      <div className="credential-phase-head"><span></span><div><p className="label">File notes</p><p className="muted">Internal notes stay with the applicant record throughout the entire process.</p></div></div>
+      <ApplicantNotesPanel applicationId={row.applicationId} onCountChange={setNoteCount}/>
+      {noteCount>0&&<p className="muted">{noteCount} note{noteCount===1?"":"s"} on this file.</p>}
+    </section>
+  </div>;
+}

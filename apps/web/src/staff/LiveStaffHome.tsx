@@ -1,9 +1,9 @@
 import {useEffect,useMemo,useState} from "react";
-import {Navigate,useSearchParams} from "react-router-dom";
+import {Navigate} from "react-router-dom";
 import {getLiveAuthSession} from "../lib/liveApplicant";
 import {getLiveStaffContext,type LiveStaffContext} from "../lib/references";
 import {getStaffApplicantQueue,type LiveStaffApplicantRow} from "../lib/staffApplicants";
-import ApplicantManagementCard from "./ApplicantManagementCard";
+import ApplicantSummaryCard from "./ApplicantSummaryCard";
 
 type Bucket="in_process"|"on_hold"|"completed"|"archived";
 const TABS:Array<{id:Bucket;label:string}>=[
@@ -32,9 +32,6 @@ function staffLabel(staff:LiveStaffContext){
 }
 
 export default function LiveStaffHome(){
-  const [params]=useSearchParams();
-  const openAppId=params.get("app");
-  const initialStep=params.get("step");
   const [staff,setStaff]=useState<LiveStaffContext|null>(null);
   const [rows,setRows]=useState<LiveStaffApplicantRow[]>([]);
   const [loading,setLoading]=useState(true);
@@ -68,11 +65,6 @@ export default function LiveStaffHome(){
     return()=>{current=false;};
   },[]);
 
-  useEffect(()=>{
-    if(!openAppId)return;
-    const target=rows.find((row)=>row.applicationId===openAppId);
-    if(target)setTab(bucketFor(target.workflowState));
-  },[openAppId,rows]);
 
   const counts=useMemo(()=>{
     const next:Record<Bucket,number>={in_process:0,on_hold:0,completed:0,archived:0};
@@ -103,7 +95,7 @@ export default function LiveStaffHome(){
       <div>
         <p className="eyebrow">{staffLabel(staff)}</p>
         <h1>Applicants</h1>
-        <p className="muted">Open a person only when you need the details. Management stays with the applicant instead of in separate queues.</p>
+        <p className="muted">Each card shows where the applicant is in the full credentialing process. Open the card for the complete file and task timeline.</p>
       </div>
       <input className="search" placeholder="Search name, email, or ID" value={query} onChange={(event)=>setQuery(event.target.value)}/>
     </div>
@@ -118,13 +110,7 @@ export default function LiveStaffHome(){
 
     {visible.length===0?<div className="card"><p className="muted">No applicants in this view.</p></div>:
       <div className="applicant-list">
-        {visible.map((row)=><ApplicantManagementCard
-          key={row.applicationId}
-          row={row}
-          staff={staff}
-          initialStep={openAppId===row.applicationId?(initialStep||"intake"):null}
-          onChanged={refresh}
-        />)}
+        {visible.map((row)=><ApplicantSummaryCard key={row.applicationId} row={row}/>)}
       </div>}
   </div>;
 }

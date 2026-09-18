@@ -6,7 +6,7 @@ const migration=fs.readFileSync(new URL("../supabase/migrations/0047_national_cr
 const roles=fs.readFileSync(new URL("../apps/web/src/lib/liveStaffAccounts.ts",import.meta.url),"utf8");
 const userAccess=fs.readFileSync(new URL("../apps/web/src/staff/UserAccessSettings.tsx",import.meta.url),"utf8");
 const settings=fs.readFileSync(new URL("../apps/web/src/staff/StaffSettings.tsx",import.meta.url),"utf8");
-const card=fs.readFileSync(new URL("../apps/web/src/staff/ApplicantManagementCard.tsx",import.meta.url),"utf8");
+const timeline=fs.readFileSync(new URL("../apps/web/src/staff/ApplicantCredentialingTimeline.tsx",import.meta.url),"utf8");
 const home=fs.readFileSync(new URL("../apps/web/src/staff/LiveStaffHome.tsx",import.meta.url),"utf8");
 
 test("national credentialing committee admin is a distinct null-scoped role",()=>{
@@ -44,11 +44,11 @@ test("national committee admin does not get regional or background settings",()=
   assert.doesNotMatch(settings,/canManageRegionalSettings=.*national_credentialing_committee_admin/);
 });
 
-test("national committee applicant card focuses on national work and notes",()=>{
-  assert.match(card,/isNationalCommitteeAdmin/);
-  assert.match(card,/!isNationalCommitteeAdmin&&<>/);
-  assert.match(card,/National credentialing/);
-  assert.match(card,/final credentialing packet and National Committee result controls/);
+test("national committee applicant timeline keeps the full file visible but protects regional tools",()=>{
+  assert.match(timeline,/isNationalCommitteeAdmin/);
+  assert.match(timeline,/Completed during the regional credentialing process/);
+  assert.match(timeline,/National Credentialing Committee Admin/);
+  assert.match(timeline,/National Credentialing Committee vote/);
 });
 
 test("applicants page labels the national committee workspace",()=>{
