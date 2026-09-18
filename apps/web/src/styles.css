@@ -11,16 +11,16 @@
   --obe-flame: #e4572e;
   --obe-ok: #1f7a4d;
   --obe-warn: #9a3412;
-  --obe-type-micro: 10px;
+  --obe-type-micro: 11px;
   --obe-type-label: 12px;
   --obe-type-caption: 13px;
   --obe-type-body-sm: 14px;
   --obe-type-body: 16px;
   --obe-type-body-lg: 18px;
-  --obe-type-title-sm: 21px;
-  --obe-type-title: 25px;
-  --obe-type-section: 34px;
-  --obe-type-page: clamp(32px, 5vw, 48px);
+  --obe-type-title-sm: 20px;
+  --obe-type-title: 24px;
+  --obe-type-section: 32px;
+  --obe-type-page: clamp(34px, 4.2vw, 46px);
   --obe-space-1: 4px;
   --obe-space-2: 8px;
   --obe-space-3: 12px;
@@ -1406,7 +1406,7 @@ p:last-child { margin-bottom: 0; }
 .page-narrow { max-width: 760px; }
 .page-form { max-width: 900px; }
 .page-standard { max-width: 1120px; }
-.page-workspace { max-width: 1220px; }
+.page-workspace { width: min(1220px, calc(100% - 32px)); max-width: none; }
 
 .page-header {
   margin-bottom: var(--obe-space-5);
@@ -1727,3 +1727,31 @@ form .row { gap: var(--obe-space-4); }
 .member-note { margin-top: var(--obe-space-2); }
 .packet-error { margin-bottom: var(--obe-space-4); }
 .committee-public-head { margin-bottom: var(--obe-space-4); }
+
+
+@media (max-width: 700px) {
+  .topbar {
+    padding: var(--obe-space-3);
+  }
+  .brand { gap: var(--obe-space-2); }
+  .brand img { height: 36px; }
+  .brand > .label { display: none; }
+  .nav {
+    gap: var(--obe-space-3);
+    justify-content: flex-end;
+  }
+  .nav a,
+  .nav button.link {
+    font-size: var(--obe-type-body-sm);
+  }
+  .page-workspace { width: min(100% - 24px, 1220px); }
+}
+
+@media (max-width: 520px) {
+  .topbar {
+    align-items: flex-start;
+  }
+  .nav {
+    row-gap: var(--obe-space-2);
+  }
+}
