@@ -4,7 +4,9 @@ import fs from "node:fs";
 
 const app = fs.readFileSync(new URL("../apps/web/src/App.tsx", import.meta.url), "utf8");
 const home = fs.readFileSync(new URL("../apps/web/src/staff/LiveStaffHome.tsx", import.meta.url), "utf8");
-const card = fs.readFileSync(new URL("../apps/web/src/staff/ApplicantManagementCard.tsx", import.meta.url), "utf8");
+const summaryCard = fs.readFileSync(new URL("../apps/web/src/staff/ApplicantSummaryCard.tsx", import.meta.url), "utf8");
+const applicantPage = fs.readFileSync(new URL("../apps/web/src/staff/StaffApplicantPage.tsx", import.meta.url), "utf8");
+const timeline = fs.readFileSync(new URL("../apps/web/src/staff/ApplicantCredentialingTimeline.tsx", import.meta.url), "utf8");
 const notes = fs.readFileSync(new URL("../apps/web/src/staff/ApplicantNotesPanel.tsx", import.meta.url), "utf8");
 const account = fs.readFileSync(new URL("../apps/web/src/applicant/AccountSettings.tsx", import.meta.url), "utf8");
 const accountPanel = fs.readFileSync(new URL("../apps/web/src/applicant/AccountSettingsPanel.tsx", import.meta.url), "utf8");
@@ -12,7 +14,7 @@ const accountClient = fs.readFileSync(new URL("../apps/web/src/lib/accountSettin
 const migration = fs.readFileSync(new URL("../supabase/migrations/0044_applicant_management_account_settings.sql", import.meta.url), "utf8");
 const hardening = fs.readFileSync(new URL("../supabase/migrations/0045_applicant_management_security_hardening.sql", import.meta.url), "utf8");
 
-test("staff navigation keeps applicant management in one list", () => {
+test("staff navigation keeps applicant management in one applicant-first area", () => {
   assert.match(app, /<NavLink to="\/staff">Applicants<\/NavLink>/);
   assert.doesNotMatch(app, /<NavLink to="\/staff\/references">References<\/NavLink>/);
   assert.doesNotMatch(app, /<NavLink to="\/staff\/doctrine">Doctrine<\/NavLink>/);
@@ -22,38 +24,60 @@ test("staff navigation keeps applicant management in one list", () => {
   assert.match(app, /path="\/staff\/background-checks" element={<Navigate to="\/staff" replace \/>}/);
 });
 
-test("applicant list renders the unified management card", () => {
-  assert.match(home, /ApplicantManagementCard/);
-  assert.match(home, /Management stays with the applicant instead of in separate queues/);
-  assert.match(home, /initialStep=/);
+test("applicant list is compact and opens a dedicated applicant page", () => {
+  assert.match(home, /ApplicantSummaryCard/);
+  assert.doesNotMatch(home, /ApplicantManagementCard/);
+  assert.match(summaryCard, /to=\{"\/staff\/"\+row\.applicationId\}/);
+  assert.match(summaryCard, /applicant-phase-progress/);
+  assert.match(summaryCard, /<small>Do next<\/small>/);
+  assert.match(applicantPage, /ApplicantCredentialingTimeline/);
+  assert.doesNotMatch(applicantPage, /Navigate to=\{["']\/staff\?app=/);
 });
 
-test("applicant card has one calm do-next pointer and expandable steps", () => {
-  assert.match(card, /className="applicant-do-next"/);
-  assert.match(card, /<small>Do next<\/small>/);
-  assert.match(card, /management-step-toggle/);
+test("dedicated applicant page contains the full phased credentialing timeline", () => {
+  for (const phase of [
+    "Phase 1 · Entry & approval",
+    "Phase 2 · Applicant requirements",
+    "Phase 3 · Interview readiness",
+    "Phase 4 · Regional decision",
+    "Phase 5 · National & completion"
+  ]) assert.match(timeline, new RegExp(phase.replace(/[.*+?^$\{\}()|[\]\\]/g, "\\$&")));
+
   for (const label of [
-    "Getting Acquainted & intake",
-    "Application & pathway",
-    "References",
+    "Getting Acquainted submitted",
+    "Pathways to Credentials introduction",
+    "Our Statements",
+    "Application for Ministerial Credentials",
+    "Application fee",
+    "Required document uploads",
+    "Educational requirements verified",
+    "Ministerial references",
+    "New Ministers Orientation",
     "Doctrinal Assessment",
-    "Secular Income Tithe Waiver",
-    "Interview packet",
+    "Regional / Open Bible East pathway information",
+    "Uniquely You profile",
     "Background check",
+    "Secular Income Tithe waiver",
+    "Divorce & Remarriage review",
+    "Compile & freeze pre-interview packet",
     "Credential interview",
-    "Board & National",
-    "Staff notes"
-  ]) assert.match(card, new RegExp(label.replace(/[.*+?^$\{\}()|[\]\\]/g, "\\$&")));
+    "Regional Board credential vote",
+    "Submit final credentialing packet to National",
+    "National Credentialing Committee vote",
+    "Applicant result displayed / communicated",
+    "Credential issued & file completed"
+  ]) assert.match(timeline, new RegExp(label.replace(/[.*+?^$\{\}()|[\]\\]/g, "\\$&")));
 });
 
-test("live management tools are embedded inside the applicant card", () => {
-  assert.match(card, /<ApplicantReferencesStep applicationId=/);
-  assert.match(card, /<ApplicantDoctrineStep applicationId=/);
-  assert.match(card, /<SitWaiverPanel applicationId=/);
-  assert.match(card, /<InterviewPacketPanel applicationId=/);
-  assert.match(card, /<BackgroundCheckPanel applicationId=/);
-  assert.match(card, /<InterviewCommitteePanel applicationId=/);
-  assert.match(card, /<InterviewWorkspacePanel applicationId=/);
+test("live management tools are embedded inside the dedicated applicant timeline", () => {
+  assert.match(timeline, /<ApplicantReferencesStep applicationId=/);
+  assert.match(timeline, /<ApplicantDoctrineStep applicationId=/);
+  assert.match(timeline, /<SitWaiverPanel applicationId=/);
+  assert.match(timeline, /<InterviewPacketPanel applicationId=/);
+  assert.match(timeline, /<BackgroundCheckPanel applicationId=/);
+  assert.match(timeline, /<InterviewCommitteePanel applicationId=/);
+  assert.match(timeline, /<InterviewWorkspacePanel applicationId=/);
+  assert.match(timeline, /<ApplicantNotesPanel applicationId=/);
 });
 
 test("staff notes are persistent, can be file or step notes, and preserve workflow notes", () => {
@@ -90,7 +114,6 @@ test("notes and account settings remain authenticated RPCs", () => {
   assert.match(migration, /revoke all on function public\.current_staff_applicant_notes\(uuid\) from public,anon/);
   assert.match(migration, /grant execute on function public\.add_staff_applicant_note\(uuid,text,text\) to authenticated/);
 });
-
 
 test("public applicant queue is an invoker wrapper over private authorized logic", () => {
   assert.match(hardening, /create or replace function app_private\.current_staff_applicant_queue\(\)/);
