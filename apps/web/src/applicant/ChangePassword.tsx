@@ -75,14 +75,16 @@ export default function ChangePassword() {
   }
 
   if (!liveReady) {
-    return <div className="wrap"><p>Loading account security…</p></div>;
+    return <div className="wrap page-shell page-auth"><p className="muted">Loading account security…</p></div>;
   }
 
   return (
-    <div className="wrap">
-      <p className="eyebrow">Security</p>
-      <h1>{import.meta.env.DEV ? "Set your password" : "Create your password"}</h1>
-      <form className="card" style={{ maxWidth: 480 }} onSubmit={(event) => void onSubmit(event)}>
+    <div className="wrap page-shell page-auth">
+      <header className="page-header">
+        <p className="eyebrow">Security</p>
+        <h1>{import.meta.env.DEV ? "Set your password" : "Create your password"}</h1>
+      </header>
+      <form className="card auth-card" onSubmit={(event) => void onSubmit(event)}>
         <p className="muted">
           {import.meta.env.DEV
             ? "Use the temporary password you were given, then choose a new one."
