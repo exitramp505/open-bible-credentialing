@@ -1015,6 +1015,11 @@ input:focus, select:focus, textarea:focus {
 .applicant-summary-card {
   padding: 0;
   overflow: hidden;
+  transition: border-color 160ms ease, box-shadow 160ms ease;
+}
+.applicant-summary-card.waiting-on-us {
+  border-color: var(--obe-gold);
+  box-shadow: 0 0 0 2px var(--obe-gold-soft), 0 10px 28px #0000000d;
 }
 .applicant-summary-main {
   display: block;
@@ -1023,7 +1028,106 @@ input:focus, select:focus, textarea:focus {
   text-decoration: none;
 }
 .applicant-summary-main:hover { background: #fbfcfe; }
-.applicant-progress-wrap { margin-top: 14px; }
+.applicant-location {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--obe-space-2);
+}
+.applicant-status-stack {
+  display: grid;
+  justify-items: end;
+  gap: var(--obe-space-2);
+  min-width: 180px;
+}
+.attention-pill {
+  display: inline-flex;
+  align-items: center;
+  min-height: 28px;
+  padding: var(--obe-space-1) var(--obe-space-3);
+  border: 1px solid var(--obe-line);
+  border-radius: 999px;
+  background: var(--obe-paper);
+  color: var(--obe-muted);
+  font-size: var(--obe-type-label);
+  font-weight: 900;
+  letter-spacing: .02em;
+  white-space: nowrap;
+}
+.attention-pill.staff {
+  border-color: var(--obe-gold);
+  background: var(--obe-gold-soft);
+  color: var(--obe-navy);
+}
+.attention-pill.applicant {
+  background: var(--obe-cream);
+  color: var(--obe-muted);
+}
+.attention-pill.shared {
+  border-style: dashed;
+  color: var(--obe-navy);
+}
+.attention-pill.complete {
+  border-color: var(--obe-ok);
+  color: var(--obe-ok);
+}
+.applicant-progress-wrap { margin-top: var(--obe-space-4); }
+.credentialing-phase-track {
+  display: grid;
+  grid-template-columns: repeat(5, minmax(0, 1fr));
+  gap: var(--obe-space-2);
+}
+.credentialing-phase {
+  min-width: 0;
+  color: var(--obe-muted);
+}
+.credentialing-phase-line {
+  display: grid;
+  place-items: center;
+  min-height: 28px;
+  border: 1px solid var(--obe-line);
+  border-radius: 999px;
+  background: var(--obe-paper);
+}
+.credentialing-phase-dot {
+  display: grid;
+  place-items: center;
+  min-width: 20px;
+  min-height: 20px;
+  border-radius: 999px;
+  font-size: var(--obe-type-micro);
+  font-weight: 900;
+}
+.credentialing-phase-label {
+  display: block;
+  margin-top: var(--obe-space-1);
+  overflow: hidden;
+  text-align: center;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-size: var(--obe-type-micro);
+  font-weight: 800;
+}
+.credentialing-phase.complete .credentialing-phase-line {
+  border-color: var(--obe-ok);
+  background: var(--obe-paper);
+  color: var(--obe-ok);
+}
+.credentialing-phase.current {
+  color: var(--obe-navy);
+}
+.credentialing-phase.current .credentialing-phase-line {
+  border-color: var(--obe-gold);
+  background: var(--obe-gold-soft);
+  color: var(--obe-navy);
+  box-shadow: inset 0 0 0 1px var(--obe-gold);
+}
+.credentialing-phase.current .credentialing-phase-label {
+  font-weight: 900;
+}
+.credentialing-phase.upcoming .credentialing-phase-dot {
+  opacity: .62;
+}
 .applicant-phase-progress { margin: 0 0 7px; }
 .applicant-progress-copy {
   display: flex;
@@ -1730,6 +1834,19 @@ form .row { gap: var(--obe-space-4); }
 
 
 @media (max-width: 700px) {
+  .applicant-head {
+    align-items: flex-start;
+  }
+  .applicant-status-stack {
+    min-width: 0;
+  }
+  .credentialing-phase-track {
+    gap: var(--obe-space-1);
+  }
+  .credentialing-phase-label {
+    white-space: normal;
+    line-height: 1.2;
+  }
   .topbar {
     padding: var(--obe-space-3);
   }
@@ -1748,6 +1865,32 @@ form .row { gap: var(--obe-space-4); }
 }
 
 @media (max-width: 520px) {
+  .applicant-head {
+    display: grid;
+  }
+  .applicant-status-stack {
+    justify-items: start;
+  }
+  .progress-num {
+    text-align: left;
+  }
+  .credentialing-phase-track {
+    grid-template-columns: 1fr;
+    gap: var(--obe-space-2);
+  }
+  .credentialing-phase {
+    display: grid;
+    grid-template-columns: 44px 1fr;
+    align-items: center;
+    gap: var(--obe-space-2);
+  }
+  .credentialing-phase-line {
+    min-height: 32px;
+  }
+  .credentialing-phase-label {
+    margin-top: 0;
+    text-align: left;
+  }
   .topbar {
     align-items: flex-start;
   }
