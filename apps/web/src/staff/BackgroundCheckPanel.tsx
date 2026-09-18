@@ -76,23 +76,23 @@ export default function BackgroundCheckPanel({ applicationId }: { applicationId:
     finally { setBusy(false); }
   }
 
-  if (loading) return <section className="card" style={{ marginBottom: 18 }}><p className="muted">Loading background check…</p></section>;
-  if (!context) return <section className="card" style={{ marginBottom: 18 }}><div className="errors">{error || "Background check could not be loaded."}</div></section>;
+  if (loading) return <section className="card embedded-panel"><p className="muted">Loading background check…</p></section>;
+  if (!context) return <section className="card embedded-panel"><div className="errors">{error || "Background check could not be loaded."}</div></section>;
 
   const current = context.case;
   const status = current?.status || "not_requested";
   const canUpload = Boolean(current && !["complete","cancelled"].includes(status));
 
-  return <section className="card" style={{ marginBottom: 18 }}>
+  return <section className="card embedded-panel">
     <p className="eyebrow">Background Check</p>
     <div className="dash-head">
-      <div><h2 style={{ marginTop: 0 }}>{pretty(status)}</h2><p className="muted">The third-party provider performs the check; this platform tracks the request, applicant completion, report, review, and final requirement status.</p></div>
+      <div><h2 className="panel-title">{pretty(status)}</h2><p className="muted">The third-party provider performs the check; this platform tracks the request, applicant completion, report, review, and final requirement status.</p></div>
       <div className="progress-num"><span>Region</span>{context.regionName || "—"}</div>
     </div>
-    {error && <div className="errors" style={{ marginBottom: 12 }}>{error}</div>}
-    {notice && <div className="ok" style={{ marginBottom: 12 }}>{notice}</div>}
+    {error && <div className="errors panel-notice">{error}</div>}
+    {notice && <div className="ok panel-notice">{notice}</div>}
 
-    {!context.provider.enabled && <div className="errors" style={{ marginBottom: 14 }}>Background checks are not configured for this region. <Link to="/staff/region">Open Region Settings</Link> to add the provider and portal URL.</div>}
+    {!context.provider.enabled && <div className="errors panel-notice">Background checks are not configured for this region. <Link to="/settings?section=background">Open Region Settings</Link> to add the provider and portal URL.</div>}
 
     <div className="file-panel">
       <section>
@@ -111,30 +111,30 @@ export default function BackgroundCheckPanel({ applicationId }: { applicationId:
       </section>
     </div>
 
-    {status === "not_requested" && <div style={{ marginTop: 16 }}>
+    {status === "not_requested" && <div className="panel-section">
       <p className="muted">Enter the applicant on the regional provider site, send the provider request, then mark it sent here.</p>
       <label>Provider reference / order ID <span className="muted">(optional)</span><input value={externalReferenceId} onChange={(event) => setExternalReferenceId(event.target.value)} placeholder="Optional vendor reference" /></label>
       <div className="actions"><button className="btn btn-primary" disabled={busy || !context.provider.enabled} type="button" onClick={() => void act("mark_requested")}>Request sent</button></div>
     </div>}
 
-    {status === "requested" && <div style={{ marginTop: 16 }}><div className="ok">Applicant action required. Their pathway tells them to complete the provider request and confirm when finished.</div></div>}
-    {status === "applicant_reported_complete" && <div style={{ marginTop: 16 }}><div className="ok">Applicant reported completion. Awaiting the provider report.</div></div>}
-    {status === "follow_up_required" && <div style={{ marginTop: 16 }}><div className="errors">Internal follow-up required. The applicant only sees that the background check is under review.</div>{current?.followUpNote && <p><strong>Internal note:</strong> {current.followUpNote}</p>}</div>}
-    {status === "complete" && <div style={{ marginTop: 16 }}><div className="ok">Background check requirement complete.</div></div>}
+    {status === "requested" && <div className="panel-section"><div className="ok">Applicant action required. Their pathway tells them to complete the provider request and confirm when finished.</div></div>}
+    {status === "applicant_reported_complete" && <div className="panel-section"><div className="ok">Applicant reported completion. Awaiting the provider report.</div></div>}
+    {status === "follow_up_required" && <div className="panel-section"><div className="errors">Internal follow-up required. The applicant only sees that the background check is under review.</div>{current?.followUpNote && <p><strong>Internal note:</strong> {current.followUpNote}</p>}</div>}
+    {status === "complete" && <div className="panel-section"><div className="ok">Background check requirement complete.</div></div>}
 
-    {canUpload && <div style={{ marginTop: 18 }}>
+    {canUpload && <div className="panel-section">
       <h3>Provider report</h3>
       <p className="muted">PDF only. The report is stored in restricted private storage and is not visible to the applicant or District Director.</p>
       <input type="file" accept="application/pdf,.pdf" onChange={(event) => setFile(event.target.files?.[0] || null)} />
       <div className="actions"><button className="btn btn-primary" disabled={busy || !file} type="button" onClick={() => void upload()}>Upload report</button></div>
     </div>}
 
-    {context.report && <div style={{ marginTop: 18 }}>
+    {context.report && <div className="panel-section">
       <div className="req-row"><span>Report</span><strong>{context.report.filename}</strong></div>
       <div className="actions"><button className="btn btn-secondary" disabled={busy} type="button" onClick={() => void openReport()}>Open secure report</button></div>
     </div>}
 
-    {(status === "report_received" || status === "follow_up_required") && <div style={{ marginTop: 18 }}>
+    {(status === "report_received" || status === "follow_up_required") && <div className="panel-section">
       <label>Internal review note<textarea value={note} onChange={(event) => setNote(event.target.value)} placeholder="Required only when marking follow-up required" /></label>
       <div className="actions">
         <button className="btn btn-primary" disabled={busy || !context.report} type="button" onClick={() => void act("complete")}>Background check complete</button>
@@ -142,10 +142,10 @@ export default function BackgroundCheckPanel({ applicationId }: { applicationId:
       </div>
     </div>}
 
-    {current && !["complete","cancelled","not_requested"].includes(status) && <div style={{ marginTop: 18 }}>
+    {current && !["complete","cancelled","not_requested"].includes(status) && <div className="panel-section">
       <details><summary>Replace this request</summary><p className="muted">Use this if the provider request must be cancelled and started again. The old case remains in the audit history.</p><label>Reason<textarea value={note} onChange={(event) => setNote(event.target.value)} /></label><div className="actions"><button className="btn btn-secondary" disabled={busy} type="button" onClick={() => void act("cancel_and_replace")}>Cancel and create replacement</button></div></details>
     </div>}
 
-    {context.events.length > 0 && <details style={{ marginTop: 18 }}><summary>Background check activity</summary>{context.events.map((event, index) => <div className="req-row" key={`${event.at}-${index}`}><span>{pretty(event.type)}</span><span className="muted">{new Date(event.at).toLocaleString()}</span></div>)}</details>}
+    {context.events.length > 0 && <details className="panel-section activity-details"><summary>Background check activity</summary>{context.events.map((event, index) => <div className="req-row" key={`${event.at}-${index}`}><span>{pretty(event.type)}</span><span className="muted">{new Date(event.at).toLocaleString()}</span></div>)}</details>}
   </section>;
 }
