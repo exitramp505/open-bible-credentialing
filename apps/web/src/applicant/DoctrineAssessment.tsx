@@ -243,7 +243,7 @@ export default function DoctrineAssessment() {
         </header>
         {notice && <div className="ok">{notice}</div>}
         {error && <div className="errors">{error}</div>}
-        <section className="card" style={{ marginTop: 20 }}>
+        <section className="card section-spaced">
           <h2>{statusText(context.attempt.status, context.attempt.resultCode)}</h2>
           <p className="muted">Your assessment responses and each attempt are preserved in your credentialing record. Your regional credentialing team will handle the next review step.</p>
           <div className="actions"><Link className="btn btn-primary" to="/me">Return to pathway</Link></div>
@@ -295,7 +295,7 @@ export default function DoctrineAssessment() {
               })}
             </div>
           </> : <>
-            {question.options.length > 1 && <div className="choice-list essay-choice-list">{question.options.map((option) => <label key={option.key} className="choice-row"><input type="radio" name={`${question.id}-essay`} checked={answer.essayOptionKey === option.key} disabled={timeExpired || busy} onChange={() => updateAnswer(question, { ...answer, essayOptionKey: option.key }, 100)} style={{ width: 18, marginTop: 3 }} /><span><strong>Option {option.key}:</strong> {option.text}</span></label>)}</div>}
+            {question.options.length > 1 && <div className="choice-list essay-choice-list">{question.options.map((option) => <label key={option.key} className="choice-row"><input type="radio" name={`${question.id}-essay`} checked={answer.essayOptionKey === option.key} disabled={timeExpired || busy} onChange={() => updateAnswer(question, { ...answer, essayOptionKey: option.key }, 100)} className="choice-input" /><span><strong>Option {option.key}:</strong> {option.text}</span></label>)}</div>}
             {question.options.length === 1 && <p><strong>{question.options[0].text}</strong></p>}
             <textarea
               value={answer.essayText}
