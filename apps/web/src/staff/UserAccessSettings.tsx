@@ -32,8 +32,8 @@ function AccessSection({
       : row.regionId === scope.region?.regionId && row.roleKey !== "national_administrator"
   );
   const roleOptions = isNational
-    ? context.rolesCreatable.filter((role)=>role==="national_administrator")
-    : context.rolesCreatable.filter((role)=>role!=="national_administrator");
+    ? context.rolesCreatable.filter((role)=>role==="national_administrator" || role==="national_credentialing_committee_admin")
+    : context.rolesCreatable.filter((role)=>role!=="national_administrator" && role!=="national_credentialing_committee_admin");
 
   const [name,setName]=useState("");
   const [email,setEmail]=useState("");
@@ -92,7 +92,7 @@ function AccessSection({
 
       {roleOptions.length>0 && <>
         <button className="link settings-add-user-toggle" type="button" onClick={()=>setAdding((value)=>!value)}>
-          {adding ? "Cancel adding user" : isNational ? "Add national administrator" : "Add user to "+scope.title}
+          {adding ? "Cancel adding user" : isNational ? "Add National user" : "Add user to "+scope.title}
         </button>
         {adding&&<form className="settings-add-user-form" onSubmit={(event)=>void submit(event)}>
           {error&&<div className="errors">{error}</div>}
@@ -110,7 +110,7 @@ function AccessSection({
               {(scope.region?.districts||[]).map((district)=><option key={district.districtId} value={district.districtId}>{district.name}</option>)}
             </select></label>}
           </div>}
-          {isNational&&<p className="muted">National users have access across all five regions. This section is limited to Master Administrators.</p>}
+          {isNational&&<p className="muted">Master Administrators manage the system. National Credentialing Committee Admins receive credential files only after Regional Board action and do not receive regional configuration or user-administration privileges.</p>}
           <button className="btn btn-primary" disabled={busy}>{busy?"Sending invitation…":"Add user & send invitation"}</button>
         </form>}
       </>}
