@@ -6,7 +6,7 @@ const migration=fs.readFileSync(new URL("../supabase/migrations/0047_national_cr
 const roles=fs.readFileSync(new URL("../apps/web/src/lib/liveStaffAccounts.ts",import.meta.url),"utf8");
 const userAccess=fs.readFileSync(new URL("../apps/web/src/staff/UserAccessSettings.tsx",import.meta.url),"utf8");
 const settings=fs.readFileSync(new URL("../apps/web/src/staff/StaffSettings.tsx",import.meta.url),"utf8");
-const card=fs.readFileSync(new URL("../apps/web/src/staff/ApplicantManagementCard.tsx",import.meta.url),"utf8");
+const timeline=fs.readFileSync(new URL("../apps/web/src/staff/ApplicantCredentialingTimeline.tsx",import.meta.url),"utf8");
 const home=fs.readFileSync(new URL("../apps/web/src/staff/LiveStaffHome.tsx",import.meta.url),"utf8");
 
 test("national credentialing committee admin is a distinct null-scoped role",()=>{
