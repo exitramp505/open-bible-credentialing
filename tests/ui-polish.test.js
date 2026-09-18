@@ -24,6 +24,22 @@ const routedPages=[
   "apps/web/src/staff/StaffSettings.tsx"
 ];
 
+const embeddedComponents=[
+  "apps/web/src/applicant/AccountSettingsPanel.tsx",
+  "apps/web/src/applicant/SitWaiverCard.tsx",
+  "apps/web/src/staff/ApplicantCredentialingTimeline.tsx",
+  "apps/web/src/staff/ApplicantDoctrineStep.tsx",
+  "apps/web/src/staff/ApplicantNotesPanel.tsx",
+  "apps/web/src/staff/ApplicantReferencesStep.tsx",
+  "apps/web/src/staff/BackgroundCheckPanel.tsx",
+  "apps/web/src/staff/InterviewCommitteePanel.tsx",
+  "apps/web/src/staff/InterviewPacketPanel.tsx",
+  "apps/web/src/staff/InterviewWorkspacePanel.tsx",
+  "apps/web/src/staff/RegionalSettingsPanels.tsx",
+  "apps/web/src/staff/SitWaiverPanel.tsx",
+  "apps/web/src/staff/UserAccessSettings.tsx"
+];
+
 const read=(path)=>fs.readFileSync(new URL("../"+path,import.meta.url),"utf8");
 
 test("active routed pages use the shared page system",()=>{
@@ -33,6 +49,14 @@ test("active routed pages use the shared page system",()=>{
     assert.doesNotMatch(content,/style=\{\{/,path+" should not use inline layout styling");
     assert.doesNotMatch(content,/fontSize\s*:/,path+" should not define inline font sizes");
     assert.doesNotMatch(content,/maxWidth\s*:/,path+" should use shared width classes");
+  }
+});
+
+test("embedded page components also use shared styling instead of inline layout",()=>{
+  for(const path of embeddedComponents){
+    const content=read(path);
+    assert.doesNotMatch(content,/style=\{\{/,path+" should not use inline layout styling");
+    assert.doesNotMatch(content,/fontSize\s*:/,path+" should not define inline font sizes");
   }
 });
 
