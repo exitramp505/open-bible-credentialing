@@ -182,3 +182,18 @@ Long forms should feel like a sequence of understandable sections rather than on
 ## Authentication screens
 
 Sign in, invitation, password setup, and account-recovery screens should use the same narrow centered shell and card treatment. They should feel like one security/account experience.
+
+
+## Implementation convention
+
+Active routed pages should use shared semantic classes from the design system instead of component-local inline layout styling.
+
+For normal routed UI:
+
+- do not use React `style={{ ... }}` for spacing, typography, widths, or layout
+- do not use inline `fontSize` values
+- do not introduce literal pixel `font-size` declarations in application CSS
+- add or reuse a semantic class when a layout pattern is needed
+- update this guide if a genuinely new reusable pattern is introduced
+
+Exceptions should be rare and tied to output behavior that cannot reasonably be represented by the shared UI system.
