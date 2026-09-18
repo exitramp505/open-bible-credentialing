@@ -48,3 +48,42 @@ test("print packet remains allowed to use print-specific point sizes",()=>{
   assert.match(packetCss,/@media print/);
   assert.match(packetCss,/font-size:\s*\d+pt/);
 });
+
+
+const activeRoutedPages = [
+  "apps/web/src/public-intake/Landing.tsx",
+  "apps/web/src/public-intake/GettingAcquainted.tsx",
+  "apps/web/src/public-intake/ThankYou.tsx",
+  "apps/web/src/public-intake/ReferenceForm.tsx",
+  "apps/web/src/public-intake/InterviewCommitteePortal.tsx",
+  "apps/web/src/applicant/Login.tsx",
+  "apps/web/src/applicant/Invite.tsx",
+  "apps/web/src/applicant/ChangePassword.tsx",
+  "apps/web/src/applicant/LiveApplicantHome.tsx",
+  "apps/web/src/applicant/LiveMinisterialApplication.tsx",
+  "apps/web/src/applicant/LiveUploads.tsx",
+  "apps/web/src/applicant/LiveReferences.tsx",
+  "apps/web/src/applicant/DoctrineAssessment.tsx",
+  "apps/web/src/applicant/SitWaiver.tsx",
+  "apps/web/src/applicant/AccountSettings.tsx",
+  "apps/web/src/staff/LiveStaffHome.tsx",
+  "apps/web/src/staff/StaffApplicantPage.tsx",
+  "apps/web/src/staff/InterviewPacketView.tsx",
+  "apps/web/src/staff/StaffSettings.tsx"
+];
+
+test("active routed pages use shared layout classes instead of one-off inline styling",()=>{
+  for(const page of activeRoutedPages){
+    const source=read(page);
+    assert.doesNotMatch(source,/style=\{\{/,"inline style found in "+page);
+    assert.doesNotMatch(source,/fontSize\s*:/,"inline font size found in "+page);
+    assert.doesNotMatch(source,/maxWidth\s*:/,"inline max width found in "+page);
+  }
+});
+
+test("design guide records page width heading hierarchy and form flow rules",()=>{
+  assert.match(uiGuide,/Page width and flow/);
+  assert.match(uiGuide,/Heading hierarchy/);
+  assert.match(uiGuide,/Vertical rhythm/);
+  assert.match(uiGuide,/Authentication screens/);
+});
