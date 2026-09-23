@@ -209,6 +209,7 @@ Core rules:
 - corrections are for mistakes such as wrong wording, broken links, or incorrect documents; substantive requirement changes use a new pathway version
 - the applicant does not need to see pathway version or revision numbers
 - staff applicant cards and files show the assigned pathway version subtly for internal reference; revision detail is primarily an administrator/history concern
+- each selected pathway revision has a Master-Administrator-only activity history showing important version events and common builder edits, including who made the change when an authenticated administrator is available
 - applicant migration between different version labels is intentionally deferred while the platform has only development/test applicants
 - **Disable** leaves an item in the working builder but inactive
 - **Archive** removes an item from the working builder and moves it into an archive area
@@ -220,6 +221,8 @@ Initial builder step metadata includes owner, step type, requirement mode, staff
 Editable drafts support drag/reorder for sections and for steps within a section. Move up/down controls remain available as an explicit fallback so reordering is not dependent on drag-and-drop alone.
 
 Conditional steps use declarative visibility rules stored with the pathway step. The first rule-builder release intentionally supports one human-readable condition at a time: choose **Getting Acquainted** or **Ministerial application**, select a supported applicant answer, and compare it with a value or whether an answer exists. Applicants only receive a conditional step when its rule matches their own credentialing-file answers. The completion endpoint enforces the same rule so a hidden step cannot be completed by navigating directly to its URL. The runtime supports all/any rule groups internally for later expansion, but the first administrator UI does not expose complex nested logic.
+
+The builder also keeps a Master-Administrator-only **Activity history** for each pathway revision. It records version creation/publication events and ongoing builder changes such as section or step edits, enable/disable actions, reordering, conditional-rule updates, content-block edits, archive/restore/delete actions, and system-assisted content migrations. History entries show the timestamp and responsible administrator when available. The history is informational and auditable; it does not create a second source of truth for the pathway itself.
 
 The first native content-builder block types are: heading, paragraph, image, video, file/download, link/button, callout, checklist, and applicant acknowledgement. Applicant acknowledgements default to a **Mark complete & continue** action; the platform does not need to police whether every second of a video was watched.
 

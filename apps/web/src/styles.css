@@ -2726,3 +2726,46 @@ form .row { gap: var(--obe-space-4); }
     grid-template-columns: 1fr;
   }
 }
+
+
+/* Pathway Builder activity history */
+.pathway-history-list {
+  display: grid;
+  gap: 0;
+  margin-top: var(--obe-space-3);
+  border: 1px solid var(--obe-line);
+  border-radius: 12px;
+  overflow: hidden;
+}
+.pathway-history-row {
+  display: grid;
+  grid-template-columns: 20px minmax(0,1fr);
+  gap: var(--obe-space-2);
+  padding: var(--obe-space-3);
+  border-bottom: 1px solid #eef1f6;
+  background: #fff;
+}
+.pathway-history-row:last-child {
+  border-bottom: 0;
+}
+.pathway-history-marker {
+  color: var(--obe-gold);
+  font-size: var(--obe-type-title);
+  line-height: 1;
+}
+.pathway-history-main {
+  display: grid;
+  gap: 3px;
+  min-width: 0;
+}
+.pathway-history-main strong {
+  color: var(--obe-navy);
+}
+.pathway-history-main span {
+  color: var(--obe-ink);
+  font-size: var(--obe-type-body-sm);
+}
+.pathway-history-main small {
+  color: var(--obe-muted);
+  font-size: var(--obe-type-label);
+}

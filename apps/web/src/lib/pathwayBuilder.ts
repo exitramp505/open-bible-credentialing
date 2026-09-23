@@ -76,6 +76,16 @@ export type PathwayBuilderData = {
   };
 };
 
+export type PathwayHistoryEvent = {
+  id: string;
+  action: string;
+  at: string;
+  details: Record<string, unknown>;
+  actorUserId: string | null;
+  actorName: string;
+  actorEmail: string | null;
+};
+
 async function rpc<T>(name: string, args: Record<string, unknown> = {}) {
   const client = requireSupabase();
   const { data, error } = await client.rpc(name, args);
@@ -85,6 +95,13 @@ async function rpc<T>(name: string, args: Record<string, unknown> = {}) {
 
 export function getPathwayBuilder(versionId?: string | null) {
   return rpc<PathwayBuilderData>("current_pathway_builder", { p_version_id: versionId || null });
+}
+
+export function getPathwayBuilderHistory(versionId: string, limit = 100) {
+  return rpc<PathwayHistoryEvent[]>("current_pathway_builder_history", {
+    p_version_id: versionId,
+    p_limit: limit
+  });
 }
 
 export function createPathwayDraft(input: { label: string; changeNotes?: string; sourceVersionId?: string | null }) {

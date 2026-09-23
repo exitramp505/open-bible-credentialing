@@ -7,6 +7,7 @@ import {
   deleteArchivedPathwayBlock,
   deleteArchivedPathwayItem,
   getPathwayBuilder,
+  getPathwayBuilderHistory,
   movePathwayBlock,
   movePathwayItem,
   publishPathwayVersion,
@@ -22,6 +23,7 @@ import {
   type PathwayBlockType,
   type PathwayBuilderData,
   type PathwayContentBlock,
+  type PathwayHistoryEvent,
   type PathwaySection,
   type PathwayStep
 } from "../lib/pathwayBuilder";
@@ -107,6 +109,38 @@ function isApplicantPreviewStep(step:PathwayStep){
 function previewCompletionLabel(step:PathwayStep){
   const block=step.blocks.find((item)=>item.blockType==="acknowledgement");
   return String(block?.content?.buttonLabel||"Mark complete & continue");
+}
+
+const HISTORY_LABELS:Record<string,string>={
+  draft_created:"Draft created",
+  version_published:"Version published",
+  correction_published:"Correction published",
+  section_created:"Section created",
+  section_updated:"Section updated",
+  step_created:"Step created",
+  step_updated:"Step updated",
+  step_visibility_rule_updated:"Conditional rule updated",
+  sections_reordered:"Sections reordered",
+  steps_reordered:"Steps reordered",
+  item_enabled:"Item enabled",
+  item_disabled:"Item disabled",
+  item_archived:"Item archived",
+  item_restored:"Item restored",
+  archived_item_deleted:"Archived item deleted",
+  content_block_created:"Content block created",
+  content_block_updated:"Content block updated",
+  pathwright_content_imported:"Pathwright content imported",
+  draft_review_note_internalized:"Draft review note updated",
+  credential_levels_content_refreshed:"Credential-level content refreshed"
+};
+
+function historyLabel(action:string){
+  return HISTORY_LABELS[action]||action.replace(/_/g," ").replace(/\b\w/g,(letter)=>letter.toUpperCase());
+}
+
+function historySummary(event:PathwayHistoryEvent){
+  const details=event.details||{};
+  return String(details.title||details.note||details.review||details.source||details.blockType||"");
 }
 
 function ContentBlockEditor({
@@ -583,6 +617,7 @@ function SectionEditor({
 
 export default function PathwayBuilderSettings(){
   const [data,setData]=useState<PathwayBuilderData|null>(null);
+  const [history,setHistory]=useState<PathwayHistoryEvent[]>([]);
   const [selectedVersionId,setSelectedVersionId]=useState<string|null>(null);
   const [error,setError]=useState("");
   const [notice,setNotice]=useState("");
@@ -600,6 +635,11 @@ export default function PathwayBuilderSettings(){
       const next=await getPathwayBuilder(versionId===undefined?selectedVersionId:versionId);
       setData(next);
       setSelectedVersionId(next.selectedVersion.id);
+      try{
+        setHistory(await getPathwayBuilderHistory(next.selectedVersion.id));
+      }catch{
+        setHistory([]);
+      }
     }catch(err){setError(err instanceof Error?err.message:"Could not load the pathway builder.");}
   }
 
@@ -809,6 +849,21 @@ export default function PathwayBuilderSettings(){
               </div>}
             </div>)}
           </>}
+        </div>
+      </details>
+    </section>
+    <section className="settings-section-card">
+      <details className="pathway-builder-archive" open={false}>
+        <summary>Activity history <span>{history.length}</span></summary>
+        <div className="pathway-history-list">
+          {history.length===0?<p className="muted">No activity has been recorded for this revision yet.</p>:history.map((event)=><div className="pathway-history-row" key={event.id}>
+            <div className="pathway-history-marker" aria-hidden="true">•</div>
+            <div className="pathway-history-main">
+              <strong>{historyLabel(event.action)}</strong>
+              {historySummary(event)&&<span>{historySummary(event)}</span>}
+              <small>{new Date(event.at).toLocaleString()} · {event.actorName}{event.actorEmail&&event.actorEmail!==event.actorName?` · ${event.actorEmail}`:""}</small>
+            </div>
+          </div>)}
         </div>
       </details>
     </section>
