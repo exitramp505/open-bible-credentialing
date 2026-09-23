@@ -2603,3 +2603,31 @@ form .row { gap: var(--obe-space-4); }
     text-align: left;
   }
 }
+
+
+/* Pathway Builder asset uploads */
+.pathway-asset-upload {
+  padding: var(--obe-space-3);
+  border: 1px dashed #cbd3df;
+  border-radius: 12px;
+  background: #fff;
+}
+.pathway-asset-upload label {
+  display: grid;
+  gap: var(--obe-space-2);
+}
+.pathway-asset-upload input[type="file"] {
+  min-height: 44px;
+  padding: 8px 10px;
+  background: #fbfcfe;
+}
+.pathway-asset-upload-status {
+  margin-top: var(--obe-space-2);
+  display: grid;
+  gap: var(--obe-space-1);
+  color: var(--obe-muted);
+  font-size: var(--obe-type-label);
+}
+.pathway-asset-upload-status .errors {
+  margin: 0;
+}
