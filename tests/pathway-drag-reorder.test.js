@@ -28,5 +28,5 @@ test("dragging is enabled only for editable drafts",()=>{
   const builder=read("apps/web/src/staff/PathwayBuilderSettings.tsx");
   assert.match(builder,/draggable=\{editable\}/);
   assert.match(builder,/if\(!editable\)return/);
-  assert.match(builder,/editable\?\?false/);
+  assert.match(builder,/editable&&<span/);
 });
