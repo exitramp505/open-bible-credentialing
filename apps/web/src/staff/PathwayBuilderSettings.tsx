@@ -345,7 +345,7 @@ function StepEditor({
 
 function SectionEditor({
   versionId,
-  section,index,count,editable,onRefresh
+  section,index,count,editable,onRefresh,onSectionDragStart,onSectionDrop
 }:{
   versionId:string;
   section:PathwaySection;
@@ -353,12 +353,15 @@ function SectionEditor({
   count:number;
   editable:boolean;
   onRefresh:()=>Promise<void>;
+  onSectionDragStart:()=>void;
+  onSectionDrop:()=>void;
 }){
   const [title,setTitle]=useState(section.title);
   const [description,setDescription]=useState(section.description||"");
   const [phase,setPhase]=useState(section.staffPhaseKey);
   const [newStep,setNewStep]=useState("");
   const [busy,setBusy]=useState(false);
+  const [draggedStepId,setDraggedStepId]=useState<string|null>(null);
 
   useEffect(()=>{setTitle(section.title);setDescription(section.description||"");setPhase(section.staffPhaseKey);},[section]);
 
