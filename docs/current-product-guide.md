@@ -219,6 +219,8 @@ Initial builder step metadata includes owner, step type, requirement mode, staff
 
 The first native content-builder block types are: heading, paragraph, image, video, file/download, link/button, callout, checklist, and applicant acknowledgement. Applicant acknowledgements default to a **Mark complete & continue** action; the platform does not need to police whether every second of a video was watched.
 
+For image, video, and file/download blocks, Master Administrators can upload non-sensitive learning assets directly into the dedicated public **pathway-assets** bucket or paste an existing public URL. Write access is restricted to Master Administrators. The bucket is intentionally public-read because its contents are applicant learning resources, never confidential credentialing records. Individual assets are limited to 100 MB and the bucket restricts uploads to approved image, video, audio, PDF, text, Word, and PowerPoint formats.
+
 Applicant-side native content uses the pathway version already assigned to the applicant. Populated learning/content steps can appear on the applicant pathway home and open as native pathway pages. Empty placeholder content steps remain hidden until content is actually migrated.
 
 Native content completion is recorded by stable section/step keys rather than a revision-specific step UUID. This preserves completion when a same-label correction revision is published. Manual **Mark complete & continue** is allowed only for learning/content-style steps; forms, uploads, assessments, background checks, interviews, approvals, and other dedicated workflows keep their existing source-of-truth completion rules.

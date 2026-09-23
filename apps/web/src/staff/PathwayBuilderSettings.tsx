@@ -23,6 +23,7 @@ import {
   type PathwayStep
 } from "../lib/pathwayBuilder";
 import PathwayContentBlocks from "../components/PathwayContentBlocks";
+import { uploadPathwayAsset } from "../lib/pathwayAssets";
 
 const PHASES=[
   ["entry_approval","Entry & approval"],
@@ -99,12 +100,14 @@ function previewCompletionLabel(step:PathwayStep){
 }
 
 function ContentBlockEditor({
+  versionId,
   stepId,
   block,
   index,
   count,
   onRefresh
 }:{
+  versionId:string;
   stepId:string;
   block:PathwayContentBlock;
   index:number;
@@ -119,7 +122,11 @@ function ContentBlockEditor({
   const [alt,setAlt]=useState(String(block.content.alt||""));
   const [items,setItems]=useState(Array.isArray(block.content.items)?block.content.items.map(String).join("\n"):"");
   const [buttonLabel,setButtonLabel]=useState(String(block.content.buttonLabel||"Mark complete & continue"));
+  const [storagePath,setStoragePath]=useState(String(block.content.storagePath||""));
+  const [filename,setFilename]=useState(String(block.content.filename||""));
   const [busy,setBusy]=useState(false);
+  const [uploadBusy,setUploadBusy]=useState(false);
+  const [uploadError,setUploadError]=useState("");
 
   useEffect(()=>{
     setType(block.blockType);
@@ -130,13 +137,17 @@ function ContentBlockEditor({
     setAlt(String(block.content.alt||""));
     setItems(Array.isArray(block.content.items)?block.content.items.map(String).join("\n"):"");
     setButtonLabel(String(block.content.buttonLabel||"Mark complete & continue"));
+    setStoragePath(String(block.content.storagePath||""));
+    setFilename(String(block.content.filename||""));
+    setUploadError("");
   },[block]);
 
   function payload(){
     if(type==="heading"||type==="paragraph")return {text};
-    if(type==="image")return {url,alt};
-    if(type==="video")return {url,label};
-    if(type==="file"||type==="link")return {url,label};
+    if(type==="image")return {url,alt,storagePath:storagePath||undefined,filename:filename||undefined};
+    if(type==="video")return {url,label,storagePath:storagePath||undefined,filename:filename||undefined};
+    if(type==="file")return {url,label,storagePath:storagePath||undefined,filename:filename||undefined};
+    if(type==="link")return {url,label};
     if(type==="callout")return {title,text};
     if(type==="checklist")return {items:items.split("\n").map((item)=>item.trim()).filter(Boolean)};
     return {text,buttonLabel:buttonLabel||"Mark complete & continue"};
@@ -150,6 +161,26 @@ function ContentBlockEditor({
     }finally{setBusy(false);}
   }
 
+  async function uploadAsset(file:File|null){
+    if(!file)return;
+    setUploadBusy(true);
+    setUploadError("");
+    try{
+      const uploaded=await uploadPathwayAsset({versionId,stepId,file});
+      setUrl(uploaded.publicUrl);
+      setStoragePath(uploaded.storagePath);
+      setFilename(uploaded.filename);
+      if((type==="file"||type==="video")&&!label.trim())setLabel(uploaded.filename);
+    }catch(err){
+      setUploadError(err instanceof Error?err.message:"Could not upload this pathway asset.");
+    }finally{
+      setUploadBusy(false);
+    }
+  }
+
+  const assetType=type==="image"||type==="video"||type==="file";
+  const accept=type==="image"?"image/jpeg,image/png,image/webp,image/gif":type==="video"?"video/mp4,video/webm":undefined;
+
   return <div className="pathway-content-block">
     <div className="pathway-content-block-head">
       <strong>{BLOCK_TYPES.find((item)=>item.key===block.blockType)?.label||block.blockType}</strong>
@@ -162,7 +193,14 @@ function ContentBlockEditor({
         <label>Callout heading<input value={title} onChange={(e)=>setTitle(e.target.value)}/></label>
         <label className="pathway-content-wide">Callout text<textarea value={text} onChange={(e)=>setText(e.target.value)}/></label>
       </>}
-      {["image","video","file","link"].includes(type)&&<label className="pathway-content-wide">URL<input value={url} onChange={(e)=>setUrl(e.target.value)} placeholder="https://…"/></label>}
+      {assetType&&<div className="pathway-content-wide pathway-asset-upload">
+        <label>Upload asset<input type="file" accept={accept} disabled={uploadBusy} onChange={(e)=>void uploadAsset(e.target.files?.[0]||null)}/></label>
+        <div className="pathway-asset-upload-status">
+          {uploadBusy?<span>Uploading…</span>:filename?<span>Uploaded: {filename}</span>:<span>Or paste a public URL below.</span>}
+          {uploadError&&<span className="errors">{uploadError}</span>}
+        </div>
+      </div>}
+      {["image","video","file","link"].includes(type)&&<label className="pathway-content-wide">URL<input value={url} onChange={(e)=>{setUrl(e.target.value);if(e.target.value!==url){setStoragePath("");setFilename("");}}} placeholder="https://…"/></label>}
       {type==="image"&&<label className="pathway-content-wide">Alt text<input value={alt} onChange={(e)=>setAlt(e.target.value)} placeholder="Describe the image"/></label>}
       {["video","file","link"].includes(type)&&<label className="pathway-content-wide">{type==="video"?"Caption":"Label"}<input value={label} onChange={(e)=>setLabel(e.target.value)}/></label>}
       {type==="checklist"&&<label className="pathway-content-wide">Checklist items<textarea value={items} onChange={(e)=>setItems(e.target.value)} placeholder={"One item per line"}/></label>}
@@ -178,9 +216,11 @@ function ContentBlockEditor({
 }
 
 function ContentBuilder({
+  versionId,
   step,
   onRefresh
 }:{
+  versionId:string;
   step:PathwayStep;
   onRefresh:()=>Promise<void>;
 }){
@@ -209,6 +249,7 @@ function ContentBuilder({
     <div className="pathway-content-builder-body">
       {step.blocks.length===0?<p className="muted">No native content blocks yet. Add the first block below.</p>:step.blocks.map((block,index)=><ContentBlockEditor
         key={block.id}
+        versionId={versionId}
         stepId={step.id}
         block={block}
         index={index}
@@ -236,9 +277,11 @@ function ContentBuilder({
 }
 
 function StepEditor({
+  versionId,
   sectionId,
   step,index,count,editable,onRefresh
 }:{
+  versionId:string;
   sectionId:string;
   step:PathwayStep;
   index:number;
@@ -285,7 +328,7 @@ function StepEditor({
           <button className="btn btn-primary" type="button" disabled={busy||!title.trim()} onClick={()=>void save()}>Save</button>
         </div>
       </div>
-      <ContentBuilder step={step} onRefresh={onRefresh}/>
+      <ContentBuilder versionId={versionId} step={step} onRefresh={onRefresh}/>
     </>}
   </div>;
 }
