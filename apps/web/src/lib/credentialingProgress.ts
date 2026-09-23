@@ -58,6 +58,7 @@ export function credentialingProgress(row: Pick<LiveStaffApplicantRow,"workflowS
 
 export type ApplicantStepKey =
   | "intake"
+  | "account"
   | "application"
   | "references"
   | "doctrine"
@@ -90,7 +91,7 @@ export function nextApplicantAction(row: LiveStaffApplicantRow): NextApplicantAc
   if (row.workflowState === "awaiting_routing") return { label: "Route Getting Acquainted", owner: "Regional staff", step: "intake", attention: "staff" };
   if (row.workflowState === "awaiting_district_review") return { label: "District Director review", owner: "District Director", step: "intake", attention: "staff" };
   if (row.workflowState === "awaiting_red_review" || row.workflowState === "red_exception_review") return { label: "RED review", owner: "Regional Executive Director", step: "intake", attention: "staff" };
-  if (row.workflowState === "invited") return { label: "Create credentialing account", owner: "Applicant", step: "application", attention: "applicant" };
+  if (row.workflowState === "invited") return { label: "Create credentialing account", owner: "Applicant", step: "account", attention: "applicant" };
 
   if (["awaiting_grading","grading_in_progress"].includes(row.doctrineStatus || "")) return { label: "Grade doctrinal assessment", owner: "Doctrine reviewer", step: "doctrine", attention: "staff" };
   if (row.doctrineStatus === "referred_to_red") return { label: "Review doctrine result", owner: "RED", step: "doctrine", attention: "staff" };
