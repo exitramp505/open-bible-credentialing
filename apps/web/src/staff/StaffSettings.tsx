@@ -33,7 +33,8 @@ export default function StaffSettings() {
   const available=useMemo<Section[]>(()=>[
     "profile",
     ...(canManageRegionalSettings?["regional" as Section,"background" as Section]:[]),
-    ...(isMaster?["organization" as Section,"pathway" as Section]:[]),
+    ...(isMaster?["pathway" as Section]:[]),
+    ...(isMaster?["organization" as Section]:[]),
     ...(canManageUsers?["users" as Section]:[])
   ],[canManageRegionalSettings,canManageUsers,isMaster]);
   const section=available.includes(requested)?requested:"profile";
