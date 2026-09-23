@@ -257,6 +257,13 @@ The second migration wave adds:
 - Before you begin the ministerial application
 - Prepare for the Doctrine Assessment
 
+The third migration wave adds:
+
+- Open Bible East — Pioneering New Churches
+- What's Next? — Approval Process
+
+The multiplication lesson should reflect current Open Bible East multiplication language and link to the current East church-planting resource rather than preserve stale Pathwright copy. The approval lesson explains the applicant-visible sequence from interview through Regional decision, National review, and credential issuance while preserving human judgment at each controlled decision stage.
+
 Where the live credentialing platform already has a native workflow, migrated Pathwright content should prepare the applicant for that workflow rather than duplicate it. For example, the ministerial application lesson explains the native autosave/sealed-submission behavior, while the doctrine-preparation lesson mirrors the current assessment rules and points applicants into the existing doctrine assessment.
 
 Content imports go into a **correction draft** of the current version and remain unpublished until the imported material and external links are reviewed. Obsolete Pathwright-specific instructions such as the Pathwright discussion box should be adapted to the current credentialing platform rather than reproduced.
