@@ -10,6 +10,8 @@ import {
   movePathwayBlock,
   movePathwayItem,
   publishPathwayVersion,
+  reorderPathwaySections,
+  reorderPathwaySteps,
   restorePathwayBlock,
   restorePathwayItem,
   savePathwayBlock,
