@@ -843,18 +843,44 @@ begin
     'active',d.is_active,
     'directors',coalesce((
       select jsonb_agg(jsonb_build_object(
-        'userId',ua.id,
-        'name',coalesce(nullif(ua.display_name,''),ua.email),
-        'email',ua.email
-      ) order by coalesce(nullif(ua.display_name,''),ua.email))
-      from public.role_assignments ra
-      join public.user_accounts ua on ua.id=ra.user_id
-      where ra.role_key='district_director'
-        and ra.region_id=d.region_id
-        and ra.district_id=d.id
-        and ra.starts_at<=current_date
-        and (ra.ends_at is null or ra.ends_at>=current_date)
-        and ua.status='active'
+        'userId',x.user_id,
+        'name',x.display_name,
+        'email',x.email,
+        'status',x.assignment_status
+      ) order by x.display_name,x.email)
+      from (
+        select
+          ua.id as user_id,
+          coalesce(nullif(ua.display_name,''),ua.email) as display_name,
+          ua.email,
+          'active'::text as assignment_status
+        from public.role_assignments ra
+        join public.user_accounts ua on ua.id=ra.user_id
+        where ra.role_key='district_director'
+          and ra.region_id=d.region_id
+          and ra.district_id=d.id
+          and ra.starts_at<=current_date
+          and (ra.ends_at is null or ra.ends_at>=current_date)
+          and ua.status='active'
+
+        union all
+
+        select
+          null::uuid as user_id,
+          coalesce(nullif(sag.display_name,''),sag.email) as display_name,
+          sag.email,
+          'invited'::text as assignment_status
+        from app_private.staff_access_grants sag
+        where sag.role_key='district_director'
+          and sag.region_id=d.region_id
+          and sag.district_id=d.id
+          and sag.is_active
+          and not exists(
+            select 1
+            from public.user_accounts ux
+            where lower(ux.email)=lower(sag.email)
+          )
+      ) x
     ),'[]'::jsonb)
   ) order by r.name,d.name),'[]'::jsonb)
   into v_result
