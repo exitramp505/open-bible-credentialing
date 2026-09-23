@@ -281,7 +281,7 @@ function ContentBuilder({
 function StepEditor({
   versionId,
   sectionId,
-  step,index,count,editable,onRefresh
+  step,index,count,editable,onRefresh,onDragStart,onDrop
 }:{
   versionId:string;
   sectionId:string;
@@ -290,6 +290,8 @@ function StepEditor({
   count:number;
   editable:boolean;
   onRefresh:()=>Promise<void>;
+  onDragStart:()=>void;
+  onDrop:()=>void;
 }){
   const [title,setTitle]=useState(step.title);
   const [description,setDescription]=useState(step.description||"");
@@ -308,9 +310,15 @@ function StepEditor({
     }finally{setBusy(false);}
   }
 
-  return <div className={"pathway-builder-step"+(!step.enabled?" is-disabled":"")}>
+  return <div
+    className={"pathway-builder-step"+(!step.enabled?" is-disabled":"")}
+    draggable={editable}
+    onDragStart={(event)=>{if(!editable)return;event.stopPropagation();event.dataTransfer.effectAllowed="move";onDragStart();}}
+    onDragOver={(event)=>{if(!editable)return;event.preventDefault();event.stopPropagation();event.dataTransfer.dropEffect="move";}}
+    onDrop={(event)=>{if(!editable)return;event.preventDefault();event.stopPropagation();onDrop();}}
+  >
     <div className="pathway-builder-step-main">
-      <span className="pathway-builder-handle" aria-hidden="true">⋮⋮</span>
+      <span className="pathway-builder-handle" aria-hidden="true" title={editable?"Drag to reorder":undefined}>⋮⋮</span>
       <div className="pathway-builder-step-copy">
         {editable?<input aria-label="Step title" value={title} onChange={(e)=>setTitle(e.target.value)}/>:<strong>{step.title}</strong>}
         {editable?<textarea aria-label="Step description" value={description} onChange={(e)=>setDescription(e.target.value)} placeholder="Optional applicant/staff instructions"/>:step.description?<small>{step.description}</small>:null}
