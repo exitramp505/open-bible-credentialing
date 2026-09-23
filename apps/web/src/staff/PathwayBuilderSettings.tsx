@@ -428,12 +428,15 @@ function SectionEditor({
     <div className="pathway-builder-step-list">
       {section.steps.map((step,stepIndex)=><StepEditor
         key={step.id}
+        versionId={versionId}
         sectionId={section.id}
         step={step}
         index={stepIndex}
         count={section.steps.length}
         editable={editable}
         onRefresh={onRefresh}
+        onDragStart={()=>setDraggedStepId(step.id)}
+        onDrop={()=>void dropStep(step.id)}
       />)}
     </div>
 
