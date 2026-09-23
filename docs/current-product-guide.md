@@ -232,6 +232,8 @@ Video blocks render uploaded MP4/WebM media natively. Recognized YouTube and Vim
 
 Applicant-side native content uses the pathway version already assigned to the applicant. Populated learning/content steps can appear on the applicant pathway home and open as native pathway pages. Empty placeholder content steps remain hidden until content is actually migrated.
 
+Every native pathway lesson includes a consistent **Need help?** area tied to the applicant's assigned region. It uses the live regional contact configuration for email/phone rather than embedding East-specific contact information in the lesson. This replaces legacy Pathwright instructions that told applicants to use a Pathwright discussion box.
+
 Native content completion is recorded by stable section/step keys rather than a revision-specific step UUID. This preserves completion when a same-label correction revision is published. Manual **Mark complete & continue** is allowed only for learning/content-style steps; forms, uploads, assessments, background checks, interviews, approvals, and other dedicated workflows keep their existing source-of-truth completion rules.
 
 Pathway version and revision metadata remain internal and are not shown on applicant content pages.
