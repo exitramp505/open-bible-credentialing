@@ -16,6 +16,12 @@ import {
 } from "../lib/backgroundChecks";
 import { requiresImmigrationUpload } from "../lib/uploadRequirements";
 import SitWaiverCard from "./SitWaiverCard";
+import {
+  applicantStepPath,
+  getApplicantPathway,
+  isNativeLearningStep,
+  type ApplicantPathway
+} from "../lib/applicantPathway";
 
 const BASE_UPLOAD_LABELS = [
   { kind: "photo", label: "Personal photo", required: true },
@@ -56,6 +62,7 @@ export default function LiveApplicantHome() {
   const [references, setReferences] = useState<ApplicantReferenceContext | null>(null);
   const [doctrine, setDoctrine] = useState<ApplicantDoctrineContext | null>(null);
   const [background, setBackground] = useState<ApplicantBackgroundCheckContext | null>(null);
+  const [pathway, setPathway] = useState<ApplicantPathway | null>(null);
   const [backgroundBusy, setBackgroundBusy] = useState(false);
   const [backgroundNotice, setBackgroundNotice] = useState("");
   const [loading, setLoading] = useState(true);
@@ -74,6 +81,7 @@ export default function LiveApplicantHome() {
         if (!next) { setError("Your account is signed in, but no active credentialing file is attached to it."); return; }
         setContext(next);
         setBackground(await getApplicantBackgroundCheck());
+        setPathway(await getApplicantPathway());
         if (next.applicationFormStatus === "submitted") {
           setUploads(await listLiveUploads(next));
           setReferences(await getApplicantReferenceContext());
@@ -120,6 +128,20 @@ export default function LiveApplicantHome() {
       </header>
       {error && <div className="errors">{error}</div>}
       {backgroundNotice && <div className="ok">{backgroundNotice}</div>}
+
+      {pathway?.sections.map((section)=>{
+        const learningSteps=section.steps.filter(isNativeLearningStep);
+        if(learningSteps.length===0)return null;
+        return <section className="card pathway-card applicant-learning-section" key={section.sectionKey}>
+          <p className="label">Pathway learning</p>
+          <h2>{section.title}</h2>
+          {section.description&&<p className="muted">{section.description}</p>}
+          {learningSteps.map((step)=><div className="req-row" key={step.stepKey}>
+            <span>{step.complete?"✓":"○"} {step.title}</span>
+            <Link className={step.complete?"btn btn-secondary":"btn btn-primary"} to={applicantStepPath(section.sectionKey,step.stepKey)}>{step.complete?"Review":"Open"}</Link>
+          </div>)}
+        </section>;
+      })}
 
       <section className="card pathway-card">
         <p className="label">1. Application</p><p className="muted">Application for Ministerial Credentials</p>
