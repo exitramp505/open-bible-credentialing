@@ -7,6 +7,22 @@ import {actionAttentionLabel,credentialingProgress,nextApplicantAction,prettyWor
 import ApplicantCredentialingTimeline from "./ApplicantCredentialingTimeline";
 import CredentialingPhaseTrack from "./CredentialingPhaseTrack";
 
+function nextActionGuidance(attention:string){
+  if(attention==="staff")return "This file is waiting on a staff action. Open the task below to review the details and complete the next step.";
+  if(attention==="applicant")return "The applicant owns this step. Open the task to review status or use any available follow-up controls.";
+  if(attention==="shared")return "This step involves both the applicant and staff. Open it to see what is complete and what still needs attention.";
+  if(attention==="complete")return "The active credentialing journey is complete. Open the final task to review the completion state.";
+  return "This file is closed. Open the related section to review the final record and notes.";
+}
+
+function nextActionButtonLabel(attention:string){
+  if(attention==="staff")return "Work on this task";
+  if(attention==="applicant")return "Open status & follow-up";
+  if(attention==="complete")return "View completed task";
+  if(attention==="closed")return "Review file";
+  return "Open next step";
+}
+
 export default function StaffApplicantPage(){
   const {id=""}=useParams();
   const [params]=useSearchParams();
@@ -15,6 +31,9 @@ export default function StaffApplicantPage(){
   const [row,setRow]=useState<LiveStaffApplicantRow|null|undefined>(undefined);
   const [signedIn,setSignedIn]=useState(true);
   const [error,setError]=useState("");
+  const [nextExpanded,setNextExpanded]=useState(false);
+  const [focusStep,setFocusStep]=useState<string|null>(null);
+  const [focusRequest,setFocusRequest]=useState(0);
 
   async function refresh(){
     const rows=await getStaffApplicantQueue();
@@ -71,15 +90,23 @@ export default function StaffApplicantPage(){
       </div>
     </section>}
 
-    {next&&<Link className="applicant-file-next" to={"/staff/"+row.applicationId+"?step="+encodeURIComponent(next.step)}>
-      <span><small>Do next</small><strong>{next.label}</strong><em>{next.owner}</em></span>
-      <span aria-hidden="true">↓</span>
-    </Link>}
+    {next&&<section className={"applicant-file-next "+next.attention+(nextExpanded?" open":"")}>
+      <button type="button" className="applicant-file-next-toggle" onClick={()=>setNextExpanded((value)=>!value)} aria-expanded={nextExpanded}>
+        <span><small>Do next</small><strong>{next.label}</strong><em>{next.owner}</em></span>
+        <span className="applicant-file-next-arrow" aria-hidden="true">{nextExpanded?"−":"+"}</span>
+      </button>
+      {nextExpanded&&<div className="applicant-file-next-body">
+        <p>{nextActionGuidance(next.attention)}</p>
+        <button type="button" className="btn btn-primary" onClick={()=>{setFocusStep(next.step);setFocusRequest((value)=>value+1);}}>{nextActionButtonLabel(next.attention)}</button>
+      </div>}
+    </section>}
 
     <ApplicantCredentialingTimeline
       row={row}
       staff={staff}
       initialStep={initialStep}
+      focusStep={focusStep}
+      focusRequest={focusRequest}
       onChanged={refresh}
     />
   </div>;
