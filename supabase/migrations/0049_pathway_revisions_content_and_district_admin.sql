@@ -740,6 +740,84 @@ $$;
 revoke all on function public.current_pathway_builder(uuid) from public,anon;
 grant execute on function public.current_pathway_builder(uuid) to authenticated;
 
+create or replace function public.move_pathway_item(
+  p_kind text,
+  p_id uuid,
+  p_direction text
+)
+returns void
+language plpgsql
+security definer
+set search_path=''
+as $
+declare
+  v_version_id uuid;
+  v_parent_id uuid;
+  v_current_order int;
+  v_target_id uuid;
+  v_target_order int;
+begin
+  if p_direction not in ('up','down') then raise exception 'Direction must be up or down'; end if;
+
+  if p_kind='section' then
+    select pathway_version_id,sort_order into v_version_id,v_current_order
+    from public.pathway_sections where id=p_id and archived_at is null;
+    if v_version_id is null then raise exception 'Section not found'; end if;
+    perform app_private.require_draft_pathway_version(v_version_id);
+
+    if p_direction='up' then
+      select id,sort_order into v_target_id,v_target_order
+      from public.pathway_sections
+      where pathway_version_id=v_version_id and archived_at is null and sort_order<v_current_order
+      order by sort_order desc limit 1;
+    else
+      select id,sort_order into v_target_id,v_target_order
+      from public.pathway_sections
+      where pathway_version_id=v_version_id and archived_at is null and sort_order>v_current_order
+      order by sort_order asc limit 1;
+    end if;
+
+    if v_target_id is not null then
+      update public.pathway_sections set sort_order=-1 where id=p_id;
+      update public.pathway_sections set sort_order=v_current_order where id=v_target_id;
+      update public.pathway_sections set sort_order=v_target_order where id=p_id;
+    end if;
+
+  elsif p_kind='step' then
+    select ps.pathway_version_id,st.pathway_section_id,st.sort_order
+      into v_version_id,v_parent_id,v_current_order
+    from public.pathway_steps st
+    join public.pathway_sections ps on ps.id=st.pathway_section_id
+    where st.id=p_id and st.archived_at is null;
+    if v_version_id is null then raise exception 'Step not found'; end if;
+    perform app_private.require_draft_pathway_version(v_version_id);
+
+    if p_direction='up' then
+      select id,sort_order into v_target_id,v_target_order
+      from public.pathway_steps
+      where pathway_section_id=v_parent_id and archived_at is null and sort_order<v_current_order
+      order by sort_order desc limit 1;
+    else
+      select id,sort_order into v_target_id,v_target_order
+      from public.pathway_steps
+      where pathway_section_id=v_parent_id and archived_at is null and sort_order>v_current_order
+      order by sort_order asc limit 1;
+    end if;
+
+    if v_target_id is not null then
+      update public.pathway_steps set sort_order=-1 where id=p_id;
+      update public.pathway_steps set sort_order=v_current_order where id=v_target_id;
+      update public.pathway_steps set sort_order=v_target_order where id=p_id;
+    end if;
+  else
+    raise exception 'Unknown pathway item kind';
+  end if;
+end;
+$;
+
+revoke all on function public.move_pathway_item(text,uuid,text) from public,anon;
+grant execute on function public.move_pathway_item(text,uuid,text) to authenticated;
+
 create or replace function public.current_master_district_settings()
 returns jsonb
 language plpgsql
