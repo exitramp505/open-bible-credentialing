@@ -10,6 +10,8 @@ import {
   movePathwayBlock,
   movePathwayItem,
   publishPathwayVersion,
+  reorderPathwaySections,
+  reorderPathwaySteps,
   restorePathwayBlock,
   restorePathwayItem,
   savePathwayBlock,
@@ -279,7 +281,7 @@ function ContentBuilder({
 function StepEditor({
   versionId,
   sectionId,
-  step,index,count,editable,onRefresh
+  step,index,count,editable,onRefresh,onDragStart,onDrop
 }:{
   versionId:string;
   sectionId:string;
@@ -288,6 +290,8 @@ function StepEditor({
   count:number;
   editable:boolean;
   onRefresh:()=>Promise<void>;
+  onDragStart:()=>void;
+  onDrop:()=>void;
 }){
   const [title,setTitle]=useState(step.title);
   const [description,setDescription]=useState(step.description||"");
@@ -306,9 +310,21 @@ function StepEditor({
     }finally{setBusy(false);}
   }
 
-  return <div className={"pathway-builder-step"+(!step.enabled?" is-disabled":"")}>
+  return <div
+    className={"pathway-builder-step"+(!step.enabled?" is-disabled":"")}
+    onDragOver={(event)=>{if(!editable)return;event.preventDefault();event.stopPropagation();event.dataTransfer.dropEffect="move";}}
+    onDrop={(event)=>{if(!editable)return;event.preventDefault();event.stopPropagation();onDrop();}}
+  >
     <div className="pathway-builder-step-main">
-      <span className="pathway-builder-handle" aria-hidden="true">⋮⋮</span>
+      <span
+        className="pathway-builder-handle"
+        draggable={editable}
+        role={editable?"button":undefined}
+        tabIndex={editable?0:undefined}
+        aria-label={editable?"Drag step to reorder":undefined}
+        title={editable?"Drag to reorder":undefined}
+        onDragStart={(event)=>{if(!editable)return;event.stopPropagation();event.dataTransfer.effectAllowed="move";onDragStart();}}
+      >⋮⋮</span>
       <div className="pathway-builder-step-copy">
         {editable?<input aria-label="Step title" value={title} onChange={(e)=>setTitle(e.target.value)}/>:<strong>{step.title}</strong>}
         {editable?<textarea aria-label="Step description" value={description} onChange={(e)=>setDescription(e.target.value)} placeholder="Optional applicant/staff instructions"/>:step.description?<small>{step.description}</small>:null}
@@ -335,7 +351,7 @@ function StepEditor({
 
 function SectionEditor({
   versionId,
-  section,index,count,editable,onRefresh
+  section,index,count,editable,onRefresh,onSectionDragStart,onSectionDrop
 }:{
   versionId:string;
   section:PathwaySection;
@@ -343,12 +359,15 @@ function SectionEditor({
   count:number;
   editable:boolean;
   onRefresh:()=>Promise<void>;
+  onSectionDragStart:()=>void;
+  onSectionDrop:()=>void;
 }){
   const [title,setTitle]=useState(section.title);
   const [description,setDescription]=useState(section.description||"");
   const [phase,setPhase]=useState(section.staffPhaseKey);
   const [newStep,setNewStep]=useState("");
   const [busy,setBusy]=useState(false);
+  const [draggedStepId,setDraggedStepId]=useState<string|null>(null);
 
   useEffect(()=>{setTitle(section.title);setDescription(section.description||"");setPhase(section.staffPhaseKey);},[section]);
 
@@ -370,13 +389,44 @@ function SectionEditor({
     }finally{setBusy(false);}
   }
 
-  return <section className={"pathway-builder-section"+(!section.enabled?" is-disabled":"")}>
+  async function dropStep(targetId:string){
+    if(!editable||!draggedStepId||draggedStepId===targetId){setDraggedStepId(null);return;}
+    const ids=section.steps.map((item)=>item.id);
+    const from=ids.indexOf(draggedStepId);
+    const to=ids.indexOf(targetId);
+    if(from<0||to<0){setDraggedStepId(null);return;}
+    const [moved]=ids.splice(from,1);
+    ids.splice(to,0,moved);
+    setDraggedStepId(null);
+    setBusy(true);
+    try{
+      await reorderPathwaySteps(section.id,ids);
+      await onRefresh();
+    }finally{setBusy(false);}
+  }
+
+  return <section
+    className={"pathway-builder-section"+(!section.enabled?" is-disabled":"")}
+    onDragOver={(event)=>{if(!editable)return;event.preventDefault();event.dataTransfer.dropEffect="move";}}
+    onDrop={(event)=>{if(!editable)return;event.preventDefault();onSectionDrop();}}
+  >
     <header className="pathway-builder-section-head">
       <div>
         {editable?<input className="pathway-builder-section-title" aria-label="Section title" value={title} onChange={(e)=>setTitle(e.target.value)}/>:<h3>{section.title}</h3>}
         {editable?<textarea aria-label="Section description" value={description} onChange={(e)=>setDescription(e.target.value)} placeholder="Optional section description"/>:section.description?<p className="muted">{section.description}</p>:null}
       </div>
-      <span className="inline-status">{PHASES.find(([key])=>key===section.staffPhaseKey)?.[1]||section.staffPhaseKey}</span>
+      <div className="pathway-builder-section-meta">
+        {editable&&<span
+          className="pathway-builder-section-handle"
+          draggable
+          role="button"
+          tabIndex={0}
+          aria-label="Drag section to reorder"
+          title="Drag section to reorder"
+          onDragStart={(event)=>{event.dataTransfer.effectAllowed="move";onSectionDragStart();}}
+        >⋮⋮</span>}
+        <span className="inline-status">{PHASES.find(([key])=>key===section.staffPhaseKey)?.[1]||section.staffPhaseKey}</span>
+      </div>
     </header>
 
     {editable&&<div className="pathway-builder-section-controls">
@@ -393,12 +443,15 @@ function SectionEditor({
     <div className="pathway-builder-step-list">
       {section.steps.map((step,stepIndex)=><StepEditor
         key={step.id}
+        versionId={versionId}
         sectionId={section.id}
         step={step}
         index={stepIndex}
         count={section.steps.length}
         editable={editable}
         onRefresh={onRefresh}
+        onDragStart={()=>setDraggedStepId(step.id)}
+        onDrop={()=>void dropStep(step.id)}
       />)}
     </div>
 
@@ -420,6 +473,7 @@ export default function PathwayBuilderSettings(){
   const [correctionNote,setCorrectionNote]=useState("");
   const [newSection,setNewSection]=useState("");
   const [previewOpen,setPreviewOpen]=useState(false);
+  const [draggedSectionId,setDraggedSectionId]=useState<string|null>(null);
 
   async function refresh(versionId?:string|null){
     setError("");
@@ -487,6 +541,24 @@ export default function PathwayBuilderSettings(){
         : `Pathway ${selected.label} is now published.`);
     }catch(err){setError(err instanceof Error?err.message:"Could not publish the pathway.");}
     finally{setBusy(false);}
+  }
+
+  async function dropSection(targetId:string){
+    if(!selected||!editable||!draggedSectionId||draggedSectionId===targetId){setDraggedSectionId(null);return;}
+    const ids=selected.sections.map((item)=>item.id);
+    const from=ids.indexOf(draggedSectionId);
+    const to=ids.indexOf(targetId);
+    if(from<0||to<0){setDraggedSectionId(null);return;}
+    const [moved]=ids.splice(from,1);
+    ids.splice(to,0,moved);
+    setDraggedSectionId(null);
+    setBusy(true);
+    try{
+      await reorderPathwaySections(selected.id,ids);
+      await refresh(selected.id);
+    }catch(err){
+      setError(err instanceof Error?err.message:"Could not reorder pathway sections.");
+    }finally{setBusy(false);}
   }
 
   if(!data||!selected)return <section className="settings-section-card"><h2>Pathway Builder</h2>{error?<div className="errors">{error}</div>:<p className="muted">Loading pathway…</p>}</section>;
@@ -587,6 +659,8 @@ export default function PathwayBuilderSettings(){
           count={selected.sections.length}
           editable={editable}
           onRefresh={()=>refresh(selected.id)}
+          onSectionDragStart={()=>setDraggedSectionId(section.id)}
+          onSectionDrop={()=>void dropSection(section.id)}
         />)}
       </div>
 

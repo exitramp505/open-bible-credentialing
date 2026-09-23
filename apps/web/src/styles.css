@@ -2631,3 +2631,39 @@ form .row { gap: var(--obe-space-4); }
 .pathway-asset-upload-status .errors {
   margin: 0;
 }
+
+
+/* Pathway Builder drag/reorder */
+.pathway-builder-handle[draggable="true"],
+.pathway-builder-section-handle {
+  cursor: grab;
+  user-select: none;
+}
+.pathway-builder-handle[draggable="true"]:active,
+.pathway-builder-section-handle:active {
+  cursor: grabbing;
+}
+.pathway-builder-section-meta {
+  display: flex;
+  gap: var(--obe-space-2);
+  align-items: center;
+  justify-content: flex-end;
+}
+.pathway-builder-section-handle {
+  min-width: 32px;
+  min-height: 32px;
+  border: 1px solid var(--obe-line);
+  border-radius: 8px;
+  background: #fff;
+  color: var(--obe-muted);
+  display: inline-grid;
+  place-items: center;
+  font-weight: 900;
+  letter-spacing: -4px;
+}
+.pathway-builder-section-handle:hover,
+.pathway-builder-section-handle:focus-visible {
+  border-color: #9aabc0;
+  color: var(--obe-navy);
+  outline: none;
+}
