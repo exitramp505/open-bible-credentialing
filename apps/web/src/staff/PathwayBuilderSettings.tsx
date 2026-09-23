@@ -301,20 +301,95 @@ function StepEditor({
   onDragStart:()=>void;
   onDrop:()=>void;
 }){
+  const initialRule=step.visibilityRule||{};
   const [title,setTitle]=useState(step.title);
   const [description,setDescription]=useState(step.description||"");
   const [owner,setOwner]=useState(step.ownerKind);
   const [type,setType]=useState(step.stepType);
   const [mode,setMode]=useState(step.requirementMode);
+  const [conditionSource,setConditionSource]=useState<PathwayConditionSource>(
+    initialRule.source==="ministerial_application"?"ministerial_application":"getting_acquainted"
+  );
+  const [conditionFieldKey,setConditionFieldKey]=useState(String(initialRule.field||""));
+  const [conditionOperator,setConditionOperator]=useState<PathwayConditionOperator>(
+    ["equals","not_equals","is_true","is_false","is_set","is_not_set"].includes(String(initialRule.operator))
+      ? String(initialRule.operator) as PathwayConditionOperator
+      : "equals"
+  );
+  const [conditionValue,setConditionValue]=useState(
+    typeof initialRule.value==="boolean"?String(initialRule.value):String(initialRule.value||"")
+  );
   const [busy,setBusy]=useState(false);
+  const [saveError,setSaveError]=useState("");
 
-  useEffect(()=>{setTitle(step.title);setDescription(step.description||"");setOwner(step.ownerKind);setType(step.stepType);setMode(step.requirementMode);},[step]);
+  useEffect(()=>{
+    const rule=step.visibilityRule||{};
+    setTitle(step.title);
+    setDescription(step.description||"");
+    setOwner(step.ownerKind);
+    setType(step.stepType);
+    setMode(step.requirementMode);
+    setConditionSource(rule.source==="ministerial_application"?"ministerial_application":"getting_acquainted");
+    setConditionFieldKey(String(rule.field||""));
+    setConditionOperator(
+      ["equals","not_equals","is_true","is_false","is_set","is_not_set"].includes(String(rule.operator))
+        ? String(rule.operator) as PathwayConditionOperator
+        : "equals"
+    );
+    setConditionValue(typeof rule.value==="boolean"?String(rule.value):String(rule.value||""));
+    setSaveError("");
+  },[step]);
+
+  const availableConditionFields=fieldsForConditionSource(conditionSource);
+  const selectedConditionField=conditionField(conditionSource,conditionFieldKey);
+  const comparisonNeedsValue=conditionOperator==="equals"||conditionOperator==="not_equals";
+
+  function changeConditionSource(next:PathwayConditionSource){
+    setConditionSource(next);
+    const first=fieldsForConditionSource(next)[0];
+    setConditionFieldKey(first?.key||"");
+    setConditionOperator("equals");
+    setConditionValue(first?.valueType==="boolean"?"true":first?.valueType==="yes_no"?"yes":first?.options?.[0]?.value||"");
+  }
+
+  function changeConditionField(next:string){
+    setConditionFieldKey(next);
+    const field=conditionField(conditionSource,next);
+    setConditionOperator("equals");
+    setConditionValue(field?.valueType==="boolean"?"true":field?.valueType==="yes_no"?"yes":field?.options?.[0]?.value||"");
+  }
+
+  function conditionRule(){
+    if(mode!=="conditional")return {};
+    const field=conditionField(conditionSource,conditionFieldKey);
+    if(!field)throw new Error("Choose which applicant answer controls this conditional step.");
+
+    const rule:Record<string,unknown>={
+      source:conditionSource,
+      field:field.key,
+      operator:conditionOperator
+    };
+
+    if(comparisonNeedsValue){
+      if(field.valueType==="boolean")rule.value=conditionValue==="true";
+      else{
+        if(!conditionValue.trim())throw new Error("Choose or enter the value for this conditional step.");
+        rule.value=conditionValue;
+      }
+    }
+    return rule;
+  }
 
   async function save(){
     setBusy(true);
+    setSaveError("");
     try{
+      const rule=conditionRule();
       await savePathwayStep({sectionId,stepId:step.id,title,description,ownerKind:owner,stepType:type,requirementMode:mode});
+      await savePathwayStepVisibilityRule(step.id,rule);
       await onRefresh();
+    }catch(err){
+      setSaveError(err instanceof Error?err.message:"Could not save this pathway step.");
     }finally{setBusy(false);}
   }
 
@@ -344,6 +419,42 @@ function StepEditor({
         <label>Owner<select value={owner} onChange={(e)=>setOwner(e.target.value)}>{OWNERS.map(([key,label])=><option key={key} value={key}>{label}</option>)}</select></label>
         <label>Type<select value={type} onChange={(e)=>setType(e.target.value)}>{STEP_TYPES.map(([key,label])=><option key={key} value={key}>{label}</option>)}</select></label>
         <label>Requirement<select value={mode} onChange={(e)=>setMode(e.target.value)}><option value="required">Required</option><option value="optional">Optional</option><option value="conditional">Conditional</option></select></label>
+
+        {mode==="conditional"&&<div className="pathway-condition-editor">
+          <div className="pathway-condition-heading">
+            <strong>Show this step when…</strong>
+            <span>Choose one applicant answer. More advanced multi-condition logic can be added later.</span>
+          </div>
+          <label>Source
+            <select value={conditionSource} onChange={(e)=>changeConditionSource(e.target.value as PathwayConditionSource)}>
+              {Object.entries(PATHWAY_CONDITION_SOURCE_LABELS).map(([key,label])=><option key={key} value={key}>{label}</option>)}
+            </select>
+          </label>
+          <label>Applicant answer
+            <select value={conditionFieldKey} onChange={(e)=>changeConditionField(e.target.value)}>
+              <option value="">Choose an answer…</option>
+              {availableConditionFields.map((field)=><option key={field.key} value={field.key}>{field.label.replace(/^.* · /,"")}</option>)}
+            </select>
+          </label>
+          <label>Condition
+            <select value={conditionOperator} onChange={(e)=>setConditionOperator(e.target.value as PathwayConditionOperator)}>
+              <option value="equals">Equals</option>
+              <option value="not_equals">Does not equal</option>
+              {selectedConditionField?.valueType==="boolean"&&<option value="is_true">Is true</option>}
+              {selectedConditionField?.valueType==="boolean"&&<option value="is_false">Is false</option>}
+              <option value="is_set">Has an answer</option>
+              <option value="is_not_set">Has no answer</option>
+            </select>
+          </label>
+          {comparisonNeedsValue&&<label>Value
+            {selectedConditionField?.valueType==="boolean"?<select value={conditionValue} onChange={(e)=>setConditionValue(e.target.value)}><option value="true">Yes</option><option value="false">No</option></select>
+              :selectedConditionField?.valueType==="yes_no"?<select value={conditionValue} onChange={(e)=>setConditionValue(e.target.value)}><option value="yes">Yes</option><option value="no">No</option></select>
+              :selectedConditionField?.valueType==="enum"?<select value={conditionValue} onChange={(e)=>setConditionValue(e.target.value)}>{selectedConditionField.options?.map((option)=><option key={option.value} value={option.value}>{option.label}</option>)}</select>
+              :<input value={conditionValue} onChange={(e)=>setConditionValue(e.target.value)} placeholder="Value to match"/>}
+          </label>}
+        </div>}
+
+        {saveError&&<div className="errors pathway-builder-control-error">{saveError}</div>}
         <div className="pathway-builder-actions">
           <button className="btn btn-secondary" type="button" disabled={busy||index===0} onClick={()=>void movePathwayItem("step",step.id,"up").then(onRefresh)}>↑</button>
           <button className="btn btn-secondary" type="button" disabled={busy||index===count-1} onClick={()=>void movePathwayItem("step",step.id,"down").then(onRefresh)}>↓</button>
