@@ -31,17 +31,13 @@ test("manual completion is limited to learning content, not dedicated workflows"
 test("applicant content route renders builder blocks and mark-complete flow",()=>{
   const app=read("apps/web/src/App.tsx");
   const page=read("apps/web/src/applicant/LivePathwayStep.tsx");
+  const blocks=read("apps/web/src/components/PathwayContentBlocks.tsx");
   const home=read("apps/web/src/applicant/LiveApplicantHome.tsx");
   assert.match(app,/\/me\/pathway\/:sectionKey\/:stepKey/);
-  assert.match(page,/heading/);
-  assert.match(page,/paragraph/);
-  assert.match(page,/image/);
-  assert.match(page,/video/);
-  assert.match(page,/file/);
-  assert.match(page,/link/);
-  assert.match(page,/callout/);
-  assert.match(page,/checklist/);
-  assert.match(page,/acknowledgement/);
+  for(const type of ["heading","paragraph","image","video","file","link","callout","checklist","acknowledgement"]){
+    assert.match(blocks,new RegExp('block\\.blockType === "'+type+'"'));
+  }
+  assert.match(page,/PathwayContentBlocks/);
   assert.match(page,/Mark complete & continue/);
   assert.match(page,/completeApplicantPathwayStep/);
   assert.match(home,/applicantStepPath/);
