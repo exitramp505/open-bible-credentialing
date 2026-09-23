@@ -2275,3 +2275,157 @@ form .row { gap: var(--obe-space-4); }
     margin-top: 0;
   }
 }
+
+
+.pathway-content-builder {
+  margin: var(--obe-space-3) 0 0;
+  border-top: 1px solid #eef1f6;
+}
+.pathway-content-builder > summary,
+.pathway-builder-archive > summary,
+.pathway-builder-mini-archive > summary {
+  cursor: pointer;
+  color: var(--obe-navy);
+  font-weight: 900;
+}
+.pathway-content-builder > summary {
+  padding: var(--obe-space-3) 0 0;
+}
+.pathway-content-builder > summary span,
+.pathway-builder-archive > summary span {
+  color: var(--obe-muted);
+  font-size: var(--obe-type-label);
+  font-weight: 800;
+}
+.pathway-content-builder-body {
+  display: grid;
+  gap: var(--obe-space-3);
+  margin-top: var(--obe-space-3);
+}
+.pathway-content-block {
+  padding: var(--obe-space-3);
+  border: 1px solid var(--obe-line);
+  border-radius: 12px;
+  background: #fbfcfe;
+}
+.pathway-content-block-head {
+  display: flex;
+  justify-content: space-between;
+  gap: var(--obe-space-3);
+  align-items: baseline;
+  margin-bottom: var(--obe-space-3);
+}
+.pathway-content-block-head strong { color: var(--obe-navy); }
+.pathway-content-block-head .supporting-meta {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.pathway-content-block-fields {
+  display: grid;
+  grid-template-columns: repeat(2,minmax(0,1fr));
+  gap: var(--obe-space-3);
+}
+.pathway-content-block-fields label { margin: 0; }
+.pathway-content-wide { grid-column: 1 / -1; }
+.pathway-content-block .pathway-builder-actions {
+  margin-top: var(--obe-space-3);
+}
+.pathway-builder-archive > summary {
+  list-style: none;
+}
+.pathway-builder-archive > summary::-webkit-details-marker,
+.pathway-builder-mini-archive > summary::-webkit-details-marker,
+.pathway-content-builder > summary::-webkit-details-marker {
+  display: none;
+}
+.pathway-builder-archive-body,
+.pathway-builder-archive-list {
+  display: grid;
+  gap: var(--obe-space-2);
+  margin-top: var(--obe-space-3);
+}
+.pathway-builder-archive-row {
+  padding: var(--obe-space-3);
+  border: 1px solid var(--obe-line);
+  border-radius: 12px;
+  background: #fbfcfe;
+  display: flex;
+  gap: var(--obe-space-3);
+  align-items: center;
+  justify-content: space-between;
+}
+.pathway-builder-archive-row > span {
+  min-width: 0;
+}
+.pathway-builder-archive-row strong,
+.pathway-builder-archive-row small {
+  display: block;
+}
+.pathway-builder-archive-row small {
+  margin-top: var(--obe-space-1);
+  color: var(--obe-muted);
+  font-size: var(--obe-type-label);
+}
+.pathway-builder-mini-archive {
+  padding-top: var(--obe-space-2);
+  border-top: 1px solid var(--obe-line);
+}
+.btn.danger {
+  border-color: #efb6b6;
+  color: #9f1239;
+  background: #fff7f7;
+}
+.btn.danger:hover { background: #fff1f2; }
+
+.organization-district-groups {
+  display: grid;
+  gap: var(--obe-space-4);
+}
+.organization-district-group {
+  border: 1px solid var(--obe-line);
+  border-radius: 14px;
+  overflow: hidden;
+  background: #fff;
+}
+.organization-district-group-head {
+  padding: var(--obe-space-3) var(--obe-space-4);
+  background: #fbfcfe;
+  border-bottom: 1px solid var(--obe-line);
+}
+.organization-district-group-head h3 { margin: 0; }
+.organization-district-row {
+  display: grid;
+  grid-template-columns: minmax(220px,1fr) minmax(260px,1fr) auto;
+  gap: var(--obe-space-4);
+  align-items: end;
+  padding: var(--obe-space-3) var(--obe-space-4);
+  border-bottom: 1px solid #eef1f6;
+}
+.organization-district-row:last-child { border-bottom: 0; }
+.organization-district-row label { margin: 0; }
+.organization-district-assignment strong,
+.organization-district-assignment span {
+  display: block;
+}
+.organization-district-assignment span {
+  margin-top: var(--obe-space-1);
+  color: var(--obe-muted);
+  font-size: var(--obe-type-label);
+}
+.organization-unassigned {
+  color: var(--obe-warn);
+  font-weight: 800;
+}
+
+@media (max-width: 860px) {
+  .pathway-content-block-fields,
+  .organization-district-row {
+    grid-template-columns: 1fr;
+  }
+  .pathway-builder-archive-row,
+  .pathway-content-block-head {
+    align-items: stretch;
+    flex-direction: column;
+  }
+}
