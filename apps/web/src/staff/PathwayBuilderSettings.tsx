@@ -19,6 +19,7 @@ import {
   savePathwayBlock,
   savePathwaySection,
   savePathwayStep,
+  savePathwayStepAction,
   savePathwayStepVisibilityRule,
   setPathwayItemEnabled,
   type PathwayBlockType,
@@ -74,6 +75,15 @@ const STEP_TYPES=[
   ["assessment","Assessment"],
   ["interview","Interview"],
   ["manual_verification","Manual verification"]
+] as const;
+
+const NATIVE_APPLICANT_ACTIONS=[
+  ["","No native workflow"],
+  ["/me/application","Ministerial application"],
+  ["/me/uploads","Document uploads"],
+  ["/me/references","References"],
+  ["/me/doctrine","Doctrine assessment"],
+  ["/me/sit-waiver","Secular Income Tithe Waiver"]
 ] as const;
 
 const BLOCK_TYPES:Array<{key:PathwayBlockType;label:string}>=[
@@ -343,6 +353,8 @@ function StepEditor({
   const [owner,setOwner]=useState(step.ownerKind);
   const [type,setType]=useState(step.stepType);
   const [mode,setMode]=useState(step.requirementMode);
+  const [nativeRoute,setNativeRoute]=useState(String(step.config?.nativeRoute||""));
+  const [externalUrl,setExternalUrl]=useState(String(step.config?.externalUrl||""));
   const [conditionSource,setConditionSource]=useState<PathwayConditionSource>(
     initialRule.source==="ministerial_application"?"ministerial_application":"getting_acquainted"
   );
@@ -365,6 +377,8 @@ function StepEditor({
     setOwner(step.ownerKind);
     setType(step.stepType);
     setMode(step.requirementMode);
+    setNativeRoute(String(step.config?.nativeRoute||""));
+    setExternalUrl(String(step.config?.externalUrl||""));
     setConditionSource(rule.source==="ministerial_application"?"ministerial_application":"getting_acquainted");
     setConditionFieldKey(String(rule.field||""));
     setConditionOperator(
@@ -379,6 +393,8 @@ function StepEditor({
   const availableConditionFields=fieldsForConditionSource(conditionSource);
   const selectedConditionField=conditionField(conditionSource,conditionFieldKey);
   const comparisonNeedsValue=conditionOperator==="equals"||conditionOperator==="not_equals";
+  const showActionDestination=(owner==="applicant"||owner==="shared")
+    && !["content","video","acknowledgement"].includes(type);
 
   function changeConditionSource(next:PathwayConditionSource){
     setConditionSource(next);
@@ -423,6 +439,10 @@ function StepEditor({
       const rule=conditionRule();
       await savePathwayStep({sectionId,stepId:step.id,title,description,ownerKind:owner,stepType:type,requirementMode:mode});
       await savePathwayStepVisibilityRule(step.id,rule);
+      await savePathwayStepAction(step.id,{
+        nativeRoute:showActionDestination?nativeRoute:null,
+        externalUrl:showActionDestination?externalUrl:null
+      });
       await onRefresh();
     }catch(err){
       setSaveError(err instanceof Error?err.message:"Could not save this pathway step.");
@@ -455,6 +475,25 @@ function StepEditor({
         <label>Owner<select value={owner} onChange={(e)=>setOwner(e.target.value)}>{OWNERS.map(([key,label])=><option key={key} value={key}>{label}</option>)}</select></label>
         <label>Type<select value={type} onChange={(e)=>setType(e.target.value)}>{STEP_TYPES.map(([key,label])=><option key={key} value={key}>{label}</option>)}</select></label>
         <label>Requirement<select value={mode} onChange={(e)=>setMode(e.target.value)}><option value="required">Required</option><option value="optional">Optional</option><option value="conditional">Conditional</option></select></label>
+
+        {showActionDestination&&<div className="pathway-action-editor">
+          <div className="pathway-condition-heading">
+            <strong>Applicant action destination</strong>
+            <span>Connect this step to one built-in applicant workflow or an HTTPS external destination.</span>
+          </div>
+          <label>Native workflow
+            <select value={nativeRoute} onChange={(e)=>{setNativeRoute(e.target.value);if(e.target.value)setExternalUrl("");}}>
+              {NATIVE_APPLICANT_ACTIONS.map(([value,label])=><option key={value||"none"} value={value}>{label}</option>)}
+            </select>
+          </label>
+          <label>External URL
+            <input type="url" placeholder="https://…" value={externalUrl} disabled={Boolean(nativeRoute)} onChange={(e)=>{setExternalUrl(e.target.value);if(e.target.value)setNativeRoute("");}}/>
+          </label>
+          {(nativeRoute||externalUrl)&&<div className="pathway-action-summary">
+            <span>Applicant action:</span>
+            <strong>{nativeRoute?NATIVE_APPLICANT_ACTIONS.find(([value])=>value===nativeRoute)?.[1]||nativeRoute:externalUrl}</strong>
+          </div>}
+        </div>}
 
         {mode==="conditional"&&<div className="pathway-condition-editor">
           <div className="pathway-condition-heading">
