@@ -240,6 +240,8 @@ Applicant-side native content uses the pathway version already assigned to the a
 
 Native content completion is recorded by stable section/step keys rather than a revision-specific step UUID. This preserves completion when a same-label correction revision is published. Manual **Mark complete & continue** is allowed only for learning/content-style steps; forms, uploads, assessments, background checks, interviews, approvals, and other dedicated workflows keep their existing source-of-truth completion rules.
 
+Verified external/manual requirements can still use native pathway pages for instructions and a secure destination without pretending that opening the link completes the requirement. The current 2026.1 correction draft routes **Uniquely You** to the verified current Uniquely You online profile and routes the **Life Benefit Plan Beneficiary Form** to the current credentialing Jotform. These assessment/form steps do not show **Mark complete & continue**; the credentialing workflow confirms receipt separately. Sensitive beneficiary identifiers remain in the secure National form and must not be copied into the regional credentialing file.
+
 Pathway version and revision metadata remain internal and are not shown on applicant content pages.
 
 ### Pathwright content migration

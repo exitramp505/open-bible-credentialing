@@ -2,9 +2,11 @@ import {useEffect,useMemo,useState} from "react";
 import {Link,Navigate,useNavigate,useParams} from "react-router-dom";
 import {
   applicantStepPath,
+  canManuallyCompletePathwayStep,
   completeApplicantPathwayStep,
   getApplicantPathway,
   isNativeLearningStep,
+  pathwayStepActionLabel,
   type ApplicantPathway,
   type ApplicantPathwayStep
 } from "../lib/applicantPathway";
@@ -45,6 +47,7 @@ export default function LivePathwayStep(){
   const step=useMemo(()=>section?.steps.find((item)=>item.stepKey===stepKey)||null,[section,stepKey]);
   const next=pathway&&step?nextLearningStep(pathway,step):null;
   const buttonLabel=step?.blocks.find((block)=>block.blockType==="acknowledgement")?.content.buttonLabel;
+  const manualCompletion=step?canManuallyCompletePathwayStep(step):false;
 
   async function complete(){
     if(!step||!section)return;
@@ -73,12 +76,18 @@ export default function LivePathwayStep(){
 
     <article className="card pathway-content-surface">
       <PathwayContentBlocks blocks={step.blocks}/>
-      {step.externalUrl&&<p className="pathway-content-link"><a className="btn btn-secondary" href={step.externalUrl} target="_blank" rel="noreferrer">Open resource</a></p>}
+      {step.externalUrl&&<p className="pathway-content-link"><a className="btn btn-secondary" href={step.externalUrl} target="_blank" rel="noreferrer">{pathwayStepActionLabel(step)}</a></p>}
     </article>
 
     <div className="pathway-content-completion">
-      {step.complete?<span className="inline-status complete">Complete</span>:<span className="muted">When you finish this material, mark the step complete.</span>}
-      <button className="btn btn-primary" type="button" disabled={busy} onClick={()=>void complete()}>{busy?"Saving…":text(buttonLabel)||"Mark complete & continue"}</button>
+      {step.complete
+        ? <span className="inline-status complete">Complete</span>
+        : manualCompletion
+          ? <span className="muted">When you finish this material, mark the step complete.</span>
+          : <span className="muted">This external requirement is confirmed separately by your credentialing team.</span>}
+      {manualCompletion
+        ? <button className="btn btn-primary" type="button" disabled={busy} onClick={()=>void complete()}>{busy?"Saving…":text(buttonLabel)||"Mark complete & continue"}</button>
+        : <Link className="btn btn-secondary" to="/me">Back to my pathway</Link>}
     </div>
   </div>;
 }
