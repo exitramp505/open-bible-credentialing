@@ -53,5 +53,5 @@ export function applicantStepPath(sectionKey: string, stepKey: string) {
 }
 
 export function isNativeLearningStep(step: ApplicantPathwayStep) {
-  return step.blocks.length > 0 || ["content","video","external_link","acknowledgement"].includes(step.stepType);
+  return step.blocks.length > 0 || Boolean(step.externalUrl);
 }
