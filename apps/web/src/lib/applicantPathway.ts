@@ -55,3 +55,15 @@ export function applicantStepPath(sectionKey: string, stepKey: string) {
 export function isNativeLearningStep(step: ApplicantPathwayStep) {
   return step.blocks.length > 0 || Boolean(step.externalUrl);
 }
+
+export function canManuallyCompletePathwayStep(step: ApplicantPathwayStep) {
+  return ["content","video","external_link","acknowledgement"].includes(step.stepType);
+}
+
+export function pathwayStepActionLabel(step: ApplicantPathwayStep) {
+  if (step.stepType === "form") return "Open form";
+  if (step.stepType === "assessment") return "Open assessment";
+  if (step.stepType === "payment") return "Open payment";
+  if (step.stepType === "upload") return "Open upload";
+  return "Open resource";
+}
