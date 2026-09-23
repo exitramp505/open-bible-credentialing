@@ -2683,3 +2683,46 @@ form .row { gap: var(--obe-space-4); }
   border: 0;
   display: block;
 }
+
+
+/* Pathway Builder conditional rules */
+.pathway-condition-editor {
+  grid-column: 1 / -1;
+  display: grid;
+  grid-template-columns: repeat(4,minmax(0,1fr));
+  gap: var(--obe-space-3);
+  padding: var(--obe-space-3);
+  border: 1px solid #e7d7a7;
+  border-radius: 12px;
+  background: var(--obe-cream);
+}
+.pathway-condition-heading {
+  grid-column: 1 / -1;
+  display: grid;
+  gap: var(--obe-space-1);
+}
+.pathway-condition-heading strong {
+  color: var(--obe-navy);
+}
+.pathway-condition-heading span {
+  color: var(--obe-muted);
+  font-size: var(--obe-type-label);
+}
+.pathway-condition-editor label {
+  margin: 0;
+}
+.pathway-builder-control-error {
+  grid-column: 1 / -1;
+  margin: 0;
+}
+
+@media (max-width: 960px) {
+  .pathway-condition-editor {
+    grid-template-columns: repeat(2,minmax(0,1fr));
+  }
+}
+@media (max-width: 620px) {
+  .pathway-condition-editor {
+    grid-template-columns: 1fr;
+  }
+}
