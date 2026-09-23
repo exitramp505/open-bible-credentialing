@@ -250,6 +250,15 @@ The first migration wave targets:
 - Our Statements
 - Statement of Faith
 
+The second migration wave adds:
+
+- Official Statements
+- Ministerial Covenant of Ethics / ministerial standards
+- Before you begin the ministerial application
+- Prepare for the Doctrine Assessment
+
+Where the live credentialing platform already has a native workflow, migrated Pathwright content should prepare the applicant for that workflow rather than duplicate it. For example, the ministerial application lesson explains the native autosave/sealed-submission behavior, while the doctrine-preparation lesson mirrors the current assessment rules and points applicants into the existing doctrine assessment.
+
 Content imports go into a **correction draft** of the current version and remain unpublished until the imported material and external links are reviewed. Obsolete Pathwright-specific instructions such as the Pathwright discussion box should be adapted to the current credentialing platform rather than reproduced.
 
 Master Administrators can open an **Applicant view preview** for any selected pathway revision. The preview reuses the same native content renderer as the applicant experience, but completion actions are disabled and the preview is clearly marked as administrator-only. Internal migration/review notes belong in version metadata or the audit history, never in applicant-facing content.
