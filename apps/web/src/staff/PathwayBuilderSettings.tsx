@@ -17,6 +17,7 @@ import {
   savePathwayBlock,
   savePathwaySection,
   savePathwayStep,
+  savePathwayStepVisibilityRule,
   setPathwayItemEnabled,
   type PathwayBlockType,
   type PathwayBuilderData,
@@ -26,6 +27,13 @@ import {
 } from "../lib/pathwayBuilder";
 import PathwayContentBlocks from "../components/PathwayContentBlocks";
 import { uploadPathwayAsset } from "../lib/pathwayAssets";
+import {
+  conditionField,
+  fieldsForConditionSource,
+  PATHWAY_CONDITION_SOURCE_LABELS,
+  type PathwayConditionOperator,
+  type PathwayConditionSource
+} from "../lib/pathwayConditions";
 
 const PHASES=[
   ["entry_approval","Entry & approval"],
