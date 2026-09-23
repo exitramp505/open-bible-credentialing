@@ -8,7 +8,8 @@ import {
   type ApplicantPathway,
   type ApplicantPathwayStep
 } from "../lib/applicantPathway";
-import {getLiveAuthSession} from "../lib/liveApplicant";
+import {getLiveApplicantContext,getLiveAuthSession} from "../lib/liveApplicant";
+import {getLiveRegionContact,type RegionContact} from "../lib/regionContacts";
 import PathwayContentBlocks from "../components/PathwayContentBlocks";
 
 function text(value:unknown){return String(value||"");}
@@ -25,6 +26,7 @@ export default function LivePathwayStep(){
   const {sectionKey="",stepKey=""}=useParams();
   const navigate=useNavigate();
   const [pathway,setPathway]=useState<ApplicantPathway|null>(null);
+  const [regionContact,setRegionContact]=useState<RegionContact|null>(null);
   const [signedIn,setSignedIn]=useState(true);
   const [loading,setLoading]=useState(true);
   const [busy,setBusy]=useState(false);
@@ -35,8 +37,16 @@ export default function LivePathwayStep(){
       const auth=await getLiveAuthSession();
       if(!current)return;
       if(!auth){setSignedIn(false);return;}
-      const next=await getApplicantPathway();
-      if(current)setPathway(next);
+      const [next,context]=await Promise.all([getApplicantPathway(),getLiveApplicantContext()]);
+      if(!current)return;
+      setPathway(next);
+      if(context?.regionCode){
+        try{
+          setRegionContact(await getLiveRegionContact(context.regionCode));
+        }catch{
+          setRegionContact(null);
+        }
+      }
     }catch(err){if(current)setError(err instanceof Error?err.message:"Could not load this pathway step.");}
     finally{if(current)setLoading(false);}
   })();return()=>{current=false;};},[sectionKey,stepKey]);
@@ -75,6 +85,19 @@ export default function LivePathwayStep(){
       <PathwayContentBlocks blocks={step.blocks}/>
       {step.externalUrl&&<p className="pathway-content-link"><a className="btn btn-secondary" href={step.externalUrl} target="_blank" rel="noreferrer">Open resource</a></p>}
     </article>
+
+    <aside className="pathway-help-card">
+      <div>
+        <p className="eyebrow">Need help?</p>
+        <h2>Ask your credentialing team</h2>
+        <p className="muted">You do not have to figure out the pathway alone. Reach out whenever you have a question about this step or what comes next.</p>
+      </div>
+      <div className="pathway-help-actions">
+        {regionContact?.email&&<a className="btn btn-secondary" href={`mailto:${regionContact.email}?subject=${encodeURIComponent("Credentialing Pathway question · "+step.title)}`}>Email {regionContact.displayName}</a>}
+        {regionContact?.phone&&<a className="btn btn-secondary" href={`tel:${regionContact.phone.replace(/[^+\d]/g,"")}`}>Call {regionContact.phone}</a>}
+        {!regionContact?.email&&!regionContact?.phone&&<Link className="btn btn-secondary" to="/me">Return to my pathway</Link>}
+      </div>
+    </aside>
 
     <div className="pathway-content-completion">
       {step.complete?<span className="inline-status complete">Complete</span>:<span className="muted">When you finish this material, mark the step complete.</span>}
