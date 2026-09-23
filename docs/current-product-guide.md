@@ -226,6 +226,8 @@ Staff access is role-based and scoped.
 
 Do not create or expose passwords for users. Invitations and recovery should use secure authentication flows.
 
+Applicant credentialing invitations are possession-based secure links tied to one active invitation token and one invited email. After that token, email, expiration, and invited workflow state are validated server-side, the applicant may set their password and enter the pathway immediately. Do not add a second email-confirmation loop after the applicant has already followed the secure credentialing invitation.
+
 Transactional auth email must use custom SMTP / Resend rather than Supabase's development mailer.
 
 ## Roles
