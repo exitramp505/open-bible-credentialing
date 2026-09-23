@@ -407,8 +407,6 @@ function SectionEditor({
 
   return <section
     className={"pathway-builder-section"+(!section.enabled?" is-disabled":"")}
-    draggable={editable}
-    onDragStart={(event)=>{if(!editable)return;event.dataTransfer.effectAllowed="move";onSectionDragStart();}}
     onDragOver={(event)=>{if(!editable)return;event.preventDefault();event.dataTransfer.dropEffect="move";}}
     onDrop={(event)=>{if(!editable)return;event.preventDefault();onSectionDrop();}}
   >
@@ -417,7 +415,18 @@ function SectionEditor({
         {editable?<input className="pathway-builder-section-title" aria-label="Section title" value={title} onChange={(e)=>setTitle(e.target.value)}/>:<h3>{section.title}</h3>}
         {editable?<textarea aria-label="Section description" value={description} onChange={(e)=>setDescription(e.target.value)} placeholder="Optional section description"/>:section.description?<p className="muted">{section.description}</p>:null}
       </div>
-      <span className="inline-status">{PHASES.find(([key])=>key===section.staffPhaseKey)?.[1]||section.staffPhaseKey}</span>
+      <div className="pathway-builder-section-meta">
+        {editable&&<span
+          className="pathway-builder-section-handle"
+          draggable
+          role="button"
+          tabIndex={0}
+          aria-label="Drag section to reorder"
+          title="Drag section to reorder"
+          onDragStart={(event)=>{event.dataTransfer.effectAllowed="move";onSectionDragStart();}}
+        >⋮⋮</span>}
+        <span className="inline-status">{PHASES.find(([key])=>key===section.staffPhaseKey)?.[1]||section.staffPhaseKey}</span>
+      </div>
     </header>
 
     {editable&&<div className="pathway-builder-section-controls">
