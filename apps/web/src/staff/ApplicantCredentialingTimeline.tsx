@@ -1,4 +1,4 @@
-import {useEffect,useMemo,useState,type ReactNode} from "react";
+import {createContext,useContext,useEffect,useMemo,useState,type ReactNode} from "react";
 import {
   getStaffApplicant,
   resendStaffInvite,
@@ -8,7 +8,7 @@ import {
   type LiveStaffApplicantRow
 } from "../lib/staffApplicants";
 import type {LiveStaffContext} from "../lib/references";
-import {prettyWorkflow} from "../lib/credentialingProgress";
+import {nextApplicantAction,prettyWorkflow} from "../lib/credentialingProgress";
 import ApplicantReferencesStep from "./ApplicantReferencesStep";
 import ApplicantDoctrineStep from "./ApplicantDoctrineStep";
 import BackgroundCheckPanel from "./BackgroundCheckPanel";
@@ -17,6 +17,8 @@ import InterviewPacketPanel from "./InterviewPacketPanel";
 import InterviewCommitteePanel from "./InterviewCommitteePanel";
 import InterviewWorkspacePanel from "./InterviewWorkspacePanel";
 import ApplicantNotesPanel from "./ApplicantNotesPanel";
+
+const AttentionTaskContext=createContext<string|null>(null);
 
 type TaskStatusTone="complete"|"attention"|"active"|"waiting"|"manual"|"not-required";
 type TaskProps={
@@ -43,7 +45,8 @@ function statusTone(status:string):TaskStatusTone{
 }
 
 function Task({id,number,title,owner,status,tone,onToggle,open,children}:TaskProps){
-  const resolved=tone||statusTone(status);
+  const attentionTask=useContext(AttentionTaskContext);
+  const resolved=attentionTask===id?"attention":tone||statusTone(status);
   const expandable=Boolean(children);
   return <section id={"task-"+id} className={"credential-task "+resolved+(open?" open":"")}>
     <button type="button" className="credential-task-head" onClick={expandable?onToggle:undefined} aria-expanded={expandable?open:undefined}>
@@ -187,6 +190,8 @@ export default function ApplicantCredentialingTimeline({
   const canBackgroundReports=canManage||roles.has("regional_administrator")||roles.has("red");
   const canResolveDoctrineRed=roles.has("national_administrator")||roles.has("credentialing_manager")||roles.has("regional_administrator")||roles.has("red");
   const isNationalCommitteeAdmin=roles.has("national_credentialing_committee_admin")&&!roles.has("national_administrator");
+  const nextAction=nextApplicantAction(row);
+  const attentionTaskId=nextAction.attention==="staff"?taskIdForStep(nextAction.step):null;
 
   async function loadDetail(){
     setLoadingDetail(true);
@@ -303,7 +308,7 @@ export default function ApplicantCredentialingTimeline({
     {canRed&&<button className="btn btn-secondary" disabled={busy} onClick={()=>void resendInvite()}>Create and send a new invitation</button>}
   </>:<p className="muted">Account activation is {intakeStatus(row,"account").toLowerCase()}.</p>;
 
-  return <div className="credential-timeline">
+  return <AttentionTaskContext.Provider value={attentionTaskId}><div className="credential-timeline">
     {error&&<div className="errors">{error}</div>}
     {notice&&<div className="ok">{notice}</div>}
     {inviteUrl&&<div className="committee-access-box"><strong>Applicant invitation</strong><input readOnly value={inviteUrl}/><div className="actions"><button className="btn btn-secondary" onClick={()=>void navigator.clipboard.writeText(inviteUrl)}>Copy invitation link</button></div></div>}
@@ -365,5 +370,5 @@ export default function ApplicantCredentialingTimeline({
       <ApplicantNotesPanel applicationId={row.applicationId} onCountChange={setNoteCount}/>
       {noteCount>0&&<p className="muted">{noteCount} note{noteCount===1?"":"s"} on this file.</p>}
     </section>
-  </div>;
+  </div></AttentionTaskContext.Provider>;
 }
