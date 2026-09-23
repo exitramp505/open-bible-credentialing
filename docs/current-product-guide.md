@@ -189,6 +189,30 @@ Some requirements have native platform status today. Others are still external/m
 
 Examples still transitioning from external/manual tracking include some Pathwright learning content, education verification, application fee, Uniquely You, and portions of New Ministers Orientation.
 
+
+## Admin Pathway Builder
+
+The credentialing pathway is becoming administrator-configurable rather than permanently hard-coded.
+
+The builder lives inside **Settings**, not as a new top-level navigation destination. Master Administrators can manage the national pathway structure.
+
+Core rules:
+
+- the five staff-facing lifecycle phases remain stable administrative structure
+- pathway versions contain editable sections and steps inside that lifecycle
+- published versions are immutable
+- edits happen in a draft copied from an existing published/retired version
+- publishing a new version affects new applicants only
+- existing applicants remain assigned to the version they started on unless an administrator explicitly migrates them later
+- the applicant does not need to see pathway version numbers
+- staff applicant cards and files show the assigned pathway version subtly for internal reference
+- disabled sections/steps remain part of the draft definition rather than being silently deleted
+- future content/rules/form-building should extend the versioned model rather than bypass it
+
+Initial builder step metadata includes owner, step type, requirement mode, staff lifecycle phase, ordering, enabled state, and room for completion/visibility/configuration rules.
+
+The initial seeded version is **2026.1**, based on the documented current credentialing / Pathwright sequence.
+
 ## Interview philosophy
 
 The credential interview is the final regional interview step.
