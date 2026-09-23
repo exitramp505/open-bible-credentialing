@@ -18,7 +18,7 @@ import InterviewCommitteePanel from "./InterviewCommitteePanel";
 import InterviewWorkspacePanel from "./InterviewWorkspacePanel";
 import ApplicantNotesPanel from "./ApplicantNotesPanel";
 
-type TaskStatusTone="complete"|"active"|"waiting"|"manual"|"not-required";
+type TaskStatusTone="complete"|"attention"|"active"|"waiting"|"manual"|"not-required";
 type TaskProps={
   id:string;
   number:number;
@@ -35,6 +35,8 @@ function statusTone(status:string):TaskStatusTone{
   const value=status.toLowerCase();
   if(value.includes("complete")||value.includes("approved")||value.includes("credentialed")||value==="submitted"||value==="frozen")return "complete";
   if(value.includes("not required")||value.includes("none"))return "not-required";
+  if(value.includes("not requested")||value.includes("not started")||value==="waiting"||value.includes("waiting on applicant"))return "waiting";
+  if(value.includes("action required")||value.includes("action may be required")||value.includes("ready to schedule"))return "attention";
   if(value.includes("manual")||value.includes("external"))return "manual";
   if(value.includes("progress")||value.includes("review")||value.includes("ready")||value.includes("scheduled")||value.includes("requested")||value.includes("pending"))return "active";
   return "waiting";
@@ -45,7 +47,7 @@ function Task({id,number,title,owner,status,tone,onToggle,open,children}:TaskPro
   const expandable=Boolean(children);
   return <section id={"task-"+id} className={"credential-task "+resolved+(open?" open":"")}>
     <button type="button" className="credential-task-head" onClick={expandable?onToggle:undefined} aria-expanded={expandable?open:undefined}>
-      <span className="credential-task-number">{number}</span>
+      <span className="credential-task-number">{resolved==="complete"?"✓":number}</span>
       <span className="credential-task-copy"><strong>{title}</strong><small>{owner}</small></span>
       <span className={"credential-task-status "+resolved}>{status}</span>
       {expandable&&<span className="credential-task-chevron">{open?"−":"+"}</span>}
@@ -70,7 +72,7 @@ function answerText(value:unknown){
 function AnswerField({label,value}:{label:string;value:unknown}){
   const rendered=answerText(value);
   if(!rendered)return null;
-  return <div className="file-block"><p className="label">{label}</p><p>{rendered}</p></div>;
+  return <div className="file-block submitted-answer"><p className="label">{label}</p><p>{rendered}</p></div>;
 }
 
 function intakeStatus(row:LiveStaffApplicantRow,point:"submitted"|"routing"|"district"|"red"|"account"){
@@ -93,11 +95,18 @@ function requirementStatus(row:LiveStaffApplicantRow,key:"application"|"referenc
     return "In progress";
   }
   if(key==="references")return prettyWorkflow(row.referencesStatus||"Not started");
-  if(key==="doctrine")return prettyWorkflow(row.doctrineStatus||"Not started");
-  if(key==="background")return prettyWorkflow(row.backgroundStatus||"Not requested");
+  if(key==="doctrine"){
+    if(["awaiting_grading","grading_in_progress","referred_to_red"].includes(row.doctrineStatus||""))return "Action required · "+prettyWorkflow(row.doctrineStatus);
+    return prettyWorkflow(row.doctrineStatus||"Not started");
+  }
+  if(key==="background"){
+    if(["report_received","follow_up_required","applicant_reported_complete","under_review"].includes(row.backgroundStatus||""))return "Action required · "+prettyWorkflow(row.backgroundStatus);
+    return prettyWorkflow(row.backgroundStatus||"Not requested");
+  }
   if(key==="sit"){
     if(!row.sitWaiverStatus)return "Not started / may not apply";
     if(row.sitWaiverStatus==="not_applicable")return "Not required";
+    if(row.sitWaiverStatus==="submitted")return "Action required · Submitted";
     return prettyWorkflow(row.sitWaiverStatus);
   }
   if(key==="dr")return row.drOpenCount>0?row.drOpenCount+" open":"Not required";
@@ -149,11 +158,13 @@ function boardStatus(row:LiveStaffApplicantRow,key:"red"|"credential"|"dr"|"pack
 }
 
 export default function ApplicantCredentialingTimeline({
-  row,staff,initialStep,onChanged
+  row,staff,initialStep,focusStep,focusRequest,onChanged
 }:{
   row:LiveStaffApplicantRow;
   staff:LiveStaffContext;
   initialStep?:string|null;
+  focusStep?:string|null;
+  focusRequest?:number;
   onChanged?:()=>void|Promise<void>;
 }){
   const [detail,setDetail]=useState<LiveStaffApplicant|null>(null);
@@ -191,16 +202,27 @@ export default function ApplicantCredentialingTimeline({
   }
 
   useEffect(()=>{void loadDetail();},[row.applicationId]);
-  useEffect(()=>{
-    if(!initialStep)return;
+  function taskIdForStep(step:string){
     const map:Record<string,string>={
-      intake:"ga",application:"application",references:"references",doctrine:"doctrine",dr:"dr",sit:"sit",
+      intake:"ga",account:"account",application:"application",references:"references",doctrine:"doctrine",dr:"dr",sit:"sit",
       packet:"packet",background:"background",interview:"interview",board:"regional-board",notes:"notes"
     };
-    const id=map[initialStep]||initialStep;
+    return map[step]||step;
+  }
+
+  function openAndFocusStep(step:string){
+    const id=taskIdForStep(step);
     setOpen((current)=>new Set(current).add(id));
     requestAnimationFrame(()=>document.getElementById("task-"+id)?.scrollIntoView({behavior:"smooth",block:"center"}));
+  }
+
+  useEffect(()=>{
+    if(initialStep)openAndFocusStep(initialStep);
   },[initialStep]);
+
+  useEffect(()=>{
+    if(focusStep&&focusRequest)openAndFocusStep(focusStep);
+  },[focusStep,focusRequest]);
 
   function toggle(id:string){
     setOpen((current)=>{const next=new Set(current);if(next.has(id))next.delete(id);else next.add(id);return next;});
@@ -248,11 +270,14 @@ export default function ApplicantCredentialingTimeline({
   const pastor=(answers.pastor||{}) as Record<string,unknown>;
   const marital=(answers.marital||{}) as Record<string,unknown>;
 
-  const gettingAcquaintedBody=loadingDetail?<p className="muted">Loading Getting Acquainted…</p>:detail?<div className="file-panel compact-file-panel">
-    <section><h3>Call and preparation</h3><AnswerField label="God's call" value={answers.godsCall}/><AnswerField label="Why seeking a credential" value={answers.whySeekingCredential}/><AnswerField label="Ministry preparation" value={answers.ministryPreparation}/><AnswerField label="Family attitude toward ministry" value={answers.familyAttitude}/></section>
-    <section><h3>Church and Open Bible</h3><AnswerField label="Church" value={answers.churchName}/><AnswerField label="Pastor" value={pastor.name}/><AnswerField label="Pastor email" value={pastor.email}/><AnswerField label="Pastor supportive" value={pastor.supportive}/></section>
-    <section><h3>Identity and contact</h3><AnswerField label="Legal name" value={answers.legalName}/><AnswerField label="Preferred name" value={answers.preferredName}/><AnswerField label="Email" value={answers.email}/><AnswerField label="Phone" value={answers.phone}/><AnswerField label="Address" value={[address.line1,address.line2,address.city,address.state,address.postalCode].filter(Boolean).join(", ")}/></section>
-    <section><h3>Family</h3><AnswerField label="Marital status" value={marital.status}/><AnswerField label="Spouse" value={answers.spouseName}/></section>
+  const gettingAcquaintedBody=loadingDetail?<p className="muted">Loading Getting Acquainted…</p>:detail?<div className="submitted-form-response">
+    <div className="submitted-form-response-head"><span>Submitted form</span><strong>Getting Acquainted</strong></div>
+    <div className="file-panel compact-file-panel">
+      <section><h3>Call and preparation</h3><AnswerField label="God's call" value={answers.godsCall}/><AnswerField label="Why seeking a credential" value={answers.whySeekingCredential}/><AnswerField label="Ministry preparation" value={answers.ministryPreparation}/><AnswerField label="Family attitude toward ministry" value={answers.familyAttitude}/></section>
+      <section><h3>Church and Open Bible</h3><AnswerField label="Church" value={answers.churchName}/><AnswerField label="Pastor" value={pastor.name}/><AnswerField label="Pastor email" value={pastor.email}/><AnswerField label="Pastor supportive" value={pastor.supportive}/></section>
+      <section><h3>Identity and contact</h3><AnswerField label="Legal name" value={answers.legalName}/><AnswerField label="Preferred name" value={answers.preferredName}/><AnswerField label="Email" value={answers.email}/><AnswerField label="Phone" value={answers.phone}/><AnswerField label="Address" value={[address.line1,address.line2,address.city,address.state,address.postalCode].filter(Boolean).join(", ")}/></section>
+      <section><h3>Family</h3><AnswerField label="Marital status" value={marital.status}/><AnswerField label="Spouse" value={answers.spouseName}/></section>
+    </div>
   </div>:<p className="muted">Applicant detail is unavailable.</p>;
 
   const routingBody=detail?.workflowState==="awaiting_routing"&&canManage?<>
