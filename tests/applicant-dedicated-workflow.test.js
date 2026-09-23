@@ -26,11 +26,13 @@ test("opening an applicant card navigates to a dedicated applicant file",()=>{
   assert.doesNotMatch(page,/\/staff\?app=/);
 });
 
-test("dedicated applicant file keeps one do-next pointer",()=>{
+test("dedicated applicant file keeps one expandable do-next action",()=>{
   assert.match(page,/nextApplicantAction/);
-  assert.match(page,/className="applicant-file-next"/);
+  assert.match(page,/applicant-file-next/);
   assert.match(page,/<small>Do next<\/small>/);
-  assert.match(page,/\?step=/);
+  assert.match(page,/nextExpanded/);
+  assert.match(page,/focusStep/);
+  assert.match(page,/Work on this task|Open next step/);
 });
 
 test("timeline contains five subtle ordered phases",()=>{
