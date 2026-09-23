@@ -225,6 +225,24 @@ Native content completion is recorded by stable section/step keys rather than a 
 
 Pathway version and revision metadata remain internal and are not shown on applicant content pages.
 
+### Pathwright content migration
+
+Legacy Pathwright content is migrated into native pathway blocks in reviewable waves rather than copied blindly into production.
+
+The first migration wave targets:
+
+- Introduction to Pathway to Credentials
+- Levels of Credentials
+- Open Bible Manual
+- Our Statements
+- Statement of Faith
+
+Content imports go into a **correction draft** of the current version and remain unpublished until the imported material and external links are reviewed. Obsolete Pathwright-specific instructions such as the Pathwright discussion box should be adapted to the current credentialing platform rather than reproduced.
+
+The current Open Bible Manual page is the authoritative external link for the manual and statement material. Formal subscriptions to the Statements of Faith, Ministerial Covenant of Ethics, and Official Statements remain in the ministerial application as the source of truth rather than being duplicated as a second legal/credentialing affirmation in learning content.
+
+Legacy education/course links shown in old Pathwright content must be verified before the correction revision is published.
+
 The initial seeded version is **2026.1**, based on the documented current credentialing / Pathwright sequence.
 
 ### Organization setup is separate from pathway versions
