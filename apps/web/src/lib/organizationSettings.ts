@@ -4,6 +4,7 @@ export type DistrictDirectorAssignment = {
   userId: string;
   name: string;
   email: string;
+  status: "active" | "invited";
 };
 
 export type MasterDistrictSetting = {
