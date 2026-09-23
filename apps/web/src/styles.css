@@ -2750,7 +2750,7 @@ form .row { gap: var(--obe-space-4); }
 }
 .pathway-history-marker {
   color: var(--obe-gold);
-  font-size: 24px;
+  font-size: var(--obe-type-title);
   line-height: 1;
 }
 .pathway-history-main {
