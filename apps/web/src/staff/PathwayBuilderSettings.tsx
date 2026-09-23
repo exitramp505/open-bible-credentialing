@@ -458,6 +458,7 @@ export default function PathwayBuilderSettings(){
   const [correctionNote,setCorrectionNote]=useState("");
   const [newSection,setNewSection]=useState("");
   const [previewOpen,setPreviewOpen]=useState(false);
+  const [draggedSectionId,setDraggedSectionId]=useState<string|null>(null);
 
   async function refresh(versionId?:string|null){
     setError("");
@@ -525,6 +526,24 @@ export default function PathwayBuilderSettings(){
         : `Pathway ${selected.label} is now published.`);
     }catch(err){setError(err instanceof Error?err.message:"Could not publish the pathway.");}
     finally{setBusy(false);}
+  }
+
+  async function dropSection(targetId:string){
+    if(!selected||!editable||!draggedSectionId||draggedSectionId===targetId){setDraggedSectionId(null);return;}
+    const ids=selected.sections.map((item)=>item.id);
+    const from=ids.indexOf(draggedSectionId);
+    const to=ids.indexOf(targetId);
+    if(from<0||to<0){setDraggedSectionId(null);return;}
+    const [moved]=ids.splice(from,1);
+    ids.splice(to,0,moved);
+    setDraggedSectionId(null);
+    setBusy(true);
+    try{
+      await reorderPathwaySections(selected.id,ids);
+      await refresh(selected.id);
+    }catch(err){
+      setError(err instanceof Error?err.message:"Could not reorder pathway sections.");
+    }finally{setBusy(false);}
   }
 
   if(!data||!selected)return <section className="settings-section-card"><h2>Pathway Builder</h2>{error?<div className="errors">{error}</div>:<p className="muted">Loading pathway…</p>}</section>;
@@ -625,6 +644,8 @@ export default function PathwayBuilderSettings(){
           count={selected.sections.length}
           editable={editable}
           onRefresh={()=>refresh(selected.id)}
+          onSectionDragStart={()=>setDraggedSectionId(section.id)}
+          onSectionDrop={()=>void dropSection(section.id)}
         />)}
       </div>
 
