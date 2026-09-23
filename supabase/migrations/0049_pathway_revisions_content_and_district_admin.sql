@@ -749,7 +749,7 @@ returns void
 language plpgsql
 security definer
 set search_path=''
-as $
+as $$
 declare
   v_version_id uuid;
   v_parent_id uuid;
@@ -813,7 +813,7 @@ begin
     raise exception 'Unknown pathway item kind';
   end if;
 end;
-$;
+$$;
 
 revoke all on function public.move_pathway_item(text,uuid,text) from public,anon;
 grant execute on function public.move_pathway_item(text,uuid,text) to authenticated;
