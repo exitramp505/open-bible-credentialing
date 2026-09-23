@@ -34,8 +34,8 @@ as $$
   limit 1;
 $$;
 
-revoke all on function app_private.current_applicant_pathway_application() from public,anon;
-grant execute on function app_private.current_applicant_pathway_application() to authenticated,service_role;
+revoke all on function app_private.current_applicant_pathway_application() from public,anon,authenticated;
+grant execute on function app_private.current_applicant_pathway_application() to service_role;
 
 create or replace function public.current_applicant_pathway()
 returns jsonb
