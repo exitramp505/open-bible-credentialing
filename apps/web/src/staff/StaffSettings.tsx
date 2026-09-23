@@ -27,7 +27,7 @@ export default function StaffSettings() {
   const canManageUsers=Boolean(staff?.canManageAccounts);
   const roleKeys=new Set(staff?.roles.map((item)=>item.role) || []);
   const isMaster=roleKeys.has("national_administrator");
-  const canManageRegionalSettings=isMaster || roleKeys.has("red") || roleKeys.has("credentialing_manager");
+  const canManageRegionalSettings=roleKeys.has("national_administrator") || roleKeys.has("red") || roleKeys.has("credentialing_manager");
   const available=useMemo<Section[]>(()=>[
     "profile",
     ...(canManageRegionalSettings?["regional" as Section,"background" as Section]:[]),
