@@ -312,13 +312,19 @@ function StepEditor({
 
   return <div
     className={"pathway-builder-step"+(!step.enabled?" is-disabled":"")}
-    draggable={editable}
-    onDragStart={(event)=>{if(!editable)return;event.stopPropagation();event.dataTransfer.effectAllowed="move";onDragStart();}}
     onDragOver={(event)=>{if(!editable)return;event.preventDefault();event.stopPropagation();event.dataTransfer.dropEffect="move";}}
     onDrop={(event)=>{if(!editable)return;event.preventDefault();event.stopPropagation();onDrop();}}
   >
     <div className="pathway-builder-step-main">
-      <span className="pathway-builder-handle" aria-hidden="true" title={editable?"Drag to reorder":undefined}>⋮⋮</span>
+      <span
+        className="pathway-builder-handle"
+        draggable={editable}
+        role={editable?"button":undefined}
+        tabIndex={editable?0:undefined}
+        aria-label={editable?"Drag step to reorder":undefined}
+        title={editable?"Drag to reorder":undefined}
+        onDragStart={(event)=>{if(!editable)return;event.stopPropagation();event.dataTransfer.effectAllowed="move";onDragStart();}}
+      >⋮⋮</span>
       <div className="pathway-builder-step-copy">
         {editable?<input aria-label="Step title" value={title} onChange={(e)=>setTitle(e.target.value)}/>:<strong>{step.title}</strong>}
         {editable?<textarea aria-label="Step description" value={description} onChange={(e)=>setDescription(e.target.value)} placeholder="Optional applicant/staff instructions"/>:step.description?<small>{step.description}</small>:null}
