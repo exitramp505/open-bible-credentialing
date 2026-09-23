@@ -219,6 +219,12 @@ Initial builder step metadata includes owner, step type, requirement mode, staff
 
 The first native content-builder block types are: heading, paragraph, image, video, file/download, link/button, callout, checklist, and applicant acknowledgement. Applicant acknowledgements default to a **Mark complete & continue** action; the platform does not need to police whether every second of a video was watched.
 
+Applicant-side native content uses the pathway version already assigned to the applicant. Populated learning/content steps can appear on the applicant pathway home and open as native pathway pages. Empty placeholder content steps remain hidden until content is actually migrated.
+
+Native content completion is recorded by stable section/step keys rather than a revision-specific step UUID. This preserves completion when a same-label correction revision is published. Manual **Mark complete & continue** is allowed only for learning/content-style steps; forms, uploads, assessments, background checks, interviews, approvals, and other dedicated workflows keep their existing source-of-truth completion rules.
+
+Pathway version and revision metadata remain internal and are not shown on applicant content pages.
+
 The initial seeded version is **2026.1**, based on the documented current credentialing / Pathwright sequence.
 
 ### Organization setup is separate from pathway versions
