@@ -14,6 +14,8 @@ export type LiveStaffApplicantRow = {
   districtId: string | null;
   districtCode: string | null;
   districtName: string | null;
+  pathwayVersionId: string | null;
+  pathwayVersionLabel: string | null;
   submittedAt: string | null;
   updatedAt: string;
   needsDistrict: boolean;
@@ -50,6 +52,8 @@ export type LiveStaffApplicant = {
   districtId: string | null;
   districtCode: string | null;
   districtName: string | null;
+  pathwayVersionId: string | null;
+  pathwayVersionLabel: string | null;
   gettingAcquaintedAnswers: Record<string, unknown>;
   hasOpenException: boolean;
   exceptionKinds: Array<{ kind: string; status: string; triggerSource: string }>;

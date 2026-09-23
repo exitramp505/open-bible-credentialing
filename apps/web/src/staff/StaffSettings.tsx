@@ -5,13 +5,15 @@ import { getLiveAuthSession } from "../lib/liveApplicant";
 import { getLiveStaffContext, type LiveStaffContext } from "../lib/references";
 import { RegionalInformationSettings, BackgroundCheckSettings } from "./RegionalSettingsPanels";
 import UserAccessSettings from "./UserAccessSettings";
+import PathwayBuilderSettings from "./PathwayBuilderSettings";
 
-type Section = "profile" | "regional" | "background" | "users";
+type Section = "profile" | "regional" | "background" | "pathway" | "users";
 
 const SECTION_COPY: Record<Section,{label:string;description:string}> = {
   profile:{label:"My profile",description:"Name, email, and password"},
   regional:{label:"Regional information",description:"Credentialing office details"},
   background:{label:"Background checks",description:"Provider and applicant instructions"},
+  pathway:{label:"Pathway Builder",description:"Versions, sections, and steps"},
   users:{label:"User access",description:"Roles, regions, and invitations"}
 };
 
@@ -24,12 +26,14 @@ export default function StaffSettings() {
   const requested=(params.get("section")||"profile") as Section;
   const canManageUsers=Boolean(staff?.canManageAccounts);
   const roleKeys=new Set(staff?.roles.map((item)=>item.role) || []);
+  const isMaster=roleKeys.has("national_administrator");
   const canManageRegionalSettings=roleKeys.has("national_administrator") || roleKeys.has("red") || roleKeys.has("credentialing_manager");
   const available=useMemo<Section[]>(()=>[
     "profile",
     ...(canManageRegionalSettings?["regional" as Section,"background" as Section]:[]),
+    ...(isMaster?["pathway" as Section]:[]),
     ...(canManageUsers?["users" as Section]:[])
-  ],[canManageRegionalSettings,canManageUsers]);
+  ],[canManageRegionalSettings,canManageUsers,isMaster]);
   const section=available.includes(requested)?requested:"profile";
 
   useEffect(()=>{let current=true;void (async()=>{
@@ -70,6 +74,7 @@ export default function StaffSettings() {
         {section==="profile"&&<AccountSettingsPanel/>}
         {section==="regional"&&<RegionalInformationSettings/>}
         {section==="background"&&<BackgroundCheckSettings/>}
+        {section==="pathway"&&isMaster&&<PathwayBuilderSettings/>}
         {section==="users"&&canManageUsers&&<UserAccessSettings/>}
       </main>
     </div>

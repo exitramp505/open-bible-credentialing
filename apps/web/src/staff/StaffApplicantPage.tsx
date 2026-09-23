@@ -73,6 +73,7 @@ export default function StaffApplicantPage(){
         <p className="eyebrow">{row.displayId} · {row.regionName||"Region pending"}{row.districtCode?" · "+row.districtCode:""}</p>
         <h1>{row.applicantName}</h1>
         <p className="muted">{row.email}{row.credentialTypeName?" · "+row.credentialTypeName:""}</p>
+        {row.pathwayVersionLabel&&<p className="applicant-pathway-version file-version">Pathway {row.pathwayVersionLabel}</p>}
       </div>
       <div className="applicant-status-stack">
         {attentionLabel&&next&&<span className={"attention-pill "+next.attention}>{attentionLabel}</span>}
