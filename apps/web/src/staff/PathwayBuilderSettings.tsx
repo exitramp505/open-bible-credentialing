@@ -8,6 +8,7 @@ import {
   deleteArchivedPathwayItem,
   getPathwayBuilder,
   getPathwayBuilderHistory,
+  getPathwayVersionValidation,
   movePathwayBlock,
   movePathwayItem,
   publishPathwayVersion,
@@ -25,6 +26,7 @@ import {
   type PathwayContentBlock,
   type PathwayHistoryEvent,
   type PathwaySection,
+  type PathwayValidationResult,
   type PathwayStep
 } from "../lib/pathwayBuilder";
 import PathwayContentBlocks from "../components/PathwayContentBlocks";
@@ -618,6 +620,7 @@ function SectionEditor({
 export default function PathwayBuilderSettings(){
   const [data,setData]=useState<PathwayBuilderData|null>(null);
   const [history,setHistory]=useState<PathwayHistoryEvent[]>([]);
+  const [validation,setValidation]=useState<PathwayValidationResult|null>(null);
   const [selectedVersionId,setSelectedVersionId]=useState<string|null>(null);
   const [error,setError]=useState("");
   const [notice,setNotice]=useState("");
@@ -639,6 +642,11 @@ export default function PathwayBuilderSettings(){
         setHistory(await getPathwayBuilderHistory(next.selectedVersion.id));
       }catch{
         setHistory([]);
+      }
+      try{
+        setValidation(await getPathwayVersionValidation(next.selectedVersion.id));
+      }catch{
+        setValidation(null);
       }
     }catch(err){setError(err instanceof Error?err.message:"Could not load the pathway builder.");}
   }
@@ -686,13 +694,21 @@ export default function PathwayBuilderSettings(){
 
   async function publish(){
     if(!selected||selected.status!=="draft")return;
-    const correction=selected.draftKind==="correction";
-    const prompt=correction
-      ? `Publish correction revision ${selected.revisionNumber} of Pathway ${selected.label}? Applicants assigned to ${selected.label} will move to this corrected revision.`
-      : `Publish Pathway ${selected.label}? New applicants will receive this version. Existing applicants on earlier version labels stay where they are.`;
-    if(!window.confirm(prompt))return;
     setBusy(true);setError("");setNotice("");
     try{
+      const latestValidation=await getPathwayVersionValidation(selected.id);
+      setValidation(latestValidation);
+      if(latestValidation.blockerCount>0){
+        setError(`This draft has ${latestValidation.blockerCount} publish blocker${latestValidation.blockerCount===1?"":"s"}. Resolve the items in Publish readiness before publishing.`);
+        return;
+      }
+
+      const correction=selected.draftKind==="correction";
+      const prompt=correction
+        ? `Publish correction revision ${selected.revisionNumber} of Pathway ${selected.label}? Applicants assigned to ${selected.label} will move to this corrected revision.`
+        : `Publish Pathway ${selected.label}? New applicants will receive this version. Existing applicants on earlier version labels stay where they are.`;
+      if(!window.confirm(prompt))return;
+
       await publishPathwayVersion(selected.id);
       await refresh(selected.id);
       setNotice(correction
@@ -746,10 +762,45 @@ export default function PathwayBuilderSettings(){
         </div>
         <div className="pathway-builder-actions">
           <button className="btn btn-secondary" type="button" onClick={()=>setPreviewOpen((value)=>!value)}>{previewOpen?"Hide applicant preview":"Preview applicant view"}</button>
-          {editable&&<button className="btn btn-primary" type="button" disabled={busy} onClick={()=>void publish()}>{selected.draftKind==="correction"?"Publish correction":"Publish version"}</button>}
+          {editable&&<button className="btn btn-primary" type="button" disabled={busy||!validation||validation.blockerCount>0} onClick={()=>void publish()}>{selected.draftKind==="correction"?"Publish correction":"Publish version"}</button>}
         </div>
       </div>
     </section>
+
+    {editable&&<section className={"settings-section-card pathway-readiness-card "+(validation?.ready?"is-ready":"has-blockers")}>
+      <div className="settings-section-heading">
+        <div>
+          <p className="eyebrow">Pre-publish check</p>
+          <h3>Publish readiness</h3>
+          <p className="muted">The platform checks for incomplete applicant learning steps, missing links/media, empty enabled sections, and conditional steps that do not have a rule.</p>
+        </div>
+        {validation
+          ? <span className={"inline-status "+(validation.ready?"complete":"attention")}>{validation.ready?"Ready to publish":`${validation.blockerCount} blocker${validation.blockerCount===1?"":"s"}`}</span>
+          : <span className="inline-status">Checking…</span>}
+      </div>
+
+      {!validation?<p className="muted">Checking this revision…</p>:<>
+        {validation.blockers.length>0&&<div className="pathway-readiness-group">
+          <strong>Must fix before publishing</strong>
+          <div className="pathway-readiness-list">
+            {validation.blockers.map((issue,index)=><div className="pathway-readiness-issue blocker" key={issue.blockId||issue.stepId||issue.sectionId||`blocker-${index}`}>
+              <span aria-hidden="true">!</span>
+              <div><strong>{issue.stepTitle||issue.sectionTitle||"Pathway"}</strong><p>{issue.message}</p></div>
+            </div>)}
+          </div>
+        </div>}
+        {validation.warnings.length>0&&<details className="pathway-readiness-group">
+          <summary>Warnings ({validation.warningCount})</summary>
+          <div className="pathway-readiness-list">
+            {validation.warnings.map((issue,index)=><div className="pathway-readiness-issue warning" key={issue.blockId||issue.stepId||issue.sectionId||`warning-${index}`}>
+              <span aria-hidden="true">•</span>
+              <div><strong>{issue.stepTitle||issue.sectionTitle||"Pathway"}</strong><p>{issue.message}</p></div>
+            </div>)}
+          </div>
+        </details>}
+        {validation.ready&&validation.warningCount===0&&<div className="ok">No publish blockers or warnings were found for this revision.</div>}
+      </>}
+    </section>}
 
     {previewOpen&&<section className="settings-section-card pathway-builder-preview-shell">
       <div className="pathway-builder-preview-banner">
