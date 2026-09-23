@@ -383,7 +383,29 @@ function SectionEditor({
     }finally{setBusy(false);}
   }
 
-  return <section className={"pathway-builder-section"+(!section.enabled?" is-disabled":"")}>
+  async function dropStep(targetId:string){
+    if(!editable||!draggedStepId||draggedStepId===targetId){setDraggedStepId(null);return;}
+    const ids=section.steps.map((item)=>item.id);
+    const from=ids.indexOf(draggedStepId);
+    const to=ids.indexOf(targetId);
+    if(from<0||to<0){setDraggedStepId(null);return;}
+    const [moved]=ids.splice(from,1);
+    ids.splice(to,0,moved);
+    setDraggedStepId(null);
+    setBusy(true);
+    try{
+      await reorderPathwaySteps(section.id,ids);
+      await onRefresh();
+    }finally{setBusy(false);}
+  }
+
+  return <section
+    className={"pathway-builder-section"+(!section.enabled?" is-disabled":"")}
+    draggable={editable}
+    onDragStart={(event)=>{if(!editable)return;event.dataTransfer.effectAllowed="move";onSectionDragStart();}}
+    onDragOver={(event)=>{if(!editable)return;event.preventDefault();event.dataTransfer.dropEffect="move";}}
+    onDrop={(event)=>{if(!editable)return;event.preventDefault();onSectionDrop();}}
+  >
     <header className="pathway-builder-section-head">
       <div>
         {editable?<input className="pathway-builder-section-title" aria-label="Section title" value={title} onChange={(e)=>setTitle(e.target.value)}/>:<h3>{section.title}</h3>}
