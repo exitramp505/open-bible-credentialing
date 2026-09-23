@@ -8,6 +8,39 @@ function asText(value: unknown) {
   return String(value || "");
 }
 
+function videoEmbedUrl(value: string) {
+  try {
+    const url = new URL(value);
+    const host = url.hostname.toLowerCase().replace(/^www\./, "");
+
+    if (host === "youtu.be") {
+      const id = url.pathname.split("/").filter(Boolean)[0];
+      return id ? `https://www.youtube.com/embed/${encodeURIComponent(id)}` : null;
+    }
+
+    if (host === "youtube.com" || host === "m.youtube.com") {
+      if (url.pathname === "/watch") {
+        const id = url.searchParams.get("v");
+        return id ? `https://www.youtube.com/embed/${encodeURIComponent(id)}` : null;
+      }
+      const parts = url.pathname.split("/").filter(Boolean);
+      if (parts[0] === "embed" || parts[0] === "shorts") {
+        const id = parts[1];
+        return id ? `https://www.youtube.com/embed/${encodeURIComponent(id)}` : null;
+      }
+    }
+
+    if (host === "vimeo.com" || host === "player.vimeo.com") {
+      const parts = url.pathname.split("/").filter(Boolean);
+      const id = host === "player.vimeo.com" && parts[0] === "video" ? parts[1] : parts[0];
+      return id && /^\d+$/.test(id) ? `https://player.vimeo.com/video/${id}` : null;
+    }
+  } catch {
+    return null;
+  }
+  return null;
+}
+
 export function PathwayContentBlockView({ block }: { block: PathwayContentBlockLike }) {
   const content = block.content || {};
 
@@ -34,16 +67,28 @@ export function PathwayContentBlockView({ block }: { block: PathwayContentBlockL
     const url = asText(content.url);
     if (!url) return null;
     const direct = /\.(mp4|webm|ogg)(\?.*)?$/i.test(url);
+    const embed = direct ? null : videoEmbedUrl(url);
+    const label = asText(content.label) || "Pathway video";
     return (
       <div className="pathway-content-media">
         {direct ? (
           <video controls preload="metadata" src={url} />
+        ) : embed ? (
+          <div className="pathway-content-video-frame">
+            <iframe
+              src={embed}
+              title={label}
+              loading="lazy"
+              allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share"
+              allowFullScreen
+            />
+          </div>
         ) : (
           <a className="btn btn-secondary" href={url} target="_blank" rel="noreferrer">
             {asText(content.label) || "Watch video"}
           </a>
         )}
-        {direct && content.label ? <p className="muted">{asText(content.label)}</p> : null}
+        {(direct || embed) && content.label ? <p className="muted">{asText(content.label)}</p> : null}
       </div>
     );
   }
