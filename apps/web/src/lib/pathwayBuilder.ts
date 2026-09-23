@@ -188,6 +188,14 @@ export function savePathwayStepVisibilityRule(stepId: string, rule: Record<strin
   });
 }
 
+export function savePathwayStepAction(stepId: string, input: { nativeRoute?: string | null; externalUrl?: string | null }) {
+  return rpc<null>("save_pathway_step_action", {
+    p_step_id: stepId,
+    p_native_route: input.nativeRoute || null,
+    p_external_url: input.externalUrl || null
+  });
+}
+
 export function movePathwayItem(kind: "section" | "step", id: string, direction: "up" | "down") {
   return rpc<null>("move_pathway_item", { p_kind: kind, p_id: id, p_direction: direction });
 }

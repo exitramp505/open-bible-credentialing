@@ -2832,3 +2832,39 @@ form .row { gap: var(--obe-space-4); }
   color: var(--obe-muted);
   font-size: var(--obe-type-body-sm);
 }
+
+
+/* Pathway Builder applicant action destinations */
+.pathway-action-editor {
+  grid-column: 1 / -1;
+  display: grid;
+  grid-template-columns: minmax(180px,1fr) minmax(240px,2fr);
+  gap: var(--obe-space-3);
+  padding: var(--obe-space-3);
+  border: 1px solid var(--obe-line);
+  border-radius: 12px;
+  background: #fbfcfe;
+}
+.pathway-action-editor .pathway-condition-heading {
+  grid-column: 1 / -1;
+}
+.pathway-action-editor label {
+  margin: 0;
+}
+.pathway-action-summary {
+  grid-column: 1 / -1;
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--obe-space-2);
+  align-items: center;
+  color: var(--obe-muted);
+  font-size: var(--obe-type-label);
+}
+.pathway-action-summary strong {
+  color: var(--obe-navy);
+}
+@media (max-width: 760px) {
+  .pathway-action-editor {
+    grid-template-columns: 1fr;
+  }
+}
