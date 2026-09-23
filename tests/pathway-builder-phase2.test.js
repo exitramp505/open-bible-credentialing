@@ -47,7 +47,8 @@ test("native content builder supports the approved first-release block set",()=>
 test("only master administration gets organization and pathway version controls",()=>{
   const settings=read("apps/web/src/staff/StaffSettings.tsx");
   const migration=read("supabase/migrations/0049_pathway_revisions_content_and_district_admin.sql");
-  assert.match(settings,/isMaster\?\["organization" as Section,"pathway" as Section\]/);
+  assert.match(settings,/isMaster\?\["pathway" as Section\]/);
+  assert.match(settings,/isMaster\?\["organization" as Section\]/);
   assert.match(migration,/Only a master administrator can correct a published pathway/);
   assert.match(migration,/Only a master administrator can manage district setup/);
 });
@@ -56,7 +57,8 @@ test("district setup shows assigned director emails and links to existing user a
   const sql=read("supabase/migrations/0049_pathway_revisions_content_and_district_admin.sql");
   const ui=read("apps/web/src/staff/OrganizationSettings.tsx");
   assert.match(sql,/role_key='district_director'/);
-  assert.match(sql,/'email',ua\.email/);
+  assert.match(sql,/'email',x\.email/);
+  assert.match(sql,/'invited'::text as assignment_status/);
   assert.match(ui,/District Director/);
   assert.match(ui,/Unassigned/);
   assert.match(ui,/\/settings\?section=users/);
