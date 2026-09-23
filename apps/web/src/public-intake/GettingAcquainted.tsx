@@ -1,6 +1,7 @@
 import { FormEvent, useEffect, useMemo, useState } from "react";
 import { useNavigate } from "react-router-dom";
 import { US_STATES } from "../lib/states";
+import { COUNTRIES, DEFAULT_COUNTRY } from "../lib/countries";
 import { validateGettingAcquainted } from "@shared/getting-acquainted.js";
 import { suggestRegionCode, suggestDistrict, REGION_NAMES } from "@shared/regions.js";
 import { getLiveRegionContact, type RegionContact } from "../lib/regionContacts";
@@ -11,9 +12,9 @@ const empty = {
   preferredName: "",
   email: "",
   phone: "",
-  address: { line1: "", line2: "", city: "", state: "OH", postalCode: "", country: "United States" },
+  address: { line1: "", line2: "", city: "", state: "OH", postalCode: "", country: DEFAULT_COUNTRY },
   hintedRegionCode: "east",
-  countryOfBirth: "United States",
+  countryOfBirth: DEFAULT_COUNTRY,
   dateOfBirth: "",
   spouseName: "",
   churchName: "",
@@ -206,7 +207,13 @@ export default function GettingAcquainted() {
               </div>
               <div>
                 <label>Country of Birth</label>
-                <input value={form.countryOfBirth} onChange={(e) => set("countryOfBirth", e.target.value)} />
+                <select value={form.countryOfBirth} onChange={(e) => set("countryOfBirth", e.target.value)}>
+                  {COUNTRIES.map((country) => (
+                    <option key={country} value={country}>
+                      {country}
+                    </option>
+                  ))}
+                </select>
               </div>
             </div>
             <div className="row">
