@@ -10,7 +10,7 @@ test("pathway builder foundation is versioned and assigns applications to a vers
   assert.match(sql,/status text not null default 'draft'.*'published'.*'retired'/s);
   assert.match(sql,/add column pathway_version_id uuid references public\.pathway_versions/);
   assert.match(sql,/assign_default_pathway_version/);
-  assert.match(sql,/version_label,'2026\.1','published'/);
+  assert.match(sql,/select id,'2026\.1','published'/);
 });
 
 test("published pathways are edited through drafts, not in place",()=>{
