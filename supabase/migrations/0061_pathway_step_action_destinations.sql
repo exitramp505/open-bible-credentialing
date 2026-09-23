@@ -46,6 +46,10 @@ begin
     raise exception 'External pathway destinations must use HTTPS';
   end if;
 
+  if v_native_route is not null and v_external_url is not null then
+    raise exception 'Choose either a native workflow or an external URL, not both';
+  end if;
+
   select coalesce(config,'{}'::jsonb) into v_config
   from public.pathway_steps
   where id=p_step_id;
