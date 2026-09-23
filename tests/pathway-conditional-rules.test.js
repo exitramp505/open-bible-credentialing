@@ -33,13 +33,13 @@ test("Master Administrator builder offers a simple human-readable condition edit
   const builder=read("apps/web/src/staff/PathwayBuilderSettings.tsx");
   const conditions=read("apps/web/src/lib/pathwayConditions.ts");
   assert.match(builder,/Show this step when…/);
-  assert.match(builder,/Getting Acquainted/);
-  assert.match(builder,/Ministerial application/);
   assert.match(builder,/Applicant answer/);
   assert.match(builder,/Does not equal/);
   assert.match(builder,/Has an answer/);
   assert.match(builder,/Has no answer/);
   assert.match(builder,/savePathwayStepVisibilityRule/);
+  assert.match(conditions,/Getting Acquainted/);
+  assert.match(conditions,/Ministerial application/);
   assert.match(conditions,/marital\.previousMarriages/);
   assert.match(conditions,/applicantPreviousMarriages/);
   assert.match(conditions,/criminalConviction/);
