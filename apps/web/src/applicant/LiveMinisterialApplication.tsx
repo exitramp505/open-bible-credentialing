@@ -1,5 +1,6 @@
 import { FormEvent, useEffect, useRef, useState } from "react";
 import { Link, Navigate, useNavigate } from "react-router-dom";
+import { COUNTRIES, DEFAULT_COUNTRY } from "../lib/countries";
 import {
   MINISTERIAL_APPLICATION_SECTIONS,
   validateMinisterialApplication,
@@ -31,7 +32,8 @@ function prefillFromGettingAcquainted(answers: Record<string, unknown>) {
     email: String(answers.email || ""),
     phoneNumber: String(answers.phone || ""),
     address: addressString(answers.address),
-    countryOfBirth: String(answers.countryOfBirth || ""),
+    countryOfBirth: String(answers.countryOfBirth || DEFAULT_COUNTRY),
+    countryOfCurrentCitizenship: DEFAULT_COUNTRY,
     spouseName: String(answers.spouseName || ""),
     churchName: String(answers.churchName || ""),
     pastorName: String(pastor.name || ""),
@@ -77,10 +79,15 @@ export default function LiveMinisterialApplication() {
         }
         setContext(next);
         setSavedAt(next.applicationFormSavedAt);
-        setAnswers({
+        const initialAnswers = {
           ...prefillFromGettingAcquainted(next.gettingAcquaintedAnswers || {}),
           ...(next.applicationFormAnswers || {})
-        });
+        };
+        if (!String(initialAnswers.countryOfBirth || "").trim()) initialAnswers.countryOfBirth = DEFAULT_COUNTRY;
+        if (!String(initialAnswers.countryOfCurrentCitizenship || "").trim()) {
+          initialAnswers.countryOfCurrentCitizenship = DEFAULT_COUNTRY;
+        }
+        setAnswers(initialAnswers);
       } catch (err) {
         if (current) setErrors([err instanceof Error ? err.message : "Could not load the application."]);
       } finally {
@@ -276,7 +283,18 @@ export default function LiveMinisterialApplication() {
           return (
             <div key={fieldDef.key} className="form-question">
               <label>{fieldDef.label}</label>
-              {fieldDef.type === "textarea" ? (
+              {fieldDef.key === "countryOfBirth" || fieldDef.key === "countryOfCurrentCitizenship" ? (
+                <select
+                  value={controlValue(value) || DEFAULT_COUNTRY}
+                  onChange={(event) => setValue(fieldDef.key, event.target.value)}
+                >
+                  {COUNTRIES.map((country) => (
+                    <option key={country} value={country}>
+                      {country}
+                    </option>
+                  ))}
+                </select>
+              ) : fieldDef.type === "textarea" ? (
                 <textarea value={controlValue(value)} onChange={(event) => setValue(fieldDef.key, event.target.value)} />
               ) : fieldDef.type === "select" ? (
                 <select value={controlValue(value)} onChange={(event) => setValue(fieldDef.key, event.target.value)}>
