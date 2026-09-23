@@ -1,5 +1,6 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
+import fs from "node:fs";
 import { inviteExpiry, inviteStatus, pathwayInviteMessage } from "../packages/shared/invites.js";
 
 test("open invites expire after the deadline", () => {
@@ -33,4 +34,17 @@ test("invite email tells them not to start a new form", () => {
   assert.match(message.subject, /invited/i);
   assert.match(message.text, /do not start a new Getting Acquainted form/i);
   assert.match(message.text, /http:\/\/localhost:5175\/invite\/token/);
+});
+
+
+test("secure applicant invitations create confirmed accounts server-side without a second confirmation loop", () => {
+  const liveApplicant = fs.readFileSync(new URL("../apps/web/src/lib/liveApplicant.ts", import.meta.url), "utf8");
+  const functionSource = fs.readFileSync(new URL("../netlify/functions/applicant-invite-signup.js", import.meta.url), "utf8");
+
+  assert.match(liveApplicant, /\/api\/applicant-invite-signup/);
+  assert.doesNotMatch(liveApplicant, /auth\.signUp\(/);
+  assert.match(functionSource, /token_hash/);
+  assert.match(functionSource, /workflow_state/);
+  assert.match(functionSource, /email_confirm:\s*true/);
+  assert.match(functionSource, /normalizedEmail\(invite\.email\) !== email/);
 });
