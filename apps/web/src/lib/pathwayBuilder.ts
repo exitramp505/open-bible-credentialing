@@ -142,6 +142,20 @@ export function movePathwayItem(kind: "section" | "step", id: string, direction:
   return rpc<null>("move_pathway_item", { p_kind: kind, p_id: id, p_direction: direction });
 }
 
+export function reorderPathwaySections(versionId: string, sectionIds: string[]) {
+  return rpc<null>("reorder_pathway_sections", {
+    p_version_id: versionId,
+    p_section_ids: sectionIds
+  });
+}
+
+export function reorderPathwaySteps(sectionId: string, stepIds: string[]) {
+  return rpc<null>("reorder_pathway_steps", {
+    p_section_id: sectionId,
+    p_step_ids: stepIds
+  });
+}
+
 export function setPathwayItemEnabled(kind: "section" | "step", id: string, enabled: boolean) {
   return rpc<null>("set_pathway_item_enabled", { p_kind: kind, p_id: id, p_enabled: enabled });
 }
