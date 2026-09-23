@@ -75,18 +75,21 @@ export async function signInLiveApplicant(email: string, password: string) {
 }
 
 export async function signUpFromInvite(email: string, password: string, token: string) {
+  const normalizedEmail = email.trim().toLowerCase();
+  const response = await fetch("/api/applicant-invite-signup", {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({ email: normalizedEmail, password, token })
+  });
+  const payload = await response.json().catch(() => ({}));
+  if (!response.ok) throw new Error(String(payload.error || "Could not create the credentialing account."));
+
   const client = requireSupabase();
-  const redirectTo = `${window.location.origin}/invite/${encodeURIComponent(token)}`;
-  const { data, error } = await client.auth.signUp({
-    email: email.trim().toLowerCase(),
-    password,
-    options: { emailRedirectTo: redirectTo }
+  const { error } = await client.auth.signInWithPassword({
+    email: normalizedEmail,
+    password
   });
   if (error) throw error;
-
-  if (!data.session) {
-    return { confirmationRequired: true as const, context: null };
-  }
 
   const context = await claimLiveInvite(token);
   return { confirmationRequired: false as const, context };
