@@ -209,6 +209,7 @@ Core rules:
 - corrections are for mistakes such as wrong wording, broken links, or incorrect documents; substantive requirement changes use a new pathway version
 - the applicant does not need to see pathway version or revision numbers
 - staff applicant cards and files show the assigned pathway version subtly for internal reference; revision detail is primarily an administrator/history concern
+- each selected pathway revision has a Master-Administrator-only activity history showing important version events and common builder edits, including who made the change when an authenticated administrator is available
 - applicant migration between different version labels is intentionally deferred while the platform has only development/test applicants
 - **Disable** leaves an item in the working builder but inactive
 - **Archive** removes an item from the working builder and moves it into an archive area
