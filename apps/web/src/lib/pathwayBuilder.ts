@@ -3,10 +3,31 @@ import { requireSupabase } from "./supabase";
 export type PathwayVersionSummary = {
   id: string;
   label: string;
+  revisionNumber: number;
   status: "draft" | "published" | "retired";
+  draftKind: "new_version" | "correction";
+  sourceVersionId: string | null;
   changeNotes: string | null;
   publishedAt: string | null;
   createdAt: string;
+};
+
+export type PathwayBlockType =
+  | "heading"
+  | "paragraph"
+  | "image"
+  | "video"
+  | "file"
+  | "link"
+  | "callout"
+  | "checklist"
+  | "acknowledgement";
+
+export type PathwayContentBlock = {
+  id: string;
+  blockType: PathwayBlockType;
+  content: Record<string, unknown>;
+  sortOrder: number;
 };
 
 export type PathwayStep = {
@@ -22,6 +43,8 @@ export type PathwayStep = {
   completionRule: Record<string, unknown>;
   visibilityRule: Record<string, unknown>;
   config: Record<string, unknown>;
+  blocks: PathwayContentBlock[];
+  archivedBlocks: PathwayContentBlock[];
 };
 
 export type PathwaySection = {
@@ -35,12 +58,22 @@ export type PathwaySection = {
   steps: PathwayStep[];
 };
 
+export type ArchivedPathwaySection = Omit<PathwaySection, "steps">;
+export type ArchivedPathwayStep = Omit<PathwayStep, "blocks" | "archivedBlocks"> & {
+  sectionId: string;
+  sectionTitle: string;
+};
+
 export type PathwayBuilderData = {
   pathwayId: string;
   pathwayKey: string;
   pathwayName: string;
   versions: PathwayVersionSummary[];
-  selectedVersion: PathwayVersionSummary & { sections: PathwaySection[] };
+  selectedVersion: PathwayVersionSummary & {
+    sections: PathwaySection[];
+    archivedSections: ArchivedPathwaySection[];
+    archivedSteps: ArchivedPathwayStep[];
+  };
 };
 
 async function rpc<T>(name: string, args: Record<string, unknown> = {}) {
@@ -59,6 +92,13 @@ export function createPathwayDraft(input: { label: string; changeNotes?: string;
     p_version_label: input.label,
     p_change_notes: input.changeNotes || null,
     p_source_version_id: input.sourceVersionId || null
+  });
+}
+
+export function createPathwayCorrectionDraft(sourceVersionId: string, changeNote: string) {
+  return rpc<string>("create_pathway_correction_draft", {
+    p_source_version_id: sourceVersionId,
+    p_change_note: changeNote
   });
 }
 
@@ -104,6 +144,48 @@ export function movePathwayItem(kind: "section" | "step", id: string, direction:
 
 export function setPathwayItemEnabled(kind: "section" | "step", id: string, enabled: boolean) {
   return rpc<null>("set_pathway_item_enabled", { p_kind: kind, p_id: id, p_enabled: enabled });
+}
+
+export function archivePathwayItem(kind: "section" | "step", id: string) {
+  return rpc<null>("archive_pathway_item", { p_kind: kind, p_id: id });
+}
+
+export function restorePathwayItem(kind: "section" | "step", id: string) {
+  return rpc<null>("restore_pathway_item", { p_kind: kind, p_id: id });
+}
+
+export function deleteArchivedPathwayItem(kind: "section" | "step", id: string) {
+  return rpc<null>("delete_archived_pathway_item", { p_kind: kind, p_id: id });
+}
+
+export function savePathwayBlock(input: {
+  stepId: string;
+  blockId?: string | null;
+  blockType: PathwayBlockType;
+  content: Record<string, unknown>;
+}) {
+  return rpc<string>("save_pathway_block", {
+    p_step_id: input.stepId,
+    p_block_id: input.blockId || null,
+    p_block_type: input.blockType,
+    p_content: input.content
+  });
+}
+
+export function movePathwayBlock(blockId: string, direction: "up" | "down") {
+  return rpc<null>("move_pathway_block", { p_block_id: blockId, p_direction: direction });
+}
+
+export function archivePathwayBlock(blockId: string) {
+  return rpc<null>("archive_pathway_block", { p_block_id: blockId });
+}
+
+export function restorePathwayBlock(blockId: string) {
+  return rpc<null>("restore_pathway_block", { p_block_id: blockId });
+}
+
+export function deleteArchivedPathwayBlock(blockId: string) {
+  return rpc<null>("delete_archived_pathway_block", { p_block_id: blockId });
 }
 
 export function publishPathwayVersion(versionId: string) {

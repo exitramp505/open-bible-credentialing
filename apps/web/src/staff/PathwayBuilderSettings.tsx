@@ -1,13 +1,24 @@
 import {useEffect,useMemo,useState} from "react";
 import {
+  archivePathwayBlock,
+  archivePathwayItem,
+  createPathwayCorrectionDraft,
   createPathwayDraft,
+  deleteArchivedPathwayBlock,
+  deleteArchivedPathwayItem,
   getPathwayBuilder,
+  movePathwayBlock,
   movePathwayItem,
   publishPathwayVersion,
+  restorePathwayBlock,
+  restorePathwayItem,
+  savePathwayBlock,
   savePathwaySection,
   savePathwayStep,
   setPathwayItemEnabled,
+  type PathwayBlockType,
   type PathwayBuilderData,
+  type PathwayContentBlock,
   type PathwaySection,
   type PathwayStep
 } from "../lib/pathwayBuilder";
@@ -49,13 +60,174 @@ const STEP_TYPES=[
   ["manual_verification","Manual verification"]
 ] as const;
 
+const BLOCK_TYPES:Array<{key:PathwayBlockType;label:string}>=[
+  {key:"heading",label:"Heading"},
+  {key:"paragraph",label:"Paragraph"},
+  {key:"image",label:"Image"},
+  {key:"video",label:"Video"},
+  {key:"file",label:"File / download"},
+  {key:"link",label:"Link / button"},
+  {key:"callout",label:"Callout"},
+  {key:"checklist",label:"Checklist"},
+  {key:"acknowledgement",label:"Applicant acknowledgement"}
+];
+
 function statusLabel(value:string){
   return value==="draft"?"Draft":value==="published"?"Published":"Retired";
 }
 
+function versionLabel(version:{label:string;revisionNumber:number;status:string;draftKind:string}){
+  const kind=version.status==="draft"&&version.draftKind==="correction"?"Correction draft":statusLabel(version.status);
+  return `${version.label} · r${version.revisionNumber} · ${kind}`;
+}
+
+function blockText(block:PathwayContentBlock){
+  const content=block.content||{};
+  return String(content.text||content.title||content.label||content.url||BLOCK_TYPES.find((item)=>item.key===block.blockType)?.label||"Content block");
+}
+
+function ContentBlockEditor({
+  stepId,
+  block,
+  index,
+  count,
+  onRefresh
+}:{
+  stepId:string;
+  block:PathwayContentBlock;
+  index:number;
+  count:number;
+  onRefresh:()=>Promise<void>;
+}){
+  const [type,setType]=useState<PathwayBlockType>(block.blockType);
+  const [text,setText]=useState(String(block.content.text||""));
+  const [title,setTitle]=useState(String(block.content.title||""));
+  const [url,setUrl]=useState(String(block.content.url||""));
+  const [label,setLabel]=useState(String(block.content.label||""));
+  const [alt,setAlt]=useState(String(block.content.alt||""));
+  const [items,setItems]=useState(Array.isArray(block.content.items)?block.content.items.map(String).join("\n"):"");
+  const [buttonLabel,setButtonLabel]=useState(String(block.content.buttonLabel||"Mark complete & continue"));
+  const [busy,setBusy]=useState(false);
+
+  useEffect(()=>{
+    setType(block.blockType);
+    setText(String(block.content.text||""));
+    setTitle(String(block.content.title||""));
+    setUrl(String(block.content.url||""));
+    setLabel(String(block.content.label||""));
+    setAlt(String(block.content.alt||""));
+    setItems(Array.isArray(block.content.items)?block.content.items.map(String).join("\n"):"");
+    setButtonLabel(String(block.content.buttonLabel||"Mark complete & continue"));
+  },[block]);
+
+  function payload(){
+    if(type==="heading"||type==="paragraph")return {text};
+    if(type==="image")return {url,alt};
+    if(type==="video")return {url,label};
+    if(type==="file"||type==="link")return {url,label};
+    if(type==="callout")return {title,text};
+    if(type==="checklist")return {items:items.split("\n").map((item)=>item.trim()).filter(Boolean)};
+    return {text,buttonLabel:buttonLabel||"Mark complete & continue"};
+  }
+
+  async function save(){
+    setBusy(true);
+    try{
+      await savePathwayBlock({stepId,blockId:block.id,blockType:type,content:payload()});
+      await onRefresh();
+    }finally{setBusy(false);}
+  }
+
+  return <div className="pathway-content-block">
+    <div className="pathway-content-block-head">
+      <strong>{BLOCK_TYPES.find((item)=>item.key===block.blockType)?.label||block.blockType}</strong>
+      <span className="supporting-meta">{blockText(block)}</span>
+    </div>
+    <div className="pathway-content-block-fields">
+      <label>Block type<select value={type} onChange={(e)=>setType(e.target.value as PathwayBlockType)}>{BLOCK_TYPES.map((item)=><option key={item.key} value={item.key}>{item.label}</option>)}</select></label>
+      {(type==="heading"||type==="paragraph"||type==="acknowledgement")&&<label className="pathway-content-wide">Text<textarea value={text} onChange={(e)=>setText(e.target.value)}/></label>}
+      {type==="callout"&&<>
+        <label>Callout heading<input value={title} onChange={(e)=>setTitle(e.target.value)}/></label>
+        <label className="pathway-content-wide">Callout text<textarea value={text} onChange={(e)=>setText(e.target.value)}/></label>
+      </>}
+      {["image","video","file","link"].includes(type)&&<label className="pathway-content-wide">URL<input value={url} onChange={(e)=>setUrl(e.target.value)} placeholder="https://…"/></label>}
+      {type==="image"&&<label className="pathway-content-wide">Alt text<input value={alt} onChange={(e)=>setAlt(e.target.value)} placeholder="Describe the image"/></label>}
+      {["video","file","link"].includes(type)&&<label className="pathway-content-wide">{type==="video"?"Caption":"Label"}<input value={label} onChange={(e)=>setLabel(e.target.value)}/></label>}
+      {type==="checklist"&&<label className="pathway-content-wide">Checklist items<textarea value={items} onChange={(e)=>setItems(e.target.value)} placeholder={"One item per line"}/></label>}
+      {type==="acknowledgement"&&<label className="pathway-content-wide">Completion button<input value={buttonLabel} onChange={(e)=>setButtonLabel(e.target.value)}/></label>}
+    </div>
+    <div className="pathway-builder-actions">
+      <button className="btn btn-secondary" type="button" disabled={busy||index===0} onClick={()=>void movePathwayBlock(block.id,"up").then(onRefresh)}>Move up</button>
+      <button className="btn btn-secondary" type="button" disabled={busy||index===count-1} onClick={()=>void movePathwayBlock(block.id,"down").then(onRefresh)}>Move down</button>
+      <button className="btn btn-secondary" type="button" disabled={busy} onClick={()=>void archivePathwayBlock(block.id).then(onRefresh)}>Archive</button>
+      <button className="btn btn-primary" type="button" disabled={busy} onClick={()=>void save()}>Save block</button>
+    </div>
+  </div>;
+}
+
+function ContentBuilder({
+  step,
+  onRefresh
+}:{
+  step:PathwayStep;
+  onRefresh:()=>Promise<void>;
+}){
+  const [newType,setNewType]=useState<PathwayBlockType>("paragraph");
+  const [busy,setBusy]=useState(false);
+
+  async function add(){
+    setBusy(true);
+    try{
+      const initial:Record<string,unknown>=newType==="checklist"
+        ? {items:[]}
+        : newType==="acknowledgement"
+          ? {text:"I have reviewed this material.",buttonLabel:"Mark complete & continue"}
+          : newType==="callout"
+            ? {title:"",text:""}
+            : ["image","video","file","link"].includes(newType)
+              ? {url:"",label:""}
+              : {text:""};
+      await savePathwayBlock({stepId:step.id,blockType:newType,content:initial});
+      await onRefresh();
+    }finally{setBusy(false);}
+  }
+
+  return <details className="pathway-content-builder">
+    <summary>Content builder <span>{step.blocks.length} block{step.blocks.length===1?"":"s"}</span></summary>
+    <div className="pathway-content-builder-body">
+      {step.blocks.length===0?<p className="muted">No native content blocks yet. Add the first block below.</p>:step.blocks.map((block,index)=><ContentBlockEditor
+        key={block.id}
+        stepId={step.id}
+        block={block}
+        index={index}
+        count={step.blocks.length}
+        onRefresh={onRefresh}
+      />)}
+      <div className="pathway-builder-add-row">
+        <select aria-label="New content block type" value={newType} onChange={(e)=>setNewType(e.target.value as PathwayBlockType)}>{BLOCK_TYPES.map((item)=><option key={item.key} value={item.key}>{item.label}</option>)}</select>
+        <button className="btn btn-secondary" type="button" disabled={busy} onClick={()=>void add()}>Add content block</button>
+      </div>
+      {step.archivedBlocks.length>0&&<details className="pathway-builder-mini-archive">
+        <summary>Archived content blocks ({step.archivedBlocks.length})</summary>
+        <div className="pathway-builder-archive-list">
+          {step.archivedBlocks.map((block)=><div key={block.id} className="pathway-builder-archive-row">
+            <span><strong>{BLOCK_TYPES.find((item)=>item.key===block.blockType)?.label||block.blockType}</strong><small>{blockText(block)}</small></span>
+            <div className="pathway-builder-actions">
+              <button className="btn btn-secondary" type="button" onClick={()=>void restorePathwayBlock(block.id).then(onRefresh)}>Restore</button>
+              <button className="btn btn-secondary danger" type="button" onClick={()=>{if(window.confirm("Permanently delete this archived content block?"))void deleteArchivedPathwayBlock(block.id).then(onRefresh);}}>Delete</button>
+            </div>
+          </div>)}
+        </div>
+      </details>}
+    </div>
+  </details>;
+}
+
 function StepEditor({
+  sectionId,
   step,index,count,editable,onRefresh
 }:{
+  sectionId:string;
   step:PathwayStep;
   index:number;
   count:number;
@@ -74,7 +246,7 @@ function StepEditor({
   async function save(){
     setBusy(true);
     try{
-      await savePathwayStep({sectionId:(step as PathwayStep&{sectionId?:string}).sectionId||"",stepId:step.id,title,description,ownerKind:owner,stepType:type,requirementMode:mode});
+      await savePathwayStep({sectionId,stepId:step.id,title,description,ownerKind:owner,stepType:type,requirementMode:mode});
       await onRefresh();
     }finally{setBusy(false);}
   }
@@ -88,23 +260,29 @@ function StepEditor({
       </div>
       <span className="pathway-builder-type">{STEP_TYPES.find(([key])=>key===step.stepType)?.[1]||step.stepType}</span>
     </div>
-    {editable&&<div className="pathway-builder-controls">
-      <label>Owner<select value={owner} onChange={(e)=>setOwner(e.target.value)}>{OWNERS.map(([key,label])=><option key={key} value={key}>{label}</option>)}</select></label>
-      <label>Type<select value={type} onChange={(e)=>setType(e.target.value)}>{STEP_TYPES.map(([key,label])=><option key={key} value={key}>{label}</option>)}</select></label>
-      <label>Requirement<select value={mode} onChange={(e)=>setMode(e.target.value)}><option value="required">Required</option><option value="optional">Optional</option><option value="conditional">Conditional</option></select></label>
-      <div className="pathway-builder-actions">
-        <button className="btn btn-secondary" type="button" disabled={busy||index===0} onClick={()=>void movePathwayItem("step",step.id,"up").then(onRefresh)}>↑</button>
-        <button className="btn btn-secondary" type="button" disabled={busy||index===count-1} onClick={()=>void movePathwayItem("step",step.id,"down").then(onRefresh)}>↓</button>
-        <button className="btn btn-secondary" type="button" disabled={busy} onClick={()=>void setPathwayItemEnabled("step",step.id,!step.enabled).then(onRefresh)}>{step.enabled?"Disable":"Enable"}</button>
-        <button className="btn btn-primary" type="button" disabled={busy||!title.trim()} onClick={()=>void save()}>Save</button>
+    {editable&&<>
+      <div className="pathway-builder-controls">
+        <label>Owner<select value={owner} onChange={(e)=>setOwner(e.target.value)}>{OWNERS.map(([key,label])=><option key={key} value={key}>{label}</option>)}</select></label>
+        <label>Type<select value={type} onChange={(e)=>setType(e.target.value)}>{STEP_TYPES.map(([key,label])=><option key={key} value={key}>{label}</option>)}</select></label>
+        <label>Requirement<select value={mode} onChange={(e)=>setMode(e.target.value)}><option value="required">Required</option><option value="optional">Optional</option><option value="conditional">Conditional</option></select></label>
+        <div className="pathway-builder-actions">
+          <button className="btn btn-secondary" type="button" disabled={busy||index===0} onClick={()=>void movePathwayItem("step",step.id,"up").then(onRefresh)}>↑</button>
+          <button className="btn btn-secondary" type="button" disabled={busy||index===count-1} onClick={()=>void movePathwayItem("step",step.id,"down").then(onRefresh)}>↓</button>
+          <button className="btn btn-secondary" type="button" disabled={busy} onClick={()=>void setPathwayItemEnabled("step",step.id,!step.enabled).then(onRefresh)}>{step.enabled?"Disable":"Enable"}</button>
+          <button className="btn btn-secondary" type="button" disabled={busy} onClick={()=>void archivePathwayItem("step",step.id).then(onRefresh)}>Archive</button>
+          <button className="btn btn-primary" type="button" disabled={busy||!title.trim()} onClick={()=>void save()}>Save</button>
+        </div>
       </div>
-    </div>}
+      <ContentBuilder step={step} onRefresh={onRefresh}/>
+    </>}
   </div>;
 }
 
 function SectionEditor({
+  versionId,
   section,index,count,editable,onRefresh
 }:{
+  versionId:string;
   section:PathwaySection;
   index:number;
   count:number;
@@ -122,7 +300,7 @@ function SectionEditor({
   async function saveSection(){
     setBusy(true);
     try{
-      await savePathwaySection({versionId:(section as PathwaySection&{versionId?:string}).versionId||"",sectionId:section.id,title,description,staffPhaseKey:phase});
+      await savePathwaySection({versionId,sectionId:section.id,title,description,staffPhaseKey:phase});
       await onRefresh();
     }finally{setBusy(false);}
   }
@@ -152,6 +330,7 @@ function SectionEditor({
         <button className="btn btn-secondary" type="button" disabled={busy||index===0} onClick={()=>void movePathwayItem("section",section.id,"up").then(onRefresh)}>Move up</button>
         <button className="btn btn-secondary" type="button" disabled={busy||index===count-1} onClick={()=>void movePathwayItem("section",section.id,"down").then(onRefresh)}>Move down</button>
         <button className="btn btn-secondary" type="button" disabled={busy} onClick={()=>void setPathwayItemEnabled("section",section.id,!section.enabled).then(onRefresh)}>{section.enabled?"Disable section":"Enable section"}</button>
+        <button className="btn btn-secondary" type="button" disabled={busy} onClick={()=>void archivePathwayItem("section",section.id).then(onRefresh)}>Archive section</button>
         <button className="btn btn-primary" type="button" disabled={busy||!title.trim()} onClick={()=>void saveSection()}>Save section</button>
       </div>
     </div>}
@@ -159,7 +338,8 @@ function SectionEditor({
     <div className="pathway-builder-step-list">
       {section.steps.map((step,stepIndex)=><StepEditor
         key={step.id}
-        step={{...step,sectionId:section.id} as PathwayStep}
+        sectionId={section.id}
+        step={step}
         index={stepIndex}
         count={section.steps.length}
         editable={editable}
@@ -182,6 +362,7 @@ export default function PathwayBuilderSettings(){
   const [busy,setBusy]=useState(false);
   const [newLabel,setNewLabel]=useState("");
   const [newNotes,setNewNotes]=useState("");
+  const [correctionNote,setCorrectionNote]=useState("");
   const [newSection,setNewSection]=useState("");
 
   async function refresh(versionId?:string|null){
@@ -206,8 +387,20 @@ export default function PathwayBuilderSettings(){
       const id=await createPathwayDraft({label:newLabel,changeNotes:newNotes,sourceVersionId:selected?.id||published?.id||null});
       setNewLabel("");setNewNotes("");
       await refresh(id);
-      setNotice("Draft created. Existing applicants remain on their assigned version.");
+      setNotice("New pathway-version draft created.");
     }catch(err){setError(err instanceof Error?err.message:"Could not create the draft.");}
+    finally{setBusy(false);}
+  }
+
+  async function createCorrection(){
+    if(!selected||selected.status!=="published"||!correctionNote.trim())return;
+    setBusy(true);setError("");setNotice("");
+    try{
+      const id=await createPathwayCorrectionDraft(selected.id,correctionNote);
+      setCorrectionNote("");
+      await refresh(id);
+      setNotice(`Correction draft created for ${selected.label}. The published revision remains unchanged until you publish this correction.`);
+    }catch(err){setError(err instanceof Error?err.message:"Could not create the correction draft.");}
     finally{setBusy(false);}
   }
 
@@ -224,58 +417,73 @@ export default function PathwayBuilderSettings(){
 
   async function publish(){
     if(!selected||selected.status!=="draft")return;
-    if(!window.confirm(`Publish pathway ${selected.label}? New applicants will receive this version. Existing applicants stay on their current version.`))return;
+    const correction=selected.draftKind==="correction";
+    const prompt=correction
+      ? `Publish correction revision ${selected.revisionNumber} of Pathway ${selected.label}? Applicants assigned to ${selected.label} will move to this corrected revision.`
+      : `Publish Pathway ${selected.label}? New applicants will receive this version. Existing applicants on earlier version labels stay where they are.`;
+    if(!window.confirm(prompt))return;
     setBusy(true);setError("");setNotice("");
     try{
       await publishPathwayVersion(selected.id);
       await refresh(selected.id);
-      setNotice(`Pathway ${selected.label} is now published. Existing applicant assignments were not changed.`);
+      setNotice(correction
+        ? `Correction r${selected.revisionNumber} of Pathway ${selected.label} is published and assigned applicants were updated to the corrected revision.`
+        : `Pathway ${selected.label} is now published.`);
     }catch(err){setError(err instanceof Error?err.message:"Could not publish the pathway.");}
     finally{setBusy(false);}
   }
 
   if(!data||!selected)return <section className="settings-section-card"><h2>Pathway Builder</h2>{error?<div className="errors">{error}</div>:<p className="muted">Loading pathway…</p>}</section>;
 
+  const archivedCount=selected.archivedSections.length+selected.archivedSteps.length;
+
   return <div className="page-section-stack pathway-builder">
     <section className="settings-section-card">
       <div className="settings-section-heading">
-        <div><p className="eyebrow">Pathway administration</p><h2>Pathway Builder</h2><p className="muted">Build future credentialing pathways without changing existing applicants mid-process.</p></div>
-        <span className={"inline-status "+(selected.status==="published"?"complete":selected.status==="draft"?"attention":"")}>{statusLabel(selected.status)}</span>
+        <div><p className="eyebrow">Pathway administration</p><h2>Pathway Builder</h2><p className="muted">Build and publish credentialing pathways while preserving exactly what each applicant was assigned.</p></div>
+        <span className={"inline-status "+(selected.status==="published"?"complete":selected.status==="draft"?"attention":"")}>{selected.status==="draft"&&selected.draftKind==="correction"?"Correction draft":statusLabel(selected.status)}</span>
       </div>
 
       {error&&<div className="errors">{error}</div>}
       {notice&&<div className="ok">{notice}</div>}
 
       <div className="pathway-builder-toolbar">
-        <label>Version<select value={selected.id} onChange={(e)=>void refresh(e.target.value)}>{data.versions.map((version)=><option key={version.id} value={version.id}>{version.label} · {statusLabel(version.status)}</option>)}</select></label>
+        <label>Version / revision<select value={selected.id} onChange={(e)=>void refresh(e.target.value)}>{data.versions.map((version)=><option key={version.id} value={version.id}>{versionLabel(version)}</option>)}</select></label>
         <div className="pathway-builder-version-meta">
-          <strong>{data.pathwayName} · {selected.label}</strong>
+          <strong>{data.pathwayName} · {selected.label} · Revision {selected.revisionNumber}</strong>
           <span>{selected.changeNotes||"No version notes."}</span>
         </div>
-        {editable&&<button className="btn btn-primary" type="button" disabled={busy} onClick={()=>void publish()}>Publish version</button>}
+        {editable&&<button className="btn btn-primary" type="button" disabled={busy} onClick={()=>void publish()}>{selected.draftKind==="correction"?"Publish correction":"Publish version"}</button>}
       </div>
     </section>
 
+    {!editable&&selected.status==="published"&&<section className="settings-section-card">
+      <div className="settings-section-heading"><div><h3>Correct this published version</h3><p className="muted">Use a correction for a mistake, broken link, wrong document, or wording issue that should be fixed without changing the pathway version label. The current revision stays preserved in history.</p></div></div>
+      <label>Required correction note<textarea value={correctionNote} onChange={(e)=>setCorrectionNote(e.target.value)} placeholder="What is wrong, and what needs to be corrected?"/></label>
+      <div className="actions"><button className="btn btn-secondary" type="button" disabled={busy||!correctionNote.trim()} onClick={()=>void createCorrection()}>Create correction revision</button></div>
+    </section>}
+
     {!editable&&<section className="settings-section-card pathway-builder-new-version">
-      <h3>Create a new version</h3>
-      <p className="muted">Published versions are locked. A new draft copies the selected version so you can safely change it.</p>
+      <h3>Create a new pathway version</h3>
+      <p className="muted">Use a new version when requirements or the credentialing experience materially change.</p>
       <div className="row">
         <label>Version label<input placeholder="Example: 2027.1" value={newLabel} onChange={(e)=>setNewLabel(e.target.value)}/></label>
         <label>What is changing?<input placeholder="Short internal note" value={newNotes} onChange={(e)=>setNewNotes(e.target.value)}/></label>
       </div>
-      <div className="actions"><button className="btn btn-primary" type="button" disabled={busy||!newLabel.trim()} onClick={()=>void createDraft()}>Create draft from {selected.label}</button></div>
+      <div className="actions"><button className="btn btn-primary" type="button" disabled={busy||!newLabel.trim()} onClick={()=>void createDraft()}>Create new-version draft</button></div>
     </section>}
 
     <section className="settings-section-card">
       <div className="settings-section-heading">
-        <div><h3>Sections & steps</h3><p className="muted">{editable?"This draft is editable. Reorder, rename, disable, or add sections and steps.":"This published version is read-only. Create a draft to make changes."}</p></div>
+        <div><h3>Sections & steps</h3><p className="muted">{editable?"This draft is editable. Content blocks, ordering, ownership, and visibility status can be changed before publishing.":"Published and retired revisions are read-only."}</p></div>
         <span className="supporting-meta">{selected.sections.length} sections · {selected.sections.reduce((sum,item)=>sum+item.steps.length,0)} steps</span>
       </div>
 
       <div className="pathway-builder-section-list">
         {selected.sections.map((section,index)=><SectionEditor
           key={section.id}
-          section={{...section,versionId:selected.id} as PathwaySection}
+          versionId={selected.id}
+          section={section}
           index={index}
           count={selected.sections.length}
           editable={editable}
@@ -287,6 +495,30 @@ export default function PathwayBuilderSettings(){
         <input placeholder="New section title" value={newSection} onChange={(e)=>setNewSection(e.target.value)}/>
         <button className="btn btn-secondary" type="button" disabled={busy||!newSection.trim()} onClick={()=>void addSection()}>Add section</button>
       </div>}
+    </section>
+
+    <section className="settings-section-card">
+      <details className="pathway-builder-archive" open={editable&&archivedCount>0}>
+        <summary>Archive <span>{archivedCount}</span></summary>
+        <div className="pathway-builder-archive-body">
+          {archivedCount===0?<p className="muted">Nothing is archived in this revision.</p>:<>
+            {selected.archivedSections.map((item)=><div key={item.id} className="pathway-builder-archive-row">
+              <span><strong>Section · {item.title}</strong><small>{item.description||"No description"}</small></span>
+              {editable&&<div className="pathway-builder-actions">
+                <button className="btn btn-secondary" type="button" onClick={()=>void restorePathwayItem("section",item.id).then(()=>refresh(selected.id))}>Restore</button>
+                <button className="btn btn-secondary danger" type="button" onClick={()=>{if(window.confirm(`Permanently delete archived section “${item.title}” and its draft steps?`))void deleteArchivedPathwayItem("section",item.id).then(()=>refresh(selected.id));}}>Delete</button>
+              </div>}
+            </div>)}
+            {selected.archivedSteps.map((item)=><div key={item.id} className="pathway-builder-archive-row">
+              <span><strong>Step · {item.title}</strong><small>{item.sectionTitle}</small></span>
+              {editable&&<div className="pathway-builder-actions">
+                <button className="btn btn-secondary" type="button" onClick={()=>void restorePathwayItem("step",item.id).then(()=>refresh(selected.id))}>Restore</button>
+                <button className="btn btn-secondary danger" type="button" onClick={()=>{if(window.confirm(`Permanently delete archived step “${item.title}”?`))void deleteArchivedPathwayItem("step",item.id).then(()=>refresh(selected.id));}}>Delete</button>
+              </div>}
+            </div>)}
+          </>}
+        </div>
+      </details>
     </section>
   </div>;
 }

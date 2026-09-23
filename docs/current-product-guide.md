@@ -87,7 +87,7 @@ Keep the primary staff navigation small:
 - Settings
 - Sign out
 
-Settings contains My profile, Regional information, Background checks, and User access.
+Settings contains My profile, Regional information, Background checks, User access, and Master-Administrator-only Organization / Pathway Builder sections.
 
 Master Administrator user access is organized as National, East, Central, Pacific, Mountain Plains, and Southeast.
 
@@ -200,18 +200,32 @@ Core rules:
 
 - the five staff-facing lifecycle phases remain stable administrative structure
 - pathway versions contain editable sections and steps inside that lifecycle
-- published versions are immutable
-- edits happen in a draft copied from an existing published/retired version
+- only a **Master Administrator** can create, edit, correct, publish, archive, or delete anything that changes a pathway version
+- published versions are frozen by default
+- normal requirement/content changes happen in a new draft version copied from an existing published/retired version
 - publishing a new version affects new applicants only
-- existing applicants remain assigned to the version they started on unless an administrator explicitly migrates them later
-- the applicant does not need to see pathway version numbers
-- staff applicant cards and files show the assigned pathway version subtly for internal reference
-- disabled sections/steps remain part of the draft definition rather than being silently deleted
+- a genuine correction to a published version uses a **revision** under the same version label (for example, Pathway 2026.1 revision 2)
+- correction revisions require an internal correction note, preserve the prior published revision in history, and when published update applicants assigned to that same version label to the corrected revision
+- corrections are for mistakes such as wrong wording, broken links, or incorrect documents; substantive requirement changes use a new pathway version
+- the applicant does not need to see pathway version or revision numbers
+- staff applicant cards and files show the assigned pathway version subtly for internal reference; revision detail is primarily an administrator/history concern
+- applicant migration between different version labels is intentionally deferred while the platform has only development/test applicants
+- **Disable** leaves an item in the working builder but inactive
+- **Archive** removes an item from the working builder and moves it into an archive area
+- **Delete** is only available from the archive and only for editable draft material; historical published revisions remain preserved
 - future content/rules/form-building should extend the versioned model rather than bypass it
 
 Initial builder step metadata includes owner, step type, requirement mode, staff lifecycle phase, ordering, enabled state, and room for completion/visibility/configuration rules.
 
+The first native content-builder block types are: heading, paragraph, image, video, file/download, link/button, callout, checklist, and applicant acknowledgement. Applicant acknowledgements default to a **Mark complete & continue** action; the platform does not need to police whether every second of a video was watched.
+
 The initial seeded version is **2026.1**, based on the documented current credentialing / Pathwright sequence.
+
+### Organization setup is separate from pathway versions
+
+District names and District Director assignments are organizational configuration, not credentialing-pathway content. Changing a district name or staff assignment must not create a new pathway version.
+
+Master Administrators can view district names, see whether an active District Director account/email is assigned, edit the district name, and jump into the existing **User access** section to add or change the associated staff user.
 
 ## Interview philosophy
 

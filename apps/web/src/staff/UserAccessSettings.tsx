@@ -1,4 +1,5 @@
 import { FormEvent, useEffect, useMemo, useState } from "react";
+import { useSearchParams } from "react-router-dom";
 import {
   LIVE_STAFF_ROLE_LABELS,
   getLiveStaffAccountAdminContext,
@@ -19,11 +20,13 @@ function statusLabel(row: LiveStaffAccount) {
 function AccessSection({
   scope,
   context,
-  onRefresh
+  onRefresh,
+  openByDefault
 }:{
   scope:Scope;
   context:StaffAccountAdminContext;
   onRefresh:()=>Promise<void>;
+  openByDefault:boolean;
 }) {
   const isNational = scope.region === null;
   const rows = context.accounts.filter((row) =>
@@ -72,7 +75,7 @@ function AccessSection({
     } finally { setBusy(false); }
   }
 
-  return <details className="settings-access-group" open={isNational}>
+  return <details className="settings-access-group" open={openByDefault}>
     <summary>
       <span>
         <strong>{scope.title}</strong>
@@ -119,6 +122,8 @@ function AccessSection({
 }
 
 export default function UserAccessSettings() {
+  const [params]=useSearchParams();
+  const focusRegion=params.get("region");
   const [context,setContext]=useState<StaffAccountAdminContext|null|undefined>(undefined);
   const [error,setError]=useState("");
 
@@ -147,7 +152,7 @@ export default function UserAccessSettings() {
     </div>
     {error&&<div className="errors">{error}</div>}
     <div className="settings-access-groups">
-      {scopes.map((scope)=><AccessSection key={scope.key} scope={scope} context={context} onRefresh={refresh}/>)}
+      {scopes.map((scope)=><AccessSection key={scope.key} scope={scope} context={context} onRefresh={refresh} openByDefault={scope.key==="national" || scope.key===focusRegion}/>)}
     </div>
   </div>;
 }

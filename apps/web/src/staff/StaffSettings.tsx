@@ -6,13 +6,15 @@ import { getLiveStaffContext, type LiveStaffContext } from "../lib/references";
 import { RegionalInformationSettings, BackgroundCheckSettings } from "./RegionalSettingsPanels";
 import UserAccessSettings from "./UserAccessSettings";
 import PathwayBuilderSettings from "./PathwayBuilderSettings";
+import OrganizationSettings from "./OrganizationSettings";
 
-type Section = "profile" | "regional" | "background" | "pathway" | "users";
+type Section = "profile" | "regional" | "background" | "organization" | "pathway" | "users";
 
 const SECTION_COPY: Record<Section,{label:string;description:string}> = {
   profile:{label:"My profile",description:"Name, email, and password"},
   regional:{label:"Regional information",description:"Credentialing office details"},
   background:{label:"Background checks",description:"Provider and applicant instructions"},
+  organization:{label:"Organization",description:"District names and assignments"},
   pathway:{label:"Pathway Builder",description:"Versions, sections, and steps"},
   users:{label:"User access",description:"Roles, regions, and invitations"}
 };
@@ -32,6 +34,7 @@ export default function StaffSettings() {
     "profile",
     ...(canManageRegionalSettings?["regional" as Section,"background" as Section]:[]),
     ...(isMaster?["pathway" as Section]:[]),
+    ...(isMaster?["organization" as Section]:[]),
     ...(canManageUsers?["users" as Section]:[])
   ],[canManageRegionalSettings,canManageUsers,isMaster]);
   const section=available.includes(requested)?requested:"profile";
@@ -74,6 +77,7 @@ export default function StaffSettings() {
         {section==="profile"&&<AccountSettingsPanel/>}
         {section==="regional"&&<RegionalInformationSettings/>}
         {section==="background"&&<BackgroundCheckSettings/>}
+        {section==="organization"&&isMaster&&<OrganizationSettings/>}
         {section==="pathway"&&isMaster&&<PathwayBuilderSettings/>}
         {section==="users"&&canManageUsers&&<UserAccessSettings/>}
       </main>
