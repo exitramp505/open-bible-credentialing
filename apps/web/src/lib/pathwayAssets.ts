@@ -35,7 +35,7 @@ export async function uploadPathwayAsset(input: {
     "versions",
     input.versionId,
     input.stepId,
-    \`\${crypto.randomUUID()}-\${safeFilename(input.file.name)}\`
+    crypto.randomUUID() + "-" + safeFilename(input.file.name)
   ].join("/");
 
   const { error } = await client.storage
