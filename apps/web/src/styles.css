@@ -2769,3 +2769,66 @@ form .row { gap: var(--obe-space-4); }
   color: var(--obe-muted);
   font-size: var(--obe-type-label);
 }
+
+
+/* Pathway Builder publish readiness */
+.pathway-readiness-card {
+  border-width: 2px;
+}
+.pathway-readiness-card.is-ready {
+  border-color: #b7dfc9;
+}
+.pathway-readiness-card.has-blockers {
+  border-color: #e3c171;
+}
+.pathway-readiness-group {
+  margin-top: var(--obe-space-4);
+}
+.pathway-readiness-group > strong,
+.pathway-readiness-group > summary {
+  color: var(--obe-navy);
+  font-weight: 900;
+}
+.pathway-readiness-group > summary {
+  cursor: pointer;
+}
+.pathway-readiness-list {
+  display: grid;
+  gap: var(--obe-space-2);
+  margin-top: var(--obe-space-2);
+}
+.pathway-readiness-issue {
+  display: grid;
+  grid-template-columns: 28px minmax(0,1fr);
+  gap: var(--obe-space-2);
+  align-items: start;
+  padding: var(--obe-space-3);
+  border: 1px solid var(--obe-line);
+  border-radius: 12px;
+  background: #fff;
+}
+.pathway-readiness-issue > span {
+  width: 28px;
+  height: 28px;
+  display: inline-grid;
+  place-items: center;
+  border-radius: 999px;
+  font-weight: 900;
+}
+.pathway-readiness-issue.blocker > span {
+  background: var(--obe-gold-soft);
+  color: var(--obe-warn);
+}
+.pathway-readiness-issue.warning > span {
+  background: #eef2f7;
+  color: var(--obe-muted);
+}
+.pathway-readiness-issue strong,
+.pathway-readiness-issue p {
+  display: block;
+}
+.pathway-readiness-issue p {
+  margin: var(--obe-space-1) 0 0;
+  color: var(--obe-muted);
+  font-size: var(--obe-type-body-sm);
+}

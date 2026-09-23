@@ -86,6 +86,26 @@ export type PathwayHistoryEvent = {
   actorEmail: string | null;
 };
 
+export type PathwayValidationIssue = {
+  code: string;
+  severity: "blocker" | "warning";
+  sectionId?: string;
+  sectionTitle?: string;
+  stepId?: string;
+  stepTitle?: string;
+  blockId?: string;
+  message: string;
+};
+
+export type PathwayValidationResult = {
+  versionId: string;
+  ready: boolean;
+  blockerCount: number;
+  warningCount: number;
+  blockers: PathwayValidationIssue[];
+  warnings: PathwayValidationIssue[];
+};
+
 async function rpc<T>(name: string, args: Record<string, unknown> = {}) {
   const client = requireSupabase();
   const { data, error } = await client.rpc(name, args);
@@ -101,6 +121,12 @@ export function getPathwayBuilderHistory(versionId: string, limit = 100) {
   return rpc<PathwayHistoryEvent[]>("current_pathway_builder_history", {
     p_version_id: versionId,
     p_limit: limit
+  });
+}
+
+export function getPathwayVersionValidation(versionId: string) {
+  return rpc<PathwayValidationResult>("current_pathway_version_validation", {
+    p_version_id: versionId
   });
 }
 
