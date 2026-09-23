@@ -185,6 +185,8 @@ Long forms should feel like a sequence of understandable sections rather than on
 - use helper copy below the related control
 - keep Back / Continue / Submit actions together
 - make checkboxes and radio choices comfortable tap targets
+- keep select/drop-down controls visually comparable in height to text inputs; they may be slightly shorter, but never use the browser-native thin treatment
+- use shared option lists for repeated standardized fields such as countries
 - do not let very long text fields stretch unnecessarily wide
 
 ## Authentication screens
