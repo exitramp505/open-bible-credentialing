@@ -41,12 +41,12 @@ function DistrictRow({
         ? <span className="organization-unassigned">Unassigned</span>
         : row.directors.map((director)=><div key={director.userId}>
             <strong>{director.name}</strong>
-            <span>{director.email}</span>
+            <span>{director.email}{director.status==="invited"?" · Invitation pending":""}</span>
           </div>)}
     </div>
     <div className="pathway-builder-actions">
       <button className="btn btn-secondary" type="button" disabled={saving||!name.trim()||name.trim()===row.districtName} onClick={()=>void save()}>{saving?"Saving…":"Save name"}</button>
-      <Link className="btn btn-secondary" to="/settings?section=users">Manage user access</Link>
+      <Link className="btn btn-secondary" to={"/settings?section=users&region="+encodeURIComponent(row.regionCode)}>Manage user access</Link>
     </div>
   </div>;
 }
