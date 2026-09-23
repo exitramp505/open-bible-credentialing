@@ -79,10 +79,15 @@ export default function LiveMinisterialApplication() {
         }
         setContext(next);
         setSavedAt(next.applicationFormSavedAt);
-        setAnswers({
+        const initialAnswers = {
           ...prefillFromGettingAcquainted(next.gettingAcquaintedAnswers || {}),
           ...(next.applicationFormAnswers || {})
-        });
+        };
+        if (!String(initialAnswers.countryOfBirth || "").trim()) initialAnswers.countryOfBirth = DEFAULT_COUNTRY;
+        if (!String(initialAnswers.countryOfCurrentCitizenship || "").trim()) {
+          initialAnswers.countryOfCurrentCitizenship = DEFAULT_COUNTRY;
+        }
+        setAnswers(initialAnswers);
       } catch (err) {
         if (current) setErrors([err instanceof Error ? err.message : "Could not load the application."]);
       } finally {
