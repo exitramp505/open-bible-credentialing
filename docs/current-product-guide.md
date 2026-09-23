@@ -103,6 +103,12 @@ The card should also show current workflow status, the labeled five-stage pathwa
 
 Opening the card navigates to the dedicated applicant file.
 
+On the applicant file, **Do next** is an expandable action panel rather than a passive jump link. The first interaction reveals short context and a clear action button; that button opens the exact task that needs attention. When staff owns the next move, the file and the exact task should both carry a restrained but unmistakable **Waiting on us / action required** treatment.
+
+Submitted forms displayed inside a task should look like submitted form responses, not ordinary webpage prose. Use a distinct form-response container and clear field/value treatment without adding unnecessary explanatory copy.
+
+Completed phases and completed tasks should read unmistakably as finished through the existing green completion language. Do not use the gold attention treatment for neutral states such as **Not requested** or **Not started**.
+
 ### Five staff-facing phases
 
 The current applicant file is intentionally organized into five subtle phases:

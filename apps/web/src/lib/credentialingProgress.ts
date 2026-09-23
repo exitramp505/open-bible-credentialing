@@ -57,7 +57,11 @@ export function credentialingProgress(row: Pick<LiveStaffApplicantRow,"workflowS
 }
 
 export type ApplicantStepKey =
-  | "intake"
+  | "ga"
+  | "routing"
+  | "district-review"
+  | "red-intake"
+  | "account"
   | "application"
   | "references"
   | "doctrine"
@@ -65,8 +69,12 @@ export type ApplicantStepKey =
   | "sit"
   | "packet"
   | "background"
+  | "schedule"
   | "interview"
-  | "board"
+  | "interview-report"
+  | "regional-board"
+  | "national-review"
+  | "credential-issued"
   | "notes";
 
 export type ApplicantActionAttention = "staff" | "applicant" | "shared" | "complete" | "closed";
@@ -87,10 +95,10 @@ export function actionAttentionLabel(attention: ApplicantActionAttention) {
 }
 
 export function nextApplicantAction(row: LiveStaffApplicantRow): NextApplicantAction {
-  if (row.workflowState === "awaiting_routing") return { label: "Route Getting Acquainted", owner: "Regional staff", step: "intake", attention: "staff" };
-  if (row.workflowState === "awaiting_district_review") return { label: "District Director review", owner: "District Director", step: "intake", attention: "staff" };
-  if (row.workflowState === "awaiting_red_review" || row.workflowState === "red_exception_review") return { label: "RED review", owner: "Regional Executive Director", step: "intake", attention: "staff" };
-  if (row.workflowState === "invited") return { label: "Create credentialing account", owner: "Applicant", step: "application", attention: "applicant" };
+  if (row.workflowState === "awaiting_routing") return { label: "Route Getting Acquainted", owner: "Regional staff", step: "routing", attention: "staff" };
+  if (row.workflowState === "awaiting_district_review") return { label: "District Director review", owner: "District Director", step: "district-review", attention: "staff" };
+  if (row.workflowState === "awaiting_red_review" || row.workflowState === "red_exception_review") return { label: "RED review", owner: "Regional Executive Director", step: "red-intake", attention: "staff" };
+  if (row.workflowState === "invited") return { label: "Create credentialing account", owner: "Applicant", step: "account", attention: "applicant" };
 
   if (["awaiting_grading","grading_in_progress"].includes(row.doctrineStatus || "")) return { label: "Grade doctrinal assessment", owner: "Doctrine reviewer", step: "doctrine", attention: "staff" };
   if (row.doctrineStatus === "referred_to_red") return { label: "Review doctrine result", owner: "RED", step: "doctrine", attention: "staff" };
@@ -99,12 +107,14 @@ export function nextApplicantAction(row: LiveStaffApplicantRow): NextApplicantAc
 
   if (row.workflowState === "awaiting_staff_review" && row.packetStatus !== "frozen") return { label: "Compile interview-ready file", owner: "Regional staff", step: "packet", attention: "staff" };
   if (["ready_for_interview","interview_scheduled"].includes(row.workflowState) || ["draft","ready","in_progress"].includes(row.committeeStatus || "") || ["scheduled","in_progress","discussion_complete"].includes(row.interviewStatus || "")) {
-    return { label: row.interviewStatus === "discussion_complete" ? "Complete interview report" : "Prepare credential interview", owner: "Interview team", step: "interview", attention: "staff" };
+    if (row.interviewStatus === "discussion_complete") return { label: "Complete interview report", owner: "Interview team", step: "interview-report", attention: "staff" };
+    if (row.workflowState === "ready_for_interview" || row.committeeStatus === "ready") return { label: "Schedule credential interview", owner: "Interview team", step: "schedule", attention: "staff" };
+    return { label: "Prepare credential interview", owner: "Interview team", step: "interview", attention: "staff" };
   }
-  if (row.workflowState === "awaiting_regional_board") return { label: "Regional Board action", owner: "RED / Regional Board", step: "board", attention: "staff" };
-  if (row.workflowState === "awaiting_national") return { label: "National Committee processing", owner: "National", step: "board", attention: "staff" };
-  if (row.workflowState === "approved") return { label: "Issue credential", owner: "Credentialing staff", step: "board", attention: "staff" };
-  if (row.workflowState === "credentialed") return { label: "Credentialing complete", owner: "Complete", step: "board", attention: "complete" };
+  if (row.workflowState === "awaiting_regional_board") return { label: "Regional Board action", owner: "RED / Regional Board", step: "regional-board", attention: "staff" };
+  if (row.workflowState === "awaiting_national") return { label: "National Committee processing", owner: "National", step: "national-review", attention: "staff" };
+  if (row.workflowState === "approved") return { label: "Issue credential", owner: "Credentialing staff", step: "credential-issued", attention: "staff" };
+  if (row.workflowState === "credentialed") return { label: "Credentialing complete", owner: "Complete", step: "credential-issued", attention: "complete" };
 
   if (row.workflowState === "active_pathway") {
     if (!row.referencesStatus || row.referencesStatus !== "completed") return { label: "Complete credentialing requirements", owner: "Applicant", step: "application", attention: "applicant" };

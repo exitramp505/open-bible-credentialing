@@ -57,9 +57,12 @@ The printable credential packet is an exception. Print CSS may use point sizes b
 
 ### Applicant file
 - dedicated page
-- five subtle phases
+- five subtle phases, with completed phases clearly stronger than upcoming phases
 - every credentialing requirement remains visible
 - task details expand in place
+- **Do next** expands to show brief guidance and a second action button that opens the exact task
+- staff-owned next actions receive a restrained but stronger attention treatment
+- submitted form responses use a distinct form-response treatment rather than reading like ordinary page copy
 - conditional requirements show Not required rather than disappearing
 - notes remain attached to the file
 
