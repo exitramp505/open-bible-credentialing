@@ -22,6 +22,7 @@ import {
   type PathwaySection,
   type PathwayStep
 } from "../lib/pathwayBuilder";
+import PathwayContentBlocks from "../components/PathwayContentBlocks";
 
 const PHASES=[
   ["entry_approval","Entry & approval"],
@@ -84,6 +85,17 @@ function versionLabel(version:{label:string;revisionNumber:number;status:string;
 function blockText(block:PathwayContentBlock){
   const content=block.content||{};
   return String(content.text||content.title||content.label||content.url||BLOCK_TYPES.find((item)=>item.key===block.blockType)?.label||"Content block");
+}
+
+function isApplicantPreviewStep(step:PathwayStep){
+  return step.enabled
+    && (step.ownerKind==="applicant" || step.ownerKind==="shared")
+    && (step.blocks.length>0 || Boolean(step.config?.externalUrl));
+}
+
+function previewCompletionLabel(step:PathwayStep){
+  const block=step.blocks.find((item)=>item.blockType==="acknowledgement");
+  return String(block?.content?.buttonLabel||"Mark complete & continue");
 }
 
 function ContentBlockEditor({
@@ -364,6 +376,7 @@ export default function PathwayBuilderSettings(){
   const [newNotes,setNewNotes]=useState("");
   const [correctionNote,setCorrectionNote]=useState("");
   const [newSection,setNewSection]=useState("");
+  const [previewOpen,setPreviewOpen]=useState(false);
 
   async function refresh(versionId?:string|null){
     setError("");
@@ -436,6 +449,10 @@ export default function PathwayBuilderSettings(){
   if(!data||!selected)return <section className="settings-section-card"><h2>Pathway Builder</h2>{error?<div className="errors">{error}</div>:<p className="muted">Loading pathway…</p>}</section>;
 
   const archivedCount=selected.archivedSections.length+selected.archivedSteps.length;
+  const previewSections=selected.sections
+    .filter((section)=>section.enabled)
+    .map((section)=>({...section,steps:section.steps.filter(isApplicantPreviewStep)}))
+    .filter((section)=>section.steps.length>0);
 
   return <div className="page-section-stack pathway-builder">
     <section className="settings-section-card">
@@ -453,9 +470,48 @@ export default function PathwayBuilderSettings(){
           <strong>{data.pathwayName} · {selected.label} · Revision {selected.revisionNumber}</strong>
           <span>{selected.changeNotes||"No version notes."}</span>
         </div>
-        {editable&&<button className="btn btn-primary" type="button" disabled={busy} onClick={()=>void publish()}>{selected.draftKind==="correction"?"Publish correction":"Publish version"}</button>}
+        <div className="pathway-builder-actions">
+          <button className="btn btn-secondary" type="button" onClick={()=>setPreviewOpen((value)=>!value)}>{previewOpen?"Hide applicant preview":"Preview applicant view"}</button>
+          {editable&&<button className="btn btn-primary" type="button" disabled={busy} onClick={()=>void publish()}>{selected.draftKind==="correction"?"Publish correction":"Publish version"}</button>}
+        </div>
       </div>
     </section>
+
+    {previewOpen&&<section className="settings-section-card pathway-builder-preview-shell">
+      <div className="pathway-builder-preview-banner">
+        <div>
+          <p className="eyebrow">Master Administrator preview</p>
+          <h3>Applicant view preview</h3>
+          <p className="muted">This preview is not visible to applicants. It shows only enabled applicant/shared steps that currently contain native content.</p>
+        </div>
+        <div className="pathway-builder-preview-meta">
+          <strong>Pathway {selected.label} · Revision {selected.revisionNumber}</strong>
+          <span>{statusLabel(selected.status)}{selected.draftKind==="correction"?" correction":""}</span>
+        </div>
+      </div>
+      <div className="pathway-builder-preview-applicant">
+        {previewSections.length===0?<div className="pathway-builder-preview-empty"><strong>No applicant content to preview yet.</strong><p className="muted">Add native content blocks to an enabled Applicant or Shared step and it will appear here.</p></div>:previewSections.map((section)=><section className="pathway-builder-preview-section" key={section.id}>
+          <header>
+            <p className="eyebrow">{section.title}</p>
+            {section.description&&<p className="muted">{section.description}</p>}
+          </header>
+          <div className="pathway-builder-preview-steps">
+            {section.steps.map((step)=><article className="card pathway-builder-preview-step" key={step.id}>
+              <h2>{step.title}</h2>
+              {step.description&&<p className="lede">{step.description}</p>}
+              <div className="pathway-content-surface pathway-builder-preview-content">
+                <PathwayContentBlocks blocks={step.blocks}/>
+                {step.config?.externalUrl&&<p className="pathway-content-link"><a className="btn btn-secondary" href={String(step.config.externalUrl)} target="_blank" rel="noreferrer">Open resource</a></p>}
+              </div>
+              <div className="pathway-content-completion pathway-builder-preview-completion">
+                <span className="muted">Preview only — completion is disabled.</span>
+                <button className="btn btn-primary" type="button" disabled>{previewCompletionLabel(step)}</button>
+              </div>
+            </article>)}
+          </div>
+        </section>)}
+      </div>
+    </section>}
 
     {!editable&&selected.status==="published"&&<section className="settings-section-card">
       <div className="settings-section-heading"><div><h3>Correct this published version</h3><p className="muted">Use a correction for a mistake, broken link, wrong document, or wording issue that should be fixed without changing the pathway version label. The current revision stays preserved in history.</p></div></div>
