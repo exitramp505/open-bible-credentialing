@@ -17,6 +17,7 @@ export default function ApplicantSummaryCard({ row }: { row: LiveStaffApplicantR
             <span>{row.regionName||"Region not set"}</span>
             {row.districtName&&<><span aria-hidden="true">·</span><span>{row.districtName}</span></>}
           </div>
+          {row.pathwayVersionLabel&&<div className="applicant-pathway-version">Pathway {row.pathwayVersionLabel}</div>}
           {row.hasOpenException&&<p className="region-flag">Additional regional review required</p>}
         </div>
         <div className="applicant-status-stack">
