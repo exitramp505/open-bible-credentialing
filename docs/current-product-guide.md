@@ -239,6 +239,8 @@ The first migration wave targets:
 
 Content imports go into a **correction draft** of the current version and remain unpublished until the imported material and external links are reviewed. Obsolete Pathwright-specific instructions such as the Pathwright discussion box should be adapted to the current credentialing platform rather than reproduced.
 
+Master Administrators can open an **Applicant view preview** for any selected pathway revision. The preview reuses the same native content renderer as the applicant experience, but completion actions are disabled and the preview is clearly marked as administrator-only. Internal migration/review notes belong in version metadata or the audit history, never in applicant-facing content.
+
 The current Open Bible Manual page is the authoritative external link for the manual and statement material. Formal subscriptions to the Statements of Faith, Ministerial Covenant of Ethics, and Official Statements remain in the ministerial application as the source of truth rather than being duplicated as a second legal/credentialing affirmation in learning content.
 
 Legacy education/course links shown in old Pathwright content must be verified before the correction revision is published.

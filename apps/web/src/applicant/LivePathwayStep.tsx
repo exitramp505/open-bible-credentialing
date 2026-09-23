@@ -6,44 +6,12 @@ import {
   getApplicantPathway,
   isNativeLearningStep,
   type ApplicantPathway,
-  type ApplicantPathwayBlock,
   type ApplicantPathwayStep
 } from "../lib/applicantPathway";
 import {getLiveAuthSession} from "../lib/liveApplicant";
+import PathwayContentBlocks from "../components/PathwayContentBlocks";
 
 function text(value:unknown){return String(value||"");}
-
-function ContentBlock({block}:{block:ApplicantPathwayBlock}){
-  const content=block.content||{};
-  if(block.blockType==="heading")return <h2 className="pathway-content-heading">{text(content.text)}</h2>;
-  if(block.blockType==="paragraph")return <p className="pathway-content-paragraph">{text(content.text)}</p>;
-  if(block.blockType==="image"){
-    const url=text(content.url);
-    if(!url)return null;
-    return <figure className="pathway-content-media"><img src={url} alt={text(content.alt)}/>{content.alt&&<figcaption>{text(content.alt)}</figcaption>}</figure>;
-  }
-  if(block.blockType==="video"){
-    const url=text(content.url);
-    if(!url)return null;
-    const direct=/\.(mp4|webm|ogg)(\?.*)?$/i.test(url);
-    return <div className="pathway-content-media">
-      {direct?<video controls preload="metadata" src={url}/>:<a className="btn btn-secondary" href={url} target="_blank" rel="noreferrer">{text(content.label)||"Watch video"}</a>}
-      {direct&&content.label?<p className="muted">{text(content.label)}</p>:null}
-    </div>;
-  }
-  if(block.blockType==="file"||block.blockType==="link"){
-    const url=text(content.url);
-    if(!url)return null;
-    return <p className="pathway-content-link"><a className="btn btn-secondary" href={url} target="_blank" rel="noreferrer">{text(content.label)||(block.blockType==="file"?"Open file":"Open link")}</a></p>;
-  }
-  if(block.blockType==="callout")return <aside className="pathway-content-callout">{content.title&&<strong>{text(content.title)}</strong>}<p>{text(content.text)}</p></aside>;
-  if(block.blockType==="checklist"){
-    const items=Array.isArray(content.items)?content.items.map(String):[];
-    return <ul className="pathway-content-checklist">{items.map((item,index)=><li key={index}>{item}</li>)}</ul>;
-  }
-  if(block.blockType==="acknowledgement")return <aside className="pathway-content-acknowledgement"><p>{text(content.text)||"I have reviewed this material."}</p></aside>;
-  return null;
-}
 
 function nextLearningStep(pathway:ApplicantPathway,current:ApplicantPathwayStep){
   const steps=pathway.sections.flatMap((section)=>section.steps
@@ -104,7 +72,7 @@ export default function LivePathwayStep(){
     {error&&<div className="errors">{error}</div>}
 
     <article className="card pathway-content-surface">
-      {step.blocks.map((block)=><ContentBlock key={block.id} block={block}/>)}
+      <PathwayContentBlocks blocks={step.blocks}/>
       {step.externalUrl&&<p className="pathway-content-link"><a className="btn btn-secondary" href={step.externalUrl} target="_blank" rel="noreferrer">Open resource</a></p>}
     </article>
 
