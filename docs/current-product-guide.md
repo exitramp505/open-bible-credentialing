@@ -1,7 +1,7 @@
 # Open Bible Credentialing Platform — Current Product Guide
 
 **Status:** Current source of truth for product direction  
-**Last updated:** 2026-09-18  
+**Last updated:** 2026-09-24  
 **Product owner for East implementation:** George Williams
 
 This document exists so a developer, AI coding assistant, or future maintainer can understand not only how the application is built, but why it is built this way.
@@ -228,7 +228,7 @@ Before a draft can be published, the builder runs a **Publish readiness** check.
 
 Applicant/shared workflow steps can connect to a controlled built-in applicant destination or an HTTPS external URL. The first built-in destination registry includes Ministerial application, Document uploads, References, Doctrine assessment, and the Secular Income Tithe Waiver. Administrators choose these destinations through normal form controls rather than editing raw route/config JSON. A step may have one action destination, not both a native route and an external URL.
 
-Credential application payment is a region-aware special action. Open Bible uses region-specific public payment pages following the credential-application-payment-{region} pattern. The applicant pathway resolves the URL from the region already assigned to the credentialing file (for example, East resolves to https://www.openbible.org/connect/credentials/credential-application-payment-east). The first 2026.1 correction draft uses the current $100 credential application fee and does not mark the requirement complete merely because the payment page was opened.
+Credential application payment is a region-aware special action. Open Bible uses region-specific public payment pages following the credential-application-payment-{region} pattern. The applicant pathway resolves the URL from the region already assigned to the credentialing file (for example, East resolves to https://www.openbible.org/connect/credentials/credential-application-payment-east). Published Pathway **2026.1 revision 2** uses the current $100 credential application fee and does not mark the requirement complete merely because the payment page was opened.
 
 The Secular Income Tithe Waiver is a special case: every applicant who reaches that workflow completes the native three-question eligibility screening. The pathway step itself is therefore required, not hidden behind a generic pathway condition. The native SIT workflow determines whether the waiver is applicable and can complete the step as **Not applicable** when the applicant does not meet all three eligibility conditions. This keeps the eligibility logic in one source of truth instead of duplicating it in the Pathway Builder.
 
@@ -242,7 +242,7 @@ Applicant-side native content uses the pathway version already assigned to the a
 
 Native content completion is recorded by stable section/step keys rather than a revision-specific step UUID. This preserves completion when a same-label correction revision is published. Manual **Mark complete & continue** is allowed only for learning/content-style steps; forms, uploads, assessments, background checks, interviews, approvals, and other dedicated workflows keep their existing source-of-truth completion rules.
 
-Verified external/manual requirements can still use native pathway pages for instructions and a secure destination without pretending that opening the link completes the requirement. The current 2026.1 correction draft routes **Uniquely You** to the verified current Uniquely You online profile and routes the **Life Benefit Plan Beneficiary Form** to the current credentialing Jotform. These assessment/form steps do not show **Mark complete & continue**; the credentialing workflow confirms receipt separately. Sensitive beneficiary identifiers remain in the secure National form and must not be copied into the regional credentialing file.
+Verified external/manual requirements can still use native pathway pages for instructions and a secure destination without pretending that opening the link completes the requirement. Published Pathway **2026.1 revision 2** routes **Uniquely You** to the verified current Uniquely You online profile and routes the **Life Benefit Plan Beneficiary Form** to the current credentialing Jotform. These assessment/form steps do not show **Mark complete & continue**; the credentialing workflow confirms receipt separately. Sensitive beneficiary identifiers remain in the secure National form and must not be copied into the regional credentialing file.
 
 Pathway version and revision metadata remain internal and are not shown on applicant content pages.
 
@@ -285,6 +285,8 @@ The current Open Bible Manual page is the authoritative external link for the ma
 Legacy education/course links shown in old Pathwright content must be verified before the correction revision is published. The credential-level lesson should follow current Open Bible East information rather than preserve stale Pathwright requirements. As of the September 23, 2026 migration review, the draft reflects four credential levels: Ministerial License, Certified Ministerial License, Ordination, and Specialized License, with the current East education guidance summarized in the lesson.
 
 The initial seeded version is **2026.1**, based on the documented current credentialing / Pathwright sequence.
+
+**2026.1 revision 2 was published on September 24, 2026** after the Pathwright content migration, verified New Ministers Orientation video links, region-aware credential application payment, and publish-readiness validation reached zero blockers. The original revision 1 is retained in history as retired. Existing development/test applicants assigned to the same 2026.1 version label were moved to revision 2 as part of the correction publish.
 
 ### Organization setup is separate from pathway versions
 
