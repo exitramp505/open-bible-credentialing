@@ -33,7 +33,11 @@ function videoEmbedUrl(value: string) {
     if (host === "vimeo.com" || host === "player.vimeo.com") {
       const parts = url.pathname.split("/").filter(Boolean);
       const id = host === "player.vimeo.com" && parts[0] === "video" ? parts[1] : parts[0];
-      return id && /^\d+$/.test(id) ? `https://player.vimeo.com/video/${id}` : null;
+      const privateHash = host === "player.vimeo.com" && parts[0] === "video" ? url.searchParams.get("h") : parts[1];
+      if (!id || !/^\d+$/.test(id)) return null;
+      const embed = new URL(`https://player.vimeo.com/video/${id}`);
+      if (privateHash && /^[a-zA-Z0-9]+$/.test(privateHash)) embed.searchParams.set("h", privateHash);
+      return embed.toString();
     }
   } catch {
     return null;
