@@ -196,6 +196,13 @@ export function savePathwayStepAction(stepId: string, input: { nativeRoute?: str
   });
 }
 
+export function savePathwayStepSpecialAction(stepId: string, actionKind?: string | null) {
+  return rpc<null>("save_pathway_step_special_action", {
+    p_step_id: stepId,
+    p_action_kind: actionKind || null
+  });
+}
+
 export function movePathwayItem(kind: "section" | "step", id: string, direction: "up" | "down") {
   return rpc<null>("move_pathway_item", { p_kind: kind, p_id: id, p_direction: direction });
 }
