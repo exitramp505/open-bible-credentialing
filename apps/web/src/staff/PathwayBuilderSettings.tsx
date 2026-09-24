@@ -20,6 +20,7 @@ import {
   savePathwaySection,
   savePathwayStep,
   savePathwayStepAction,
+  savePathwayStepSpecialAction,
   savePathwayStepVisibilityRule,
   setPathwayItemEnabled,
   type PathwayBlockType,
@@ -77,13 +78,16 @@ const STEP_TYPES=[
   ["manual_verification","Manual verification"]
 ] as const;
 
+const REGIONAL_PAYMENT_ACTION="__regional_credential_application_payment__";
+
 const NATIVE_APPLICANT_ACTIONS=[
   ["","No native workflow"],
   ["/me/application","Ministerial application"],
   ["/me/uploads","Document uploads"],
   ["/me/references","References"],
   ["/me/doctrine","Doctrine assessment"],
-  ["/me/sit-waiver","Secular Income Tithe Waiver"]
+  ["/me/sit-waiver","Secular Income Tithe Waiver"],
+  [REGIONAL_PAYMENT_ACTION,"Credential application payment (applicant's region)"]
 ] as const;
 
 const BLOCK_TYPES:Array<{key:PathwayBlockType;label:string}>=[
@@ -353,7 +357,11 @@ function StepEditor({
   const [owner,setOwner]=useState(step.ownerKind);
   const [type,setType]=useState(step.stepType);
   const [mode,setMode]=useState(step.requirementMode);
-  const [nativeRoute,setNativeRoute]=useState(String(step.config?.nativeRoute||""));
+  const [nativeRoute,setNativeRoute]=useState(
+    step.config?.actionKind==="credential_application_payment"
+      ? REGIONAL_PAYMENT_ACTION
+      : String(step.config?.nativeRoute||"")
+  );
   const [externalUrl,setExternalUrl]=useState(String(step.config?.externalUrl||""));
   const [conditionSource,setConditionSource]=useState<PathwayConditionSource>(
     initialRule.source==="ministerial_application"?"ministerial_application":"getting_acquainted"
@@ -377,7 +385,11 @@ function StepEditor({
     setOwner(step.ownerKind);
     setType(step.stepType);
     setMode(step.requirementMode);
-    setNativeRoute(String(step.config?.nativeRoute||""));
+    setNativeRoute(
+      step.config?.actionKind==="credential_application_payment"
+        ? REGIONAL_PAYMENT_ACTION
+        : String(step.config?.nativeRoute||"")
+    );
     setExternalUrl(String(step.config?.externalUrl||""));
     setConditionSource(rule.source==="ministerial_application"?"ministerial_application":"getting_acquainted");
     setConditionFieldKey(String(rule.field||""));
@@ -439,10 +451,14 @@ function StepEditor({
       const rule=conditionRule();
       await savePathwayStep({sectionId,stepId:step.id,title,description,ownerKind:owner,stepType:type,requirementMode:mode});
       await savePathwayStepVisibilityRule(step.id,rule);
-      await savePathwayStepAction(step.id,{
-        nativeRoute:showActionDestination?nativeRoute:null,
-        externalUrl:showActionDestination?externalUrl:null
-      });
+      if(showActionDestination&&nativeRoute===REGIONAL_PAYMENT_ACTION){
+        await savePathwayStepSpecialAction(step.id,"credential_application_payment");
+      }else{
+        await savePathwayStepAction(step.id,{
+          nativeRoute:showActionDestination?nativeRoute:null,
+          externalUrl:showActionDestination?externalUrl:null
+        });
+      }
       await onRefresh();
     }catch(err){
       setSaveError(err instanceof Error?err.message:"Could not save this pathway step.");
@@ -479,7 +495,7 @@ function StepEditor({
         {showActionDestination&&<div className="pathway-action-editor">
           <div className="pathway-condition-heading">
             <strong>Applicant action destination</strong>
-            <span>Connect this step to one built-in applicant workflow or an HTTPS external destination.</span>
+            <span>Connect this step to a built-in applicant workflow, the applicant's regional credential-payment page, or an HTTPS external destination.</span>
           </div>
           <label>Native workflow
             <select value={nativeRoute} onChange={(e)=>{setNativeRoute(e.target.value);if(e.target.value)setExternalUrl("");}}>
