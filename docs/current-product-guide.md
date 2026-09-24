@@ -228,6 +228,8 @@ Before a draft can be published, the builder runs a **Publish readiness** check.
 
 Applicant/shared workflow steps can connect to a controlled built-in applicant destination or an HTTPS external URL. The first built-in destination registry includes Ministerial application, Document uploads, References, Doctrine assessment, and the Secular Income Tithe Waiver. Administrators choose these destinations through normal form controls rather than editing raw route/config JSON. A step may have one action destination, not both a native route and an external URL.
 
+Credential application payment is a region-aware special action. Open Bible uses region-specific public payment pages following the credential-application-payment-{region} pattern. The applicant pathway resolves the URL from the region already assigned to the credentialing file (for example, East resolves to https://www.openbible.org/connect/credentials/credential-application-payment-east). The first 2026.1 correction draft uses the current $100 credential application fee and does not mark the requirement complete merely because the payment page was opened.
+
 The Secular Income Tithe Waiver is a special case: every applicant who reaches that workflow completes the native three-question eligibility screening. The pathway step itself is therefore required, not hidden behind a generic pathway condition. The native SIT workflow determines whether the waiver is applicable and can complete the step as **Not applicable** when the applicant does not meet all three eligibility conditions. This keeps the eligibility logic in one source of truth instead of duplicating it in the Pathway Builder.
 
 The first native content-builder block types are: heading, paragraph, image, video, file/download, link/button, callout, checklist, and applicant acknowledgement. Applicant acknowledgements default to a **Mark complete & continue** action; the platform does not need to police whether every second of a video was watched.
@@ -267,6 +269,8 @@ The third migration wave adds:
 
 - Open Bible East — Pioneering New Churches
 - What's Next? — Approval Process
+
+The New Ministers Orientation migration uses the verified "New Minister Video Links" document supplied on September 24, 2026. Eight Vimeo lessons are embedded directly: Heritage & Horizons, We Believe, Governance, Partnership 1, Partnership 2, Mission Venture Plan, Global Missions, and Connection. The generic orientation landing step and Mission/Vision/Values step are native content lessons rather than placeholder video steps. Unlisted Vimeo hashes are preserved when building the inline player URL so private/unlisted orientation videos remain playable.
 
 The multiplication lesson should reflect current Open Bible East multiplication language and link to the current East church-planting resource rather than preserve stale Pathwright copy. The approval lesson explains the applicant-visible sequence from interview through Regional decision, National review, and credential issuance while preserving human judgment at each controlled decision stage.
 
