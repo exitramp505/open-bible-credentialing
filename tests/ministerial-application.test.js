@@ -46,6 +46,7 @@ test("minimal complete application passes validation", () => {
   const errors = validateMinisterialApplication({
     fullName: "Jordan Example",
     email: "jordan@example.com",
+    phoneNumber: "(419) 555-1234",
     spiritBaptized: "yes",
     prayInTongues: "yes",
     humanSexualityStandard: true,
