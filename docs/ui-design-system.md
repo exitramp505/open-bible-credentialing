@@ -207,3 +207,14 @@ For normal routed UI:
 - update this guide if a genuinely new reusable pattern is introduced
 
 Exceptions should be rare and tied to output behavior that cannot reasonably be represented by the shared UI system.
+
+## Public welcome page
+
+The public welcome route (/) is for prospective applicants. It should focus on one
+clear action: **Begin Getting Acquainted**. Keep the lead copy to a short paragraph,
+with the applicant's action visually primary and a quiet sign-in link for returning
+users. Staff discover their workspace after signing in, not through promotional cards.
+
+The optional "What happens after I get started?" section belongs below the main
+welcome area. Keep it collapsed by default and present the pathway as plain,
+non-clickable ordered text, never buttons or a second set of calls to action.

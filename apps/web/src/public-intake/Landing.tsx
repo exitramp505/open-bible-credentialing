@@ -1,57 +1,48 @@
 import { Link } from "react-router-dom";
 
+const pathwaySteps = [
+  "Getting Acquainted",
+  "District Director and Regional Executive Director review",
+  "Open Bible Orientation",
+  "Application, documents, and references",
+  "Doctrinal assessment",
+  "Background screening and interview",
+  "Regional Board and National review"
+];
+
 export default function Landing() {
   return (
-    <div className="wrap page-shell page-standard">
-      <section className="hero">
-        <div>
-          <p className="eyebrow">Open Bible Churches · Credentialing</p>
-          <h1>Explore your call. Get to know Open Bible. Take the next step in ministry.</h1>
-          <p className="lede">
-            Credentialing is a pathway, not a stack of disconnected forms. Begin with Getting
-            Acquainted. After your District Director and Regional Executive Director review your
-            inquiry, you will be invited to continue in one place — through application, references,
-            doctrine, interview, and recognition.
-          </p>
-          <div className="actions">
-            <Link className="btn btn-primary" to="/start">
-              Start Your Credentialing Journey
-            </Link>
-            <Link className="btn btn-secondary" to="/login">
-              I already have an invitation
-            </Link>
+    <main className="wrap page-shell page-standard landing-page">
+      <section className="landing-intro" aria-labelledby="landing-title">
+        <p className="eyebrow">Ministerial credentialing</p>
+        <h1 id="landing-title">Take the next step in your calling.</h1>
+        <p className="landing-lede">
+          Start by telling us a little about yourself. Our team will guide you through the
+          credentialing process from there.
+        </p>
+        <Link className="btn btn-primary landing-main-action" to="/start">
+          Begin Getting Acquainted
+        </Link>
+        <p className="landing-returning">
+          Already have an invitation? <Link to="/login">Sign in</Link>
+        </p>
+      </section>
+
+      <section className="landing-discover" aria-label="Credentialing process overview">
+        <details className="landing-pathway">
+          <summary>
+            What happens after I get started?
+            <span className="landing-pathway-chevron" aria-hidden="true">⌄</span>
+          </summary>
+          <div className="landing-pathway-body">
+            <ol className="landing-pathway-steps">
+              {pathwaySteps.map((step) => (
+                <li key={step}>{step}</li>
+              ))}
+            </ol>
           </div>
-        </div>
-        <div className="card">
-          <p className="label">The pathway</p>
-          <ol className="steps pathway-steps">
-            <li>Getting Acquainted</li>
-            <li>District Director and RED review</li>
-            <li>Open Bible Orientation</li>
-            <li>Application, documents, and references</li>
-            <li>Doctrinal assessment</li>
-            <li>Background check and interview</li>
-            <li>Regional board and national recognition</li>
-          </ol>
-        </div>
+        </details>
       </section>
-      <section className="grid-3">
-        <article className="card">
-          <p className="label">For the applicant</p>
-          <h2 className="pathway-feature-title">One record. One next step.</h2>
-          <p className="muted">You will always know where you are and what is required next.</p>
-        </article>
-        <article className="card">
-          <p className="label">For district and regional leaders</p>
-          <h2 className="pathway-feature-title">Approvals that find you.</h2>
-          <p className="muted">District Directors review their district. The RED reviews the region. Nothing is guessed from a spreadsheet.</p>
-        </article>
-        <article className="card">
-          <p className="label">For credentialing staff</p>
-          <h2 className="pathway-feature-title">The pipeline is the system.</h2>
-          <p className="muted">Who is waiting, what is missing, and who owns the next action — in one dashboard.</p>
-        </article>
-      </section>
-    </div>
+    </main>
   );
 }
