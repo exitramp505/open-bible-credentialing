@@ -14,7 +14,7 @@ CREATE OR REPLACE FUNCTION app_private.reference_template_key(p_type text)
  SET search_path TO ''
 AS $function$
   select case p_type when 'pastor' then 'reference_pastor' when 'employer' then 'reference_employer' when 'denomination' then 'reference_denomination' when 'denominational_leader' then 'reference_individual' else 'reference_individual' end;
-$function$
+$function$;
 
 
 CREATE OR REPLACE FUNCTION public.save_applicant_reference_contacts(p_application_id uuid, p_pastor_available boolean, p_pastor_unavailable_explanation text, p_contacts jsonb)
@@ -66,7 +66,7 @@ begin
   if not v_denomination_required and v_denom_count<>0 then raise exception 'Unexpected denomination reference'; end if;
   return public.current_applicant_reference_context();
 end;
-$function$
+$function$;
 
 
 CREATE OR REPLACE FUNCTION public.server_replace_reference(p_request_id uuid, p_user_id uuid, p_reference_type text, p_recipient_name text, p_recipient_email text, p_recipient_phone text DEFAULT NULL::text, p_relationship_capacity text DEFAULT NULL::text, p_organization_name text DEFAULT NULL::text)
@@ -91,5 +91,4 @@ begin
   insert into public.audit_events(person_id,application_id,actor_user_id,action,details) values(v_old.person_id,v_old.application_id,p_user_id,'reference_replaced',jsonb_build_object('old_request_id',v_old.id,'new_request_id',v_new));
   return jsonb_build_object('requestId',v_new,'recipientName',trim(p_recipient_name),'recipientEmail',v_email,'referenceType',v_type,'templateKey',app_private.reference_template_key(v_type),'token',v_token,'applicantName',coalesce(nullif(v_p.preferred_name,''),nullif(v_p.legal_name,''),'Applicant'));
 end;
-$function$
-
+$function$;
