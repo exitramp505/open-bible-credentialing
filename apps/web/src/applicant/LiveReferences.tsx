@@ -120,7 +120,11 @@ export default function LiveReferences() {
 
   function changePastor(value: boolean) {
     setPastorAvailable(value);
-    setContacts((rows) => rows.map((row) => row.slotNumber === 1 ? { ...row, referenceType: value ? "pastor" : "pastor_substitute", relationshipCapacity: value ? (row.relationshipCapacity || "Lead Pastor") : "" } : row));
+    setContacts((rows) => rows.map((row) => row.slotNumber === 1
+      ? value
+        ? { ...row, referenceType: "pastor", relationshipCapacity: "Lead Pastor" }
+        : { ...row, referenceType: "pastor_substitute", recipientName: "", recipientEmail: "", recipientPhone: "", organizationName: "", relationshipCapacity: "" }
+      : row));
   }
 
   async function save(event?: FormEvent): Promise<boolean> {
@@ -226,7 +230,7 @@ export default function LiveReferences() {
           {contacts.filter((item) => item.referenceType !== "denomination").sort((a,b) => (a.slotNumber || 9) - (b.slotNumber || 9)).map((item) => (
             <section className="card" key={item.key}>
               <p className="label">Reference {item.slotNumber}{item.slotNumber === 1 ? pastorAvailable === false ? " · Pastor substitute" : " · Pastor" : ""}</p>
-              {item.slotNumber !== 1 && <><label htmlFor={`reference-type-${item.slotNumber}`}>Reference type</label><select id={`reference-type-${item.slotNumber}`} value={item.referenceType} onChange={(e) => updateContact(item.key, "referenceType", e.target.value)} required><option value="">Choose reference type…</option>{CORE_REFERENCE_TYPE_OPTIONS.map((option) => <option key={option.value} value={option.value}>{option.label}</option>)}</select></>}
+              {item.slotNumber !== 1 && <><label htmlFor={`reference-type-${item.slotNumber}`}>Reference type</label><select id={`reference-type-${item.slotNumber}`} value={item.referenceType} onChange={(e) => updateContact(item.key, "referenceType", e.target.value)} required><option value="">Choose reference type…</option>{CORE_REFERENCE_TYPE_OPTIONS.map((option) => <option key={option.value} value={option.value}>{option.label}</option>)}</select>{item.referenceType === "denominational_leader" && <p className="muted">This person will complete a ministry reference. Credential verification with a former denomination, when required, is a separate request.</p>}</>}
               <label>Name</label><input value={item.recipientName} onChange={(e) => updateContact(item.key, "recipientName", e.target.value)} required />
               <label>Email</label><input type="email" value={item.recipientEmail} onChange={(e) => updateContact(item.key, "recipientEmail", e.target.value)} required />
               <label>Phone <span className="muted">(optional)</span></label><input type="tel" value={item.recipientPhone} onChange={(e) => updateContact(item.key, "recipientPhone", e.target.value)} />
