@@ -1,27 +1,19 @@
 import {useEffect,useMemo,useState} from "react";
+import {nextApplicantPathwayAction} from "@shared/pathway-navigation.js";
 import {Link,Navigate,useNavigate,useParams} from "react-router-dom";
 import {
-  applicantStepPath,
   canManuallyCompletePathwayStep,
   completeApplicantPathwayStep,
   getApplicantPathway,
   isNativeLearningStep,
   pathwayStepActionLabel,
-  type ApplicantPathway,
-  type ApplicantPathwayStep
+  type ApplicantPathway
 } from "../lib/applicantPathway";
 import {getLiveAuthSession} from "../lib/liveApplicant";
+import {getApplicantDoctrineContext,type ApplicantDoctrineContext} from "../lib/doctrine";
 import PathwayContentBlocks from "../components/PathwayContentBlocks";
 
 function text(value:unknown){return String(value||"");}
-
-function nextLearningStep(pathway:ApplicantPathway,current:ApplicantPathwayStep){
-  const steps=pathway.sections.flatMap((section)=>section.steps
-    .filter(isNativeLearningStep)
-    .map((step)=>({sectionKey:section.sectionKey,step})));
-  const index=steps.findIndex((item)=>item.step.stepKey===current.stepKey);
-  return index>=0?steps[index+1]||null:null;
-}
 
 export default function LivePathwayStep(){
   const {sectionKey="",stepKey=""}=useParams();
@@ -31,6 +23,12 @@ export default function LivePathwayStep(){
   const [loading,setLoading]=useState(true);
   const [busy,setBusy]=useState(false);
   const [error,setError]=useState("");
+  const [completedNow,setCompletedNow]=useState(false);
+  const [doctrine,setDoctrine]=useState<ApplicantDoctrineContext|null>(null);
+  const [doctrineReadinessChecked,setDoctrineReadinessChecked]=useState(false);
+  const [completionNotice,setCompletionNotice]=useState("");
+
+  useEffect(()=>{setCompletedNow(false);setCompletionNotice("");},[sectionKey,stepKey]);
 
   useEffect(()=>{let current=true;void (async()=>{
     try{
@@ -39,13 +37,38 @@ export default function LivePathwayStep(){
       if(!auth){setSignedIn(false);return;}
       const next=await getApplicantPathway();
       if(current)setPathway(next);
+      if(sectionKey==="doctrine"){
+        try {
+          const state=await getApplicantDoctrineContext();
+          if(current)setDoctrine(state);
+        } catch {
+          // The assessment page enforces eligibility too. If we cannot check,
+          // keep the start action unavailable rather than implying it is ready.
+          if(current)setDoctrine(null);
+        } finally {
+          if(current)setDoctrineReadinessChecked(true);
+        }
+      } else if(current) {
+        setDoctrine(null);
+        setDoctrineReadinessChecked(false);
+      }
     }catch(err){if(current)setError(err instanceof Error?err.message:"Could not load this pathway step.");}
     finally{if(current)setLoading(false);}
   })();return()=>{current=false;};},[sectionKey,stepKey]);
 
   const section=useMemo(()=>pathway?.sections.find((item)=>item.sectionKey===sectionKey)||null,[pathway,sectionKey]);
   const step=useMemo(()=>section?.steps.find((item)=>item.stepKey===stepKey)||null,[section,stepKey]);
-  const next=pathway&&step?nextLearningStep(pathway,step):null;
+  const next=pathway&&step?nextApplicantPathwayAction(pathway,sectionKey,stepKey):null;
+  const currentComplete=Boolean(step?.complete||completedNow);
+  const nextIsDoctrine=next?.route==="/me/doctrine";
+  const doctrineAccessible=Boolean(doctrine?.canStart||doctrine?.attempt);
+  const canContinue=Boolean(next&&!nextIsDoctrine||nextIsDoctrine&&doctrineAccessible);
+  const nextLabel=next?.route==="/me/application"?"Open credentialing application"
+    :nextIsDoctrine?"Open doctrinal assessment"
+    :next?.route==="/me/uploads"?"Open document uploads"
+    :next?.route==="/me/references"?"Open references"
+    :next?.route==="/me/sit-waiver"?"Open waiver form"
+    :"Continue to next lesson";
   const buttonLabel=step?.blocks.find((block)=>block.blockType==="acknowledgement")?.content.buttonLabel;
   const manualCompletion=step?canManuallyCompletePathwayStep(step):false;
 
@@ -54,7 +77,9 @@ export default function LivePathwayStep(){
     setBusy(true);setError("");
     try{
       await completeApplicantPathwayStep(section.sectionKey,step.stepKey);
-      if(next)navigate(applicantStepPath(next.sectionKey,next.step.stepKey));
+      setCompletedNow(true);
+      if(next&&canContinue)navigate(next.route);
+      else if(nextIsDoctrine)setCompletionNotice("Preparation completed. Your doctrinal assessment will open once your ministerial reference requests are underway.");
       else navigate("/me");
     }catch(err){setError(err instanceof Error?err.message:"Could not complete this step.");}
     finally{setBusy(false);}
@@ -73,6 +98,7 @@ export default function LivePathwayStep(){
     </header>
 
     {error&&<div className="errors">{error}</div>}
+    {completionNotice&&<div className="ok" role="status">{completionNotice}</div>}
 
     <article className="card pathway-content-surface">
       <PathwayContentBlocks blocks={step.blocks}/>
@@ -80,14 +106,36 @@ export default function LivePathwayStep(){
     </article>
 
     <div className="pathway-content-completion">
-      {step.complete
-        ? <span className="inline-status complete">Complete</span>
-        : manualCompletion
-          ? <span className="muted">When you finish this material, mark the step complete.</span>
-          : <span className="muted">This external requirement is confirmed separately by your credentialing team.</span>}
-      {manualCompletion
-        ? <button className="btn btn-primary" type="button" disabled={busy} onClick={()=>void complete()}>{busy?"Saving…":text(buttonLabel)||"Mark complete & continue"}</button>
-        : <Link className="btn btn-secondary" to="/me">Back to my pathway</Link>}
+      <div className="pathway-next-explanation">
+        {currentComplete
+          ? <span className="inline-status complete">Introduction complete</span>
+          : manualCompletion
+            ? <strong>{next?.route==="/me/application"?"Ready to begin your application?"
+              :nextIsDoctrine?"Ready for the doctrinal assessment?"
+              :"Finished reading this step?"}</strong>
+            : <span className="muted">This requirement is confirmed separately by your credentialing team.</span>}
+        {nextIsDoctrine&&!doctrineAccessible
+          ? <p className="muted" role="status">
+              {doctrineReadinessChecked
+                ? "The assessment opens after your ministerial reference requests are underway. Completing this preparation does not start the three-hour timer."
+                : "Checking when your assessment will be available…"}
+            </p>
+          : next?.route==="/me/application"
+            ? <p className="muted">Your application form is part of this pathway and saves your draft as you work.</p>
+            : nextIsDoctrine
+              ? <p className="muted">You'll review the assessment rules and choose when to start the three-hour timer.</p>
+              : null}
+      </div>
+      {manualCompletion&&!currentComplete
+        ? <button className="btn btn-primary" type="button" disabled={busy} onClick={()=>void complete()}>
+            {busy?"Saving…":next?.route==="/me/application"?"I've read this — start my application"
+              :nextIsDoctrine&&doctrineAccessible?"I've read this — go to assessment"
+              :nextIsDoctrine?"Mark preparation complete"
+              :text(buttonLabel)||"Mark complete & continue"}
+          </button>
+        : currentComplete&&canContinue&&next
+          ? <Link className="btn btn-primary" to={next.route}>{nextLabel}</Link>
+          : <Link className="btn btn-secondary" to="/me">Back to my pathway</Link>}
     </div>
   </div>;
 }
