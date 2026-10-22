@@ -119,10 +119,10 @@ export default function LiveApplicantHome() {
   const doctrineButton = doctrine?.attempt?.status === "in_progress" ? "Continue assessment" : doctrine?.attempt?.status === "retake_authorized" ? "Start authorized retake" : doctrine?.canStart && !doctrine?.attempt ? "Start doctrine assessment" : "View doctrine status";
   const backgroundComplete = background?.status === "complete";
   const learningSections = (pathway?.sections || [])
-    .map((section) => ({ ...section, lessons: section.steps.filter(isNativeLearningStep) }))
-    .filter((section) => section.lessons.length > 0);
+    .map((section) => ({ ...section, learningSteps: section.steps.filter(isNativeLearningStep) }))
+    .filter((section) => section.learningSteps.length > 0);
   const learningItems = learningSections.flatMap((section) =>
-    section.lessons.map((step) => ({ ...step, sectionKey: section.sectionKey }))
+    section.learningSteps.map((step) => ({ ...step, sectionKey: section.sectionKey }))
   );
   const completedLessons = learningItems.filter((step) => step.complete).length;
   const nextLesson = learningItems.find((step) => !step.complete && step.ownerKind === "applicant")
@@ -177,7 +177,7 @@ export default function LiveApplicantHome() {
               {section.description && <p>{section.description}</p>}
             </div>
             <div className="applicant-lesson-list">
-              {section.lessons.map((step, index) => {
+              {section.learningSteps.map((step, index) => {
                 const isNext = nextLesson?.sectionKey === section.sectionKey && nextLesson.stepKey === step.stepKey;
                 const action = step.complete ? "Review" : isNext ? "Continue" : "View lesson";
                 return <Link className={"applicant-lesson-row" + (step.complete ? " completed" : "") + (isNext ? " next" : "")}
