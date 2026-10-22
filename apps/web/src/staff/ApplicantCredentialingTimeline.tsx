@@ -78,6 +78,13 @@ function AnswerField({label,value}:{label:string;value:unknown}){
   return <div className="file-block submitted-answer"><p className="label">{label}</p><p>{rendered}</p></div>;
 }
 
+function ContactField({label,value,kind}:{label:string;value:unknown;kind:"email"|"phone"}){
+  const rendered=answerText(value);
+  if(!rendered)return null;
+  const href=kind==="email"?"mailto:"+rendered:"tel:"+rendered.replace(/\\D/g,"");
+  return <div className="file-block submitted-answer"><p className="label">{label}</p><p><a href={href}>{rendered}</a></p></div>;
+}
+
 function intakeStatus(row:LiveStaffApplicantRow,point:"submitted"|"routing"|"district"|"red"|"account"){
   const state=row.workflowState;
   const states=["draft_intake","awaiting_routing","awaiting_district_review","awaiting_red_review","red_exception_review","invited","active_pathway","awaiting_staff_review","background_check","ready_for_interview","interview_scheduled","awaiting_regional_board","awaiting_national","approved","credentialed"];
@@ -172,7 +179,7 @@ export default function ApplicantCredentialingTimeline({
 }){
   const [detail,setDetail]=useState<LiveStaffApplicant|null>(null);
   const [loadingDetail,setLoadingDetail]=useState(true);
-  const [open,setOpen]=useState<Set<string>>(()=>new Set(initialStep?[initialStep]:[]));
+  const [open,setOpen]=useState<Set<string>>(()=>new Set(initialStep?["ga",initialStep]:["ga"]));
   const [busy,setBusy]=useState(false);
   const [error,setError]=useState("");
   const [notice,setNotice]=useState("");
@@ -199,7 +206,7 @@ export default function ApplicantCredentialingTimeline({
       const next=await getStaffApplicant(row.applicationId);
       setDetail(next);
       if(next){
-        setDistrictId(next.districtId||next.districtOptions[0]?.id||"");
+        setDistrictId(next.districtId||"");
         setCredentialTypeCode(next.credentialTypeCode||next.credentialTypeOptions[0]?.code||"");
       }
     }catch(err){setError(err instanceof Error?err.message:"Could not load applicant details.");}
@@ -278,9 +285,9 @@ export default function ApplicantCredentialingTimeline({
   const gettingAcquaintedBody=loadingDetail?<p className="muted">Loading Getting Acquainted…</p>:detail?<div className="submitted-form-response">
     <div className="submitted-form-response-head"><span>Submitted form</span><strong>Getting Acquainted</strong></div>
     <div className="file-panel compact-file-panel">
-      <section><h3>Call and preparation</h3><AnswerField label="God's call" value={answers.godsCall}/><AnswerField label="Why seeking a credential" value={answers.whySeekingCredential}/><AnswerField label="Ministry preparation" value={answers.ministryPreparation}/><AnswerField label="Family attitude toward ministry" value={answers.familyAttitude}/></section>
-      <section><h3>Church and Open Bible</h3><AnswerField label="Church" value={answers.churchName}/><AnswerField label="Pastor" value={pastor.name}/><AnswerField label="Pastor email" value={pastor.email}/><AnswerField label="Pastor supportive" value={pastor.supportive}/></section>
-      <section><h3>Identity and contact</h3><AnswerField label="Legal name" value={answers.legalName}/><AnswerField label="Preferred name" value={answers.preferredName}/><AnswerField label="Email" value={answers.email}/><AnswerField label="Phone" value={answers.phone}/><AnswerField label="Address" value={[address.line1,address.line2,address.city,address.state,address.postalCode].filter(Boolean).join(", ")}/></section>
+      <section><h3>Applicant contact</h3><AnswerField label="Legal name" value={answers.legalName}/><AnswerField label="Preferred name" value={answers.preferredName}/><ContactField label="Email" value={answers.email} kind="email"/><ContactField label="Phone" value={answers.phone} kind="phone"/><AnswerField label="Address" value={[address.line1,address.line2,address.city,address.state,address.postalCode].filter(Boolean).join(", ")}/></section>
+      <section><h3>Church and Open Bible</h3><AnswerField label="Church" value={answers.churchName}/><AnswerField label="Pastor" value={pastor.name}/><ContactField label="Pastor phone" value={pastor.phone} kind="phone"/><ContactField label="Pastor email" value={pastor.email} kind="email"/><AnswerField label="Pastor supportive" value={pastor.supportive}/><AnswerField label="Why interested in Open Bible" value={answers.whyInterested}/></section>
+      <section><h3>Call and preparation</h3><AnswerField label="God's call" value={answers.godsCall}/><AnswerField label="Why seeking a credential" value={answers.whySeekingCredential}/><AnswerField label="Ministry preparation" value={answers.ministryPreparation}/><AnswerField label="Education and ministry training" value={answers.ministryEducation}/><AnswerField label="Family attitude toward ministry" value={answers.familyAttitude}/></section>
       <section><h3>Family</h3><AnswerField label="Marital status" value={marital.status}/><AnswerField label="Spouse" value={answers.spouseName}/></section>
     </div>
   </div>:<p className="muted">Applicant detail is unavailable.</p>;
