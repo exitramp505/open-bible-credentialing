@@ -3353,3 +3353,58 @@ form .row { gap: var(--obe-space-4); }
     width: 100%;
   }
 }
+
+
+/* Structured schools & certificates; no unnecessary empty slots. */
+.education-entries { display: grid; gap: var(--obe-space-6); }
+.education-entry-group { display: grid; gap: var(--obe-space-4); }
+.education-entry-group-head h2 {
+  margin: 0 0 var(--obe-space-2);
+  font-size: var(--obe-type-title-sm);
+  color: var(--obe-navy);
+}
+.education-entry-group-head p { margin: 0; max-width: 68ch; }
+.education-entry-empty {
+  padding: var(--obe-space-4) var(--obe-space-5);
+  margin: 0;
+  border: 1px dashed var(--obe-line-strong);
+  border-radius: var(--obe-radius-control);
+  color: var(--obe-muted);
+}
+.education-entry-card {
+  padding: var(--obe-space-5);
+  display: grid;
+  gap: var(--obe-space-4);
+  border-radius: var(--obe-radius-card);
+  border: 1px solid var(--obe-line);
+  background: var(--obe-paper);
+}
+.education-entry-card-head { display: flex; align-items: center; justify-content: space-between; gap: var(--obe-space-4); }
+.education-entry-card-head h3 { margin: 0; color: var(--obe-navy); font-size: var(--obe-type-body-lg); }
+.education-entry-card-head .btn { font-size: var(--obe-type-body-sm); }
+.education-entry-grid { display: grid; grid-template-columns: repeat(2,minmax(0,1fr)); gap: var(--obe-space-4); }
+.education-entry-field { display: grid; gap: var(--obe-space-2); font-size: var(--obe-type-body-sm); font-weight: 700; }
+.education-entry-field input, .education-entry-field textarea { margin: 0; width: 100%; min-width: 0; }
+.education-entry-add { justify-self: start; }
+.application-statement-item { padding: var(--obe-space-3) 0; border-bottom: 1px solid var(--obe-line); }
+.application-statement-item:last-child { border-bottom: 0; }
+.application-statement-item .choice-row { margin-bottom: var(--obe-space-2); }
+.application-policy-details { margin-left: var(--obe-space-5); color: var(--obe-navy); }
+.application-policy-details > summary {
+  cursor: pointer; padding: var(--obe-space-2) 0;
+  font-size: var(--obe-type-body-sm); font-weight: 800;
+}
+.application-policy-details > summary:focus-visible { outline: var(--obe-focus-ring); outline-offset: 2px; }
+.application-policy-copy { padding: var(--obe-space-4); border-radius: var(--obe-radius-control); background: var(--cmcPanelSoft); }
+.application-policy-copy p { font-weight: 400; font-size: var(--obe-type-body-sm); line-height: 1.7; margin: 0 0 var(--obe-space-3); }
+.application-policy-copy p:last-child { margin-bottom: 0; }
+.application-policy-copy a { font-weight: 800; text-underline-offset: 3px; overflow-wrap: anywhere; }
+.application-policy-description { font-style: italic; }
+.application-holy-spirit-statement { padding: var(--obe-space-4); border-left: 4px solid var(--obe-gold); border-radius: var(--obe-radius-control); background: var(--cmcPanelSoft); margin: var(--obe-space-3) 0; }
+.application-holy-spirit-statement h3 { margin: 0 0 var(--obe-space-3); color: var(--obe-navy); font-size: var(--obe-type-title-sm); }
+.application-holy-spirit-statement .application-policy-copy { padding: 0; background: transparent; }
+@media (max-width: 640px) {
+  .education-entry-grid { grid-template-columns: 1fr; }
+  .education-entry-card { padding: var(--obe-space-4); }
+  .application-policy-details { margin-left: var(--obe-space-4); }
+}
