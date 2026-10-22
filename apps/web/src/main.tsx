@@ -2,6 +2,7 @@ import React from "react";
 import ReactDOM from "react-dom/client";
 import { BrowserRouter } from "react-router-dom";
 import App from "./App";
+import "./cmc-design-tokens.css";
 import "./styles.css";
 
 const LEGACY_PROTOTYPE_STORAGE_KEYS = [

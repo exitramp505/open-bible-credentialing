@@ -1,7 +1,13 @@
 # Open Bible Credentialing — UI & Design System
 
-**Status:** Current interface guidance  
-**Last updated:** 2026-09-18
+**Status:** Credentialing-specific application of the Open Bible/CMC shared design language
+**Last updated:** 2026-10-22
+
+**Upstream design authority:** [CMC Pathway STYLE-GUIDE.md](https://github.com/exitramp505/CMC-Pathway/blob/main/STYLE-GUIDE.md) and [CMC token foundation](https://github.com/exitramp505/CMC-Pathway/blob/main/styles/01-design-foundation.css), at CMC reference commit `920c8fce7701d1ba4b74a9d7196e112406ae2d28`.
+
+The shared design language is **warm sand + slate + amber + sage**, with Montserrat. CMC is the source of truth for platform color, type, spacing, control sizes, focus and component behaviors. Credentialing should maintain its own Open Bible East wordmark, information architecture and process-specific layouts; do not copy CMC's page structure just to match visually.
+
+Credentialing imports the shared CMC tokens from `apps/web/src/cmc-design-tokens.css`. Existing `--obe-*` names in `styles.css` are semantic aliases of those tokens, so existing views inherit updates. When CMC's canonical tokens change, synchronize that one file and verify `tests/platform-design-contract.test.js` before publishing. This is a manually synchronized token contract, **not** an automatic shared package.
 
 This document keeps the interface visually coherent as features are added by different developers or AI coding sessions.
 
@@ -71,15 +77,22 @@ One Settings destination. Internal sections are preferable to extra top navigati
 
 ## Color
 
-Use the existing Open Bible variables in styles.css.
+Match the canonical CMC palette through `--obe-*` aliases:
 
-- Navy = authority / primary action / active structure
-- Gold = emphasis / current attention
-- Green = completed / successful
-- Muted gray-blue = secondary information
-- Cream = warm background/supporting emphasis
+| Shared CMC token | Credentialing alias | Role |
+| --- | --- | --- |
+| `--cmcInk` `#151616` | `--obe-ink` | Main body text, primary-button text |
+| `--cmcSlate` `#293d48` | `--obe-navy` | Navigation, headers, strong pathway panels |
+| `--cmcSlate2` `#20323b` | `--obe-navy-2` | Depth and dark structure |
+| `--cmcSand` `#fbf0de` | `--obe-cream` | Warm dotted page background |
+| `--cmcPaper` `#fffaf1` | `--obe-paper` | Cards, forms, reading surfaces |
+| `--cmcEmber` `#ea9f43` | `--obe-gold` | Primary controls, attention borders, accents |
+| `--cmcEmberText` `#935312` | `--obe-gold-text` | Readable amber-toned text on light panels |
+| `--cmcSage` `#4da79c` | `--obe-sage` | Positive/progress fills |
+| `--cmcSageText` `#236f68` | `--obe-ok` | Accessible success text |
+| `--cmcTextMuted` `#607078` | `--obe-muted` | Supporting text |
 
-Do not add new colors casually. Prefer semantic reuse.
+**Primary buttons use ember/amber with dark ink text**, including hover/focus. **Text on bright sage uses ink**, not white. Never use bright amber as tiny text on light cards; use `--obe-gold-text`. Slate is a structural color rather than the default button color. Errors remain red and include textual guidance. Do not add independent palettes inside pathway, staff or form CSS.
 
 ## Spacing
 
@@ -89,9 +102,11 @@ Prefer breathing room and progressive disclosure over shrinking fonts to fit mor
 
 ## Cards
 
-Cards should represent a meaningful object such as an applicant, settings section, packet, or discrete secure workflow.
+CMC standard controls have a 13px radius, ordinary paper cards use a 24px radius, and large hero panels may use 32px. Shared Credentialing controls/cards use `--obe-radius-control` and `--obe-radius-card`, rather than arbitrary values.
 
-Do not nest multiple visual card treatments unless the hierarchy genuinely requires it.
+Cards represent a meaningful applicant, settings section, packet, or secure workflow. Do not nest multiple visual card treatments unnecessarily. Reserve the dark slate focus panel for a genuinely important next step or progress moment, rather than every card.
+
+Do not change printable credential-packet layouts or confidential background-check access boundaries merely to align the screen palette.
 
 ## Status
 
@@ -111,14 +126,27 @@ For ownership/attention, prefer plain-language labels such as **Waiting on us** 
 
 ## Responsive behavior
 
-iPad is a first-class target.
+CMC's shared viewport checks now apply: 320–390px phone, 430px large phone, 768–820px tablet/iPad, 1024px laptop, 1440px desktop, 200% zoom, keyboard navigation and reduced-motion. iPad remains a first-class target.
 
 At narrower widths:
 
-- stack rather than shrink important text
+- stack rather than shrink important text; 16px minimum for inputs and reading
 - let status pills move below titles
-- keep buttons tappable
+- keep buttons and navigation targets at least 44×44px
+- provide a focus-visible 2px sage outline, and a keyboard skip-to-content link
 - do not make administrative forms rely on hover
+- use dark ink on amber/sage fills to retain readable contrast
+- preserve purpose-built form, packet, and pathway layouts rather than force a CMC page clone
+
+
+## Shared platform styling process
+
+1. Read the canonical CMC [STYLE-GUIDE.md](https://github.com/exitramp505/CMC-Pathway/blob/main/STYLE-GUIDE.md) before changing UI styles.
+2. Use `apps/web/src/cmc-design-tokens.css` for the exact canonical values and `--obe-*` aliases in `apps/web/src/styles.css` for Credentialing's semantic roles.
+3. Reuse shared `.btn`, `.btn-primary`, `.btn-secondary`, `.card`, `.surface`, `.page-shell`, and form patterns. Do not introduce another app-specific theme.
+4. Maintain keyboard focus, semantic labels, readable progress, and minimum tap target dimensions.
+5. Run `npm test` (including `platform-design-contract.test.js`), `npm run build`, and compare public, applicant, and staff screens at the CMC viewport widths in a preview.
+6. If CMC's palette/type scale changes, consciously sync the token file and its tests. Do not silently turn Credentialing into an independent variation.
 
 ## Product continuity
 

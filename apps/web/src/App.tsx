@@ -82,9 +82,10 @@ export default function App() {
 
   return (
     <div className="shell">
+      <a className="skip-link" href="#main-content">Skip to main content</a>
       <header className="topbar">
         <NavLink to="/" className="brand"><img src="/brand/obe-east-wordmark.webp" alt="Open Bible East" /><span className="label">Credentialing Pathway</span></NavLink>
-        <nav className="nav">
+        <nav className="nav" aria-label="Main navigation">
           {!signedIn && pathname !== "/" && !pathname.startsWith("/invite/") && <NavLink to="/start">Start</NavLink>}
           {signedIn ? <>
             {session && isStaff(session) ? <>
@@ -100,6 +101,7 @@ export default function App() {
       </header>
       {mustChangePassword(session) && !onPasswordPage ? <Navigate to="/account/password" replace /> : null}
       {liveStaffContext?.mustSetPassword && !onPasswordPage ? <Navigate to="/account/password" replace /> : null}
+      <div id="main-content" className="site-content" tabIndex={-1}>
       <Routes>
         <Route path="/" element={<Landing />} />
         <Route path="/start" element={<GettingAcquainted />} />
@@ -129,6 +131,7 @@ export default function App() {
         <Route path="/staff/:id/interview-packet/:packetId" element={<InterviewPacketView />} />
         <Route path="/staff/:id" element={<StaffApplicantPage />} />
       </Routes>
+      </div>
       <SiteFooter />
     </div>
   );
