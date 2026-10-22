@@ -1,0 +1,56 @@
+/*
+ * Open Bible platform design foundation.
+ * Canonical source: exitramp505/CMC-Pathway
+ *   STYLE-GUIDE.md and styles/01-design-foundation.css
+ * CMC reference commit: 920c8fce7701d1ba4b74a9d7196e112406ae2d28
+ *
+ * This is the token contract, not a copy of CMC's layout styles.
+ * When CMC updates the canonical foundation, synchronize these values
+ * and run tests/platform-design-contract.test.js.
+ */
+:root {
+  --cmcInk: #151616;
+  --cmcSlate: #293d48;
+  --cmcSlate2: #20323b;
+  --cmcSand: #fbf0de;
+  --cmcPaper: #fffaf1;
+  --cmcEmber: #ea9f43;
+  --cmcEmberText: #935312;
+  --cmcEmberHover: #f1b45f;
+  --cmcSage: #4da79c;
+  --cmcSageText: #236f68;
+  --cmcTextMuted: #607078;
+  --cmcBorder: rgba(41,61,72,.16);
+  --cmcBorderStrong: rgba(41,61,72,.26);
+  --cmcPanelSoft: rgba(255,250,241,.72);
+  --cmcRadiusControl: 13px;
+  --cmcRadiusCard: 24px;
+  --cmcRadiusHero: 32px;
+  --cmcTouchTarget: 44px;
+  --cmcFocusRing: 2px solid var(--cmcSage);
+
+  --cmc-type-micro: 10px;
+  --cmc-type-label: 12px;
+  --cmc-type-caption: 13px;
+  --cmc-type-body-sm: 14px;
+  --cmc-type-body: 16px;
+  --cmc-type-body-lg: 18px;
+  --cmc-type-title-sm: 21px;
+  --cmc-type-title: 25px;
+  --cmc-type-section: 34px;
+  --cmc-type-page: clamp(42px, 4.2vw, 60px);
+  --cmc-type-display: clamp(50px, 6vw, 80px);
+
+  --cmc-space-1: 4px;
+  --cmc-space-2: 8px;
+  --cmc-space-3: 12px;
+  --cmc-space-4: 16px;
+  --cmc-space-5: 24px;
+  --cmc-space-6: 32px;
+  --cmc-space-7: 48px;
+  --cmc-space-8: 64px;
+
+  --cmc-measure-compact: 48ch;
+  --cmc-measure-reading: 68ch;
+  --cmc-measure-wide: 80ch;
+}
