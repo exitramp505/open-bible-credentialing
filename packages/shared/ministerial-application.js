@@ -178,10 +178,13 @@ export function visibleApplicationField(fieldDef, answers) {
   return answers[rule.key] === rule.value;
 }
 
+import { isCompleteUsPhone } from "./phone.js";
+
 export function validateMinisterialApplication(answers) {
   const errors = [];
   if (!String(answers.fullName || "").trim()) errors.push("Full Name is required.");
   if (!String(answers.email || "").trim()) errors.push("Email is required.");
+  if (!isCompleteUsPhone(answers.phoneNumber)) errors.push("Phone number must have all 10 digits.");
 
   const explainIfYes = [
     ["religiousDiscipline", "religiousDisciplineExplanation", "religious discipline"],
