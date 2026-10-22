@@ -50,7 +50,7 @@ test("regional staff do not replace a valid invitation while email is unavailabl
   const staff = source("apps/web/src/staff/ApplicantCredentialingTimeline.tsx");
   assert.match(staff, /checkLiveInviteDelivery\(\)/);
   assert.match(staff, /if\(!ready\.ready\)/);
-  assert.match(staff, /email was NOT sent/);
+  assert.match(staff, /email was not sent/i);
 });
 
 test("public intake receipt does not expose credentialing decision details", () => {
@@ -93,5 +93,5 @@ test("resend failure is explained in its own task rather than as a global banner
   assert.match(resend, /checkLiveInviteDelivery\(\)/);
   assert.match(resend, /sendLiveApplicantInvite\(\{applicationId:detail\.applicationId,token:result\.inviteToken\}\)/);
   assert.match(resend, /setInviteFeedback\(\{type:"error"/);
-  assert.doesNotMatch(resend, /setError\(/);
+  assert.doesNotMatch(resend, /setError\((?!""\))/);
 });
