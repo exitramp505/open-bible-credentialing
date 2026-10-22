@@ -180,7 +180,7 @@ export default function ApplicantCredentialingTimeline({
 }){
   const [detail,setDetail]=useState<LiveStaffApplicant|null>(null);
   const [loadingDetail,setLoadingDetail]=useState(true);
-  const [open,setOpen]=useState<Set<string>>(()=>new Set(initialStep?["ga",initialStep]:["ga"]));
+  const [open,setOpen]=useState<Set<string>>(()=>new Set(initialStep?["ga",initialStep]:row.workflowState==="invited"?["ga","account"]:["ga"]));
   const [busy,setBusy]=useState(false);
   const [error,setError]=useState("");
   const [notice,setNotice]=useState("");
@@ -188,6 +188,7 @@ export default function ApplicantCredentialingTimeline({
   const [credentialTypeCode,setCredentialTypeCode]=useState("");
   const [actionNote,setActionNote]=useState("");
   const [inviteUrl,setInviteUrl]=useState("");
+  const [inviteFeedback,setInviteFeedback]=useState<{type:"error"|"success";message:string}|null>(null);
   const [noteCount,setNoteCount]=useState(row.noteCount||0);
 
   const roles=useMemo(()=>new Set(staff.roles.map((item)=>item.role)),[staff.roles]);
@@ -251,35 +252,42 @@ export default function ApplicantCredentialingTimeline({
     if(["cm_decline_intake","dd_decline_intake","red_decline_intake"].includes(action)&&!actionNote.trim()){setError("Add a short note explaining the decline.");return;}
     if(["confirm_routing_to_district","confirm_routing_with_exception"].includes(action)&&!districtId){setError("Choose a district first.");return;}
     if(action==="red_approve_intake"&&!credentialTypeCode){setError("Choose the credential type before approving.");return;}
-    setBusy(true);setError("");setNotice("");setInviteUrl("");
+    setBusy(true);setError("");setNotice("");setInviteUrl("");setInviteFeedback(null);
     try{
       const result=await transitionStaffIntake({applicationId:detail.applicationId,action,districtId,credentialTypeCode,note:actionNote.trim()||null});
       setActionNote("");
       if(result.inviteToken&&result.inviteEmail){
         const mail=await sendLiveApplicantInvite({applicationId:detail.applicationId,token:result.inviteToken});
         setInviteUrl(mail.inviteUrl);
-        if(mail.sent)setNotice("Applicant approved and invitation emailed.");
-        else setError("Approval saved, but the invitation email was NOT sent. "+(mail.reason||"Please contact your administrator."));
+        if(mail.sent)setInviteFeedback({type:"success",message:"Applicant approved. Invitation email sent."});
+        else setInviteFeedback({type:"error",message:"Applicant approved, but the invitation email was not sent. "+(mail.reason||"Copy the secure link below or contact your administrator.")});
       }else setNotice("Applicant record updated.");
       await refreshDetail();
+      if(action==="red_approve_intake")openAndFocusStep("account");
     }catch(err){setError(err instanceof Error?err.message:"Could not update this applicant.");}
     finally{setBusy(false);}
   }
 
   async function resendInvite(){
     if(!detail)return;
-    setBusy(true);setError("");setNotice("");
+    setBusy(true);setError("");setInviteFeedback(null);
     try{
       const ready=await checkLiveInviteDelivery();
-      if(!ready.ready){setError(ready.reason||"Email delivery is not configured.");return;}
+      if(!ready.ready){
+        setInviteFeedback({type:"error",message:ready.reason||"Email delivery is not configured."});
+        return;
+      }
       const result=await resendStaffInvite(detail.applicationId);
-      const mail=await sendLiveApplicantInvite({email:result.inviteEmail,applicantName:detail.applicantName,token:result.inviteToken,regionName:detail.regionName});
+      // The server requires the application ID and the new token; do not pass a
+      // browser-controlled recipient or email body.
+      const mail=await sendLiveApplicantInvite({applicationId:detail.applicationId,token:result.inviteToken});
       setInviteUrl(mail.inviteUrl);
-      if(mail.sent)setNotice("A new invitation email was sent.");
-      else setError("A new invitation was created but the email was NOT sent. "+(mail.reason||"Copy the secure invitation link."));
+      if(mail.sent)setInviteFeedback({type:"success",message:"A new invitation email was sent."});
+      else setInviteFeedback({type:"error",message:"The invitation link was created, but the email was not sent. "+(mail.reason||"Copy the secure link below or contact your administrator.")});
       await refreshDetail();
-    }catch(err){setError(err instanceof Error?err.message:"Could not resend the invitation.");}
-    finally{setBusy(false);}
+    }catch(err){
+      setInviteFeedback({type:"error",message:err instanceof Error?err.message:"Could not resend the invitation."});
+    }finally{setBusy(false);}
   }
 
   const answers=(detail?.gettingAcquaintedAnswers||{}) as Record<string,unknown>;
@@ -315,22 +323,29 @@ export default function ApplicantCredentialingTimeline({
     <div className="actions"><button className="btn btn-primary" disabled={busy||!credentialTypeCode} onClick={()=>void act("red_approve_intake")}>Approve and invite applicant</button><button className="btn btn-secondary" disabled={busy} onClick={()=>void act("red_decline_intake")}>Decline</button></div>
   </>:<p className="muted">RED intake approval is {intakeStatus(row,"red").toLowerCase()}.</p>;
 
-  const accountBody=detail?.workflowState==="invited"?<>
-    <p className="muted">The applicant has been approved. Their invitation is emailed automatically when email delivery is configured. Use the option below if you need to send a fresh link.</p>
-    {canRed&&<button className="btn btn-secondary" disabled={busy} onClick={()=>void resendInvite()}>Send a new invitation email</button>}
-  </>:<p className="muted">Account activation is {intakeStatus(row,"account").toLowerCase()}.</p>;
+  const accountBody=<div className="credential-invite-panel">
+    {detail?.workflowState==="invited"?<>
+      <p className="muted">The applicant has been approved and needs to activate their account through an emailed invitation.</p>
+      {canRed&&<button className="btn btn-secondary" disabled={busy} onClick={()=>void resendInvite()}>Send a new invitation email</button>}
+    </>:<p className="muted">Account activation is {intakeStatus(row,"account").toLowerCase()}.</p>}
+    {inviteFeedback&&<div className={inviteFeedback.type==="error"?"errors":"ok"} role={inviteFeedback.type==="error"?"alert":"status"}>{inviteFeedback.message}</div>}
+    {inviteUrl&&<div className="credential-invite-link">
+      <label htmlFor="credential-invite-url">Secure invitation link</label>
+      <input id="credential-invite-url" readOnly value={inviteUrl}/>
+      <button className="btn btn-secondary" type="button" onClick={()=>void navigator.clipboard.writeText(inviteUrl)}>Copy invitation link</button>
+    </div>}
+  </div>;
 
   return <AttentionTaskContext.Provider value={attentionTaskId}><div className="credential-timeline">
     {error&&<div className="errors">{error}</div>}
     {notice&&<div className="ok">{notice}</div>}
-    {inviteUrl&&<div className="committee-access-box"><strong>Applicant invitation</strong><input readOnly value={inviteUrl}/><div className="actions"><button className="btn btn-secondary" onClick={()=>void navigator.clipboard.writeText(inviteUrl)}>Copy invitation link</button></div></div>}
 
     <Phase title="Phase 1 · Entry & approval" subtitle="Initial inquiry, regional routing, and authorization to enter the credentialing pathway.">
       <Task id="ga" number={1} title="Getting Acquainted submitted" owner="Applicant" status={intakeStatus(row,"submitted")} open={open.has("ga")} onToggle={()=>toggle("ga")}>{gettingAcquaintedBody}</Task>
       <Task id="routing" number={2} title="Regional routing & district assignment" owner="Regional credentialing staff" status={intakeStatus(row,"routing")} open={open.has("routing")} onToggle={()=>toggle("routing")}>{routingBody}</Task>
       <Task id="district-review" number={3} title="District Director review" owner="District Director" status={intakeStatus(row,"district")} open={open.has("district-review")} onToggle={()=>toggle("district-review")}>{districtReviewBody}</Task>
       <Task id="red-intake" number={4} title="RED approval & credential level" owner="Regional Executive Director" status={intakeStatus(row,"red")} open={open.has("red-intake")} onToggle={()=>toggle("red-intake")}>{redReviewBody}</Task>
-      <Task id="account" number={5} title="Credentialing account invitation & activation" owner="Applicant / regional staff" status={intakeStatus(row,"account")} open={open.has("account")} onToggle={()=>toggle("account")}>{accountBody}</Task>
+      <Task id="account" number={5} title="Credentialing account invitation & activation" owner="Applicant / regional staff" status={inviteFeedback?.type==="error"?"Email needs attention":intakeStatus(row,"account")} tone={inviteFeedback?.type==="error"?"attention":undefined} open={open.has("account")} onToggle={()=>toggle("account")}>{accountBody}</Task>
     </Phase>
 
     <Phase title="Phase 2 · Applicant requirements" subtitle="Everything the candidate and regional team must complete before the credential interview can be prepared.">

@@ -41,7 +41,7 @@ test("applicant confirmation does not expose staff-only warnings, numbers or but
 test("the completed intake form starts with applicant contact and never guesses a district", () => {
   const staff = source("apps/web/src/staff/ApplicantCredentialingTimeline.tsx");
   assert.match(staff, /<h3>Applicant contact<\/h3>/);
-  assert.match(staff, /new Set\(initialStep\?\["ga",initialStep\]:\["ga"\]\)/);
+  assert.match(staff, /row\.workflowState==="invited"\?\["ga","account"\]/);
   assert.match(staff, /setDistrictId\(next\.districtId\|\|""\)/);
   assert.doesNotMatch(staff, /next\.districtOptions\[0\]/);
 });
@@ -50,11 +50,48 @@ test("regional staff do not replace a valid invitation while email is unavailabl
   const staff = source("apps/web/src/staff/ApplicantCredentialingTimeline.tsx");
   assert.match(staff, /checkLiveInviteDelivery\(\)/);
   assert.match(staff, /if\(!ready\.ready\)/);
-  assert.match(staff, /email was NOT sent/);
+  assert.match(staff, /email was not sent/i);
 });
 
 test("public intake receipt does not expose credentialing decision details", () => {
   const submit = source("netlify/functions/submit-getting-acquainted.js");
   assert.match(submit, /return json\(\{ received: true \}, 201\)/);
   assert.doesNotMatch(submit, /return json\(record, 201\)/);
+});
+
+test("both invitation paths send the application ID and token to the protected endpoint", () => {
+  const staff = source("apps/web/src/staff/ApplicantCredentialingTimeline.tsx");
+  const calls = [...staff.matchAll(/sendLiveApplicantInvite\(\{([^}]+)\}\)/g)];
+  assert.equal(calls.length, 2, "approval and resend must use the same secure request shape");
+  for (const [, args] of calls) {
+    assert.match(args, /applicationId:detail\.applicationId/);
+    assert.match(args, /token:result\.inviteToken/);
+    assert.doesNotMatch(args, /\b(email|applicantName|regionName)\s*:/);
+  }
+});
+
+test("invitation messages and the copyable link appear only inside account activation", () => {
+  const staff = source("apps/web/src/staff/ApplicantCredentialingTimeline.tsx");
+  const accountStart = staff.indexOf("const accountBody=");
+  const timelineStart = staff.indexOf("return <AttentionTaskContext.Provider");
+  assert.ok(accountStart >= 0 && timelineStart > accountStart);
+  const accountBody = staff.slice(accountStart, timelineStart);
+  const timelineRoot = staff.slice(timelineStart);
+  assert.match(accountBody, /inviteFeedback&&/);
+  assert.match(accountBody, /inviteUrl&&/);
+  assert.match(accountBody, /credential-invite-link/);
+  assert.match(timelineRoot, /\{accountBody\}<\/Task>/);
+  assert.doesNotMatch(timelineRoot, /\{inviteUrl&&/);
+  assert.doesNotMatch(timelineRoot, /\{inviteFeedback&&/);
+});
+
+test("resend failure is explained in its own task rather than as a global banner", () => {
+  const staff = source("apps/web/src/staff/ApplicantCredentialingTimeline.tsx");
+  const start = staff.indexOf("async function resendInvite()");
+  const end = staff.indexOf("const answers=", start);
+  const resend = staff.slice(start, end);
+  assert.match(resend, /checkLiveInviteDelivery\(\)/);
+  assert.match(resend, /sendLiveApplicantInvite\(\{applicationId:detail\.applicationId,token:result\.inviteToken\}\)/);
+  assert.match(resend, /setInviteFeedback\(\{type:"error"/);
+  assert.doesNotMatch(resend, /setError\((?!""\))/);
 });
