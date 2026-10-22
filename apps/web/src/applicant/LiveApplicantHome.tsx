@@ -274,7 +274,7 @@ export default function LiveApplicantHome() {
                           onClick={()=>void reportBackgroundComplete()}>{backgroundBusy?"Updating…":"I've completed my background check"}</button>
                       </>}
                       {background?.status==="applicant_reported_complete"&&<p>Your completion was reported. The regional team will review the provider's results.</p>}
-                      {(background?.status==="report_received"||background?.status==="follow_up_required")&&<p>The report is being reviewed. Your regional team will contact you if anything is needed.</p>}
+                      {(background?.status==="report_received"||background?.status==="follow_up_required")&&<p>The report is under review by the regional credentialing team. No further action is needed unless they contact you.</p>}
                       {backgroundComplete&&<p>Completed by your regional credentialing team.</p>}
                       {(!background||background.status==="not_requested")&&<p>No action is needed yet. Your regional office will initiate the check when appropriate.</p>}
                     </div>
