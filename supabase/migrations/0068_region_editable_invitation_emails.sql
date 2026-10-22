@@ -23,13 +23,14 @@ begin
   ) then raise exception 'Active staff account required'; end if;
 
   select coalesce(jsonb_agg(jsonb_build_object(
-    'regionId',r.id,'regionCode',r.code,'regionName',r.name,
+    'regionId',r.id,'regionCode',r.code,'regionName',r.name,'replyEmail',s.email,
     'subject',t.subject,'body',t.body,'updatedAt',t.updated_at,
     'customized',t.region_id is not null
   ) order by r.name),'[]'::jsonb)
   into v_result
   from public.regions r
   left join public.region_email_templates t on t.region_id=r.id and t.template_key='applicant_invitation'
+  left join app_private.region_settings s on s.region_id=r.id
   where r.is_active and (
     app_private.user_is_national_admin()
     or app_private.user_has_role('credentialing_manager',r.id)
