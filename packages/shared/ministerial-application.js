@@ -6,6 +6,27 @@ export const MINISTERIAL_APPLICATION_SOURCE = Object.freeze({
   sourceQuestionCount: 129
 });
 
+/**
+ * The date on Getting Acquainted is already saved in YYYY-MM-DD format by the
+ * native HTML date input. An applicant's existing application answer wins, even
+ * when it differs from the intake date. Only backfill an absent draft answer.
+ *
+ * Never parse birthdates into local time: timezone shifts can change the day.
+ */
+export function applicationBirthDate(intakeDate, savedApplicationDate) {
+  const saved = String(savedApplicationDate ?? "").trim();
+  if (saved) return saved;
+
+  const rawIntakeDate = String(intakeDate ?? "").trim();
+  // Accept the canonical date, or an ISO timestamp from older stored records.
+  const match = rawIntakeDate.match(/^(\\d{4}-\\d{2}-\\d{2})(?:T.*)?$/);
+  if (!match) return "";
+  const date = match[1];
+  const parsed = new Date(date + "T00:00:00.000Z");
+  if (Number.isNaN(parsed.getTime()) || parsed.toISOString().slice(0, 10) !== date) return "";
+  return date;
+}
+
 const yesNo = Object.freeze([
   { value: "yes", label: "Yes" },
   { value: "no", label: "No" }
