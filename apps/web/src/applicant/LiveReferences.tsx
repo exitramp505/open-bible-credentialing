@@ -1,4 +1,4 @@
-import { FormEvent, useEffect, useMemo, useRef, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { Link, Navigate } from "react-router-dom";
 import { getLiveApplicantContext, getLiveAuthSession, type LiveApplicantContext } from "../lib/liveApplicant";
 import { CORE_REFERENCE_TYPE_OPTIONS, missingCoreReferenceTypes, validCoreReferenceType } from "@shared/reference-contact-types.js";
@@ -182,49 +182,73 @@ export default function LiveReferences() {
       : row));
   }
 
-  async function save(event?: FormEvent): Promise<boolean> {
-    event?.preventDefault();
+  async function save(): Promise<boolean> {
     if (!context) return false;
     const found: string[] = [];
-    if (pastorAvailable === null) found.push("Tell us whether you currently have a pastor.");
-    if (pastorAvailable === false && !pastorExplanation.trim()) found.push("Please explain why you do not currently have a pastor.");
+    if (pastorAvailable === null) found.push("Select Yes or No to indicate whether you currently have a pastor.");
+    if (pastorAvailable === false && !pastorExplanation.trim()) found.push("Explain why you do not currently have a pastor.");
     const active = contacts.filter((item) => denominationRequired || item.referenceType !== "denomination");
     for (const slot of missingCoreReferenceTypes(active)) {
       found.push(`Reference ${slot}: choose a reference type before continuing.`);
     }
+    for (const slot of [1,2,3]) {
+      if (!active.some((item) => item.slotNumber === slot)) found.push(`Reference ${slot} is missing.`);
+    }
+    if (denominationRequired && !active.some((item) => item.referenceType === "denomination")) {
+      found.push("Add the required denomination / credentialing body contact.");
+    }
+    const emails = new Set<string>();
     for (const item of active) {
-      if (!item.recipientName.trim() || !item.recipientEmail.trim()) found.push(`Reference ${item.slotNumber || "denomination"} needs a name and email.`);
+      const name = item.slotNumber ? `Reference ${item.slotNumber}` : "Denomination reference";
+      if (!item.recipientName.trim()) found.push(`${name}: enter the contact's name.`);
+      const email = item.recipientEmail.trim().toLowerCase();
+      if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) {
+        found.push(`${name}: enter a valid email address.`);
+      } else if (emails.has(email)) {
+        found.push(`${name}: use a different email address for each reference.`);
+      }
+      emails.add(email);
+      if (!isCompleteUsPhone(item.recipientPhone)) found.push(`${name}: enter the full 10-digit phone number.`);
+      if (item.referenceType === "denomination" && !item.organizationName?.trim()) {
+        found.push("Denomination reference: enter the organization name.");
+      }
     }
     if (found.length) { setErrors(found); return false; }
-    setBusy(true); setErrors([]); setNotice("");
+    setErrors([]);
     try {
-      // Both the browser and database validate type selection. Only submit
-      // the payload once each core slot has a valid, intentional selection.
+      // The DB independently validates types, phone numbers, and unique contacts
+      // before writing the official (unsent) reference requests.
       const payload = active.map(({ key: _key, ...row }) => row) as ReferenceContactInput[];
       const next = await saveApplicantReferenceContacts(context.applicationId, Boolean(pastorAvailable), pastorExplanation, payload);
       setReferences(next);
-      setContacts(next.requests.map(requestToDraft));
-      setNotice("Reference contacts saved.");
       return true;
     } catch (err) {
-      setErrors([err instanceof Error ? err.message : "Could not save references."]);
+      setErrors([err instanceof Error ? err.message : "Could not prepare reference requests. Please try again."]);
       return false;
-    } finally { setBusy(false); }
+    }
   }
 
   async function sendRequests() {
-    if (!context) return;
-    // Always save and validate the CURRENT selection before sending. Sending
-    // must not continue after a failed save or send stale previously saved data.
-    if (!(await save())) return;
-    setBusy(true); setErrors([]); setNotice("");
+    if (!context || busy) return;
+    setBusy(true); setErrors([]); setNotice(""); setSendStatus("Checking reference details…");
     try {
-      await sendApplicantReferenceRequests(context.applicationId);
-      await refresh();
-      setNotice("Reference requests sent.");
+      // A failed save MUST stop delivery: never send stale drafts or partial
+      // contact lists. The visible error summary is beside the Send button.
+      if (!(await save())) return;
+      setSendStatus("Sending reference invitation emails…");
+      const result = await sendApplicantReferenceRequests(context.applicationId);
+      try { await refresh(); }
+      catch { /* The email result is authoritative; avoid suggesting another send. */ }
+      if (result.total > 0 && result.sent === result.total) {
+        setNotice(`Reference invitations sent to all ${result.total} contacts. You can track their responses below.`);
+      } else {
+        setErrors([
+          `${result.sent} of ${result.total} reference emails were sent. The remaining requests need attention from your regional credentialing office. Please do not send them again.`
+        ]);
+      }
     } catch (err) {
-      setErrors([err instanceof Error ? err.message : "Could not send reference requests."]);
-    } finally { setBusy(false); }
+      setErrors([err instanceof Error ? err.message : "Could not send reference invitations. Please try again or contact your credentialing office."]);
+    } finally { setBusy(false); setSendStatus(""); }
   }
 
   async function remind(requestId: string) {
