@@ -116,45 +116,42 @@ export function inviteUrlForToken(token: string) {
   return `${window.location.origin}/invite/${token}`;
 }
 
-export async function sendLiveApplicantInvite(input: {
-  email: string;
-  applicantName: string;
-  token: string;
-  regionName?: string | null;
-}) {
-  const inviteUrl = inviteUrlForToken(input.token);
-  const firstName = input.applicantName.trim().split(/\s+/)[0] || "there";
-  const regionName = input.regionName || "Open Bible Churches";
-  const subject = "Your Open Bible credentialing pathway is ready";
-  const text = [
-    `Hi ${firstName},`,
-    "",
-    `${regionName} has approved your Getting Acquainted step and opened your credentialing pathway.`,
-    "",
-    "Use the secure link below to create your credentialing account and continue:",
-    inviteUrl,
-    "",
-    "If you did not expect this invitation, contact your regional credentialing office."
-  ].join("\n");
+export async function checkLiveInviteDelivery(): Promise<{ ready: boolean; reason: string }> {
+  const client = requireSupabase();
+  const { data, error } = await client.auth.getSession();
+  if (error || !data.session?.access_token) throw new Error("Sign in again to send invitations.");
+  const response = await fetch("/api/send-invite", {
+    method: "GET",
+    headers: { Authorization: `Bearer ${data.session.access_token}` }
+  });
+  const payload = await response.json().catch(() => ({}));
+  if (!response.ok) throw new Error(String(payload.error || "Could not check email delivery."));
+  return { ready: Boolean(payload.ready), reason: String(payload.reason || "") };
+}
 
+export async function sendLiveApplicantInvite(input: { applicationId: string; token: string }) {
+  const inviteUrl = inviteUrlForToken(input.token);
   try {
+    const client = requireSupabase();
+    const { data, error } = await client.auth.getSession();
+    if (error || !data.session?.access_token) {
+      return { sent: false, reason: "Sign in again to send invitations.", inviteUrl };
+    }
     const response = await fetch("/api/send-invite", {
       method: "POST",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({
-        to: input.email,
-        fromName: regionName,
-        subject,
-        text
-      })
+      headers: {
+        "Content-Type": "application/json",
+        Authorization: `Bearer ${data.session.access_token}`
+      },
+      body: JSON.stringify({ applicationId: input.applicationId, token: input.token })
     });
     const payload = await response.json().catch(() => ({}));
     return {
       sent: Boolean(response.ok && payload.sent),
-      reason: String(payload.reason || (!response.ok ? `HTTP ${response.status}` : "")),
+      reason: String(payload.error || payload.reason || (!response.ok ? `HTTP ${response.status}` : "")),
       inviteUrl
     };
   } catch {
-    return { sent: false, reason: "Email service is unavailable. Copy the invitation link instead.", inviteUrl };
+    return { sent: false, reason: "Email service is unavailable. Copy the invitation link and contact your administrator.", inviteUrl };
   }
 }
