@@ -1,9 +1,13 @@
-import { FormEvent, useEffect, useMemo, useState } from "react";
+import { FormEvent, useEffect, useMemo, useRef, useState } from "react";
 import { Link, Navigate } from "react-router-dom";
 import { getLiveApplicantContext, getLiveAuthSession, type LiveApplicantContext } from "../lib/liveApplicant";
 import { CORE_REFERENCE_TYPE_OPTIONS, missingCoreReferenceTypes, validCoreReferenceType } from "@shared/reference-contact-types.js";
+import { isCompleteUsPhone } from "@shared/phone.js";
+import PhoneInput from "../components/PhoneInput";
 import {
   getApplicantReferenceContext,
+  getApplicantReferenceDraft,
+  saveApplicantReferenceDraft,
   replaceApplicantReference,
   saveApplicantReferenceContacts,
   sendApplicantReferenceReminder,
@@ -50,6 +54,13 @@ export default function LiveReferences() {
   const [notice, setNotice] = useState("");
   const [replaceId, setReplaceId] = useState<string | null>(null);
   const [replacement, setReplacement] = useState<DraftContact>(blank(null, "", "replacement"));
+  const [draftReady, setDraftReady] = useState(false);
+  const [autosaveStatus, setAutosaveStatus] = useState<"pending" | "saving" | "saved" | "error">("saved");
+  const [autosaveError, setAutosaveError] = useState("");
+  const [sendStatus, setSendStatus] = useState("");
+  const errorsRef = useRef<HTMLDivElement>(null);
+  const autosaveVersion = useRef(0);
+  const autosaveQueue = useRef<Promise<void>>(Promise.resolve());
 
   async function refresh() {
     const next = await getApplicantReferenceContext();
@@ -80,22 +91,36 @@ export default function LiveReferences() {
         setReferences(existing);
         const answers = applicant.applicationFormAnswers || {};
         const denom = answers.currentCredential === "yes" || answers.formerCredential === "yes";
-        if (existing?.referenceSetId) {
-          setPastorAvailable(existing.pastorAvailable);
-          setPastorExplanation(existing.pastorUnavailableExplanation || "");
-          if (existing.requests.length) setContacts(existing.requests.map(requestToDraft));
+        const initial = existing?.referenceSetId && existing.requests.length
+          ? existing.requests.map(requestToDraft)
+          : [
+              { ...blank(1, "pastor", "slot-1"), recipientName: String(answers.pastorName || ""), recipientEmail: String(answers.pastorEmail || ""), relationshipCapacity: "Lead Pastor", organizationName: String(answers.churchName || "") },
+              blank(2, "", "slot-2"),
+              blank(3, "", "slot-3"),
+              ...(denom ? [{ ...blank(null, "denomination", "denomination"), organizationName: String(answers.currentCredentialBody || answers.formerCredentialBody || "") }] : [])
+            ];
+        const savedDraft = existing && ["in_progress","completed","cancelled"].includes(existing.status)
+          ? null : await getApplicantReferenceDraft(applicant.applicationId);
+        if (!current) return;
+        if (savedDraft) {
+          setPastorAvailable(savedDraft.pastorAvailable);
+          setPastorExplanation(savedDraft.pastorExplanation);
+          // Only restore expected core slots and the conditional denomination slot.
+          // The actual reference requests still come from the protected database.
+          setContacts(initial.map((item) => {
+            const prior = savedDraft.contacts.find((contact) =>
+              item.slotNumber != null ? contact.slotNumber === item.slotNumber
+                : contact.slotNumber === null && contact.referenceType === "denomination");
+            return prior ? { ...item, ...prior, key: item.key, slotNumber: item.slotNumber } : item;
+          }));
         } else {
-          // A saved pastor name is a helpful prefill, not a fresh answer to
-          // whether this applicant currently has a pastor.
-          setPastorAvailable(null);
-          const initial = [
-            { ...blank(1, "pastor", "slot-1"), recipientName: String(answers.pastorName || ""), recipientEmail: String(answers.pastorEmail || ""), relationshipCapacity: "Lead Pastor", organizationName: String(answers.churchName || "") },
-            blank(2, "", "slot-2"),
-            blank(3, "", "slot-3")
-          ];
-          if (denom) initial.push({ ...blank(null, "denomination", "denomination"), organizationName: String(answers.currentCredentialBody || answers.formerCredentialBody || "") });
+          // A previous pastor name does not answer whether the applicant
+          // currently has a pastor.
+          setPastorAvailable(existing?.referenceSetId ? existing.pastorAvailable : null);
+          setPastorExplanation(existing?.pastorUnavailableExplanation || "");
           setContacts(initial);
         }
+        setDraftReady(true);
       } catch (err) {
         if (current) setErrors([err instanceof Error ? err.message : "Could not load references."]);
       } finally {
@@ -112,6 +137,36 @@ export default function LiveReferences() {
   }, [context, references]);
 
   const sent = Boolean(references?.referenceSetId && references.status !== "draft" && references.status !== "not_started");
+
+  // A partial contact draft is saved separately from the official reference
+  // requests, which are only created after explicit Send. Writes are serialized
+  // so a slow network response cannot overwrite newer typing.
+  useEffect(() => {
+    if (!draftReady || !context || sent || busy) return;
+    const version = ++autosaveVersion.current;
+    const snapshot = { pastorAvailable, pastorExplanation, contacts };
+    setAutosaveStatus("pending");
+    const timer = window.setTimeout(() => {
+      autosaveQueue.current = autosaveQueue.current.catch(() => undefined).then(async () => {
+        if (version === autosaveVersion.current) setAutosaveStatus("saving");
+        await saveApplicantReferenceDraft(context.applicationId, snapshot);
+        if (version === autosaveVersion.current) {
+          setAutosaveStatus("saved");
+          setAutosaveError("");
+        }
+      }).catch((error: unknown) => {
+        if (version === autosaveVersion.current) {
+          setAutosaveStatus("error");
+          setAutosaveError(error instanceof Error ? error.message : "Your changes could not be saved.");
+        }
+      });
+    }, 650);
+    return () => window.clearTimeout(timer);
+  }, [context?.applicationId, draftReady, contacts, pastorAvailable, pastorExplanation, busy, sent]);
+
+  useEffect(() => {
+    if (errors.length) errorsRef.current?.scrollIntoView({ behavior: "smooth", block: "center" });
+  }, [errors]);
 
   function updateContact(key: string, field: keyof DraftContact, value: string) {
     setContacts((rows) => rows.map((row) => row.key === key ? { ...row, [field]: value } : row));
