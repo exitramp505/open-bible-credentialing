@@ -1,6 +1,6 @@
 import { requireSupabase } from "./supabase";
 
-export type ReferenceType = "pastor" | "pastor_substitute" | "employer" | "individual" | "denomination";
+export type ReferenceType = "pastor" | "pastor_substitute" | "employer" | "individual" | "denominational_leader" | "denomination";
 export type ReferenceRequestStatus = "draft" | "queued" | "sent" | "delivered" | "opened" | "submitted" | "expired" | "replaced" | "cancelled" | "delivery_failed";
 
 export type ApplicantReferenceRequest = {
