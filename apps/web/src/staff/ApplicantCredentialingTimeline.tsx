@@ -18,6 +18,8 @@ import InterviewPacketPanel from "./InterviewPacketPanel";
 import InterviewCommitteePanel from "./InterviewCommitteePanel";
 import InterviewWorkspacePanel from "./InterviewWorkspacePanel";
 import ApplicantNotesPanel from "./ApplicantNotesPanel";
+import ApplicationFeeReviewPanel from "./ApplicationFeeReviewPanel";
+import {getStaffApplicationFeeStatus,type ApplicationFeeStatus} from "../lib/applicationFee";
 
 const AttentionTaskContext=createContext<string|null>(null);
 
@@ -190,6 +192,7 @@ export default function ApplicantCredentialingTimeline({
   const [inviteUrl,setInviteUrl]=useState("");
   const [inviteFeedback,setInviteFeedback]=useState<{type:"error"|"success";message:string}|null>(null);
   const [noteCount,setNoteCount]=useState(row.noteCount||0);
+  const [applicationFee,setApplicationFee]=useState<ApplicationFeeStatus|null>(null);
 
   const roles=useMemo(()=>new Set(staff.roles.map((item)=>item.role)),[staff.roles]);
   const canManage=roles.has("national_administrator")||roles.has("credentialing_manager");
@@ -198,6 +201,10 @@ export default function ApplicantCredentialingTimeline({
   const canSitDecide=roles.has("red");
   const canBackgroundReports=canManage||roles.has("regional_administrator")||roles.has("red");
   const canResolveDoctrineRed=roles.has("national_administrator")||roles.has("credentialing_manager")||roles.has("regional_administrator")||roles.has("red");
+  const canVerifyApplicationFee=staff.roles.some((assigned)=>
+    assigned.role==="national_administrator" ||
+    (["credentialing_manager","regional_administrator","red"].includes(assigned.role) && assigned.regionId===row.regionId)
+  );
   const isNationalCommitteeAdmin=roles.has("national_credentialing_committee_admin")&&!roles.has("national_administrator");
   const nextAction=nextApplicantAction(row);
   const attentionTaskId=nextAction.attention==="staff"?taskIdForStep(nextAction.step):null;
@@ -216,6 +223,12 @@ export default function ApplicantCredentialingTimeline({
   }
 
   useEffect(()=>{void loadDetail();},[row.applicationId]);
+  async function loadFeeStatus(){
+    if(!canVerifyApplicationFee)return;
+    try{setApplicationFee(await getStaffApplicationFeeStatus(row.applicationId));}
+    catch{setApplicationFee(null);}
+  }
+  useEffect(()=>{void loadFeeStatus();},[row.applicationId,canVerifyApplicationFee]);
   function taskIdForStep(step:string){
     const map:Record<string,string>={
       intake:"ga",account:"account",application:"application",references:"references",doctrine:"doctrine",dr:"dr",sit:"sit",
@@ -352,7 +365,14 @@ export default function ApplicantCredentialingTimeline({
       <Task id="pathways-intro" number={6} title="Pathways to Credentials introduction" owner="Applicant" status="External / pathway verification" tone="manual" open={open.has("pathways-intro")} onToggle={()=>toggle("pathways-intro")}><p className="muted">The applicant completes the introductory Pathways to Credentials section that explains the credentialing journey and expectations.</p></Task>
       <Task id="our-statements" number={7} title="Our Statements" owner="Applicant" status="External / pathway verification" tone="manual" open={open.has("our-statements")} onToggle={()=>toggle("our-statements")}><p className="muted">The applicant reviews Open Bible's statements and foundational beliefs before moving into the formal credential application.</p></Task>
       <Task id="application" number={8} title="Application for Ministerial Credentials" owner="Applicant" status={requirementStatus(row,"application")} open={open.has("application")} onToggle={()=>toggle("application")}><p className="muted">The applicant completes the full ministerial credential application in their pathway. Staff normally only needs to review it once submitted.</p></Task>
-      <Task id="fee" number={9} title="Application fee" owner="Applicant" status="External / manual verification" tone="manual" open={open.has("fee")} onToggle={()=>toggle("fee")}><p className="muted">The current platform does not yet store the application-fee result. This remains visible so it cannot disappear from the file while payment tracking is migrated.</p></Task>
+      <Task id="fee" number={9} title="Application fee" owner="Applicant / credentialing staff"
+        status={applicationFee?.status==="verified"?"Complete":applicationFee?.status==="reported"?"Payment reported · verify":applicationFee?.status==="needs_follow_up"?"Follow-up needed":"Awaiting payment"}
+        tone={applicationFee?.status==="verified"?"complete":applicationFee?.status==="reported"||applicationFee?.status==="needs_follow_up"?"attention":"waiting"}
+        open={open.has("fee")} onToggle={()=>toggle("fee")}>
+        {canVerifyApplicationFee
+          ?<ApplicationFeeReviewPanel applicationId={row.applicationId} onChanged={async()=>{await loadFeeStatus();await refreshDetail();}}/>
+          :<p className="muted">The applicant may report payment in the pathway. A regional credentialing administrator must verify the actual payment in Open Bible's payment system.</p>}
+      </Task>
       <Task id="uploads" number={10} title="Required document uploads" owner="Applicant" status="External / storage verification" tone="manual" open={open.has("uploads")} onToggle={()=>toggle("uploads")}><p>Photo, ministerial résumé, and educational transcripts/certificates are required. Immigration/legal-status documentation is conditional and only required when applicable.</p></Task>
       <Task id="education" number={11} title="Educational requirements verified" owner="Applicant / credentialing staff" status="External / manual verification" tone="manual" open={open.has("education")} onToggle={()=>toggle("education")}><p className="muted">Educational completion is part of the current credentialing pipeline but is not yet a native platform status.</p></Task>
       <Task id="references" number={12} title="Ministerial references" owner="Applicant / references" status={requirementStatus(row,"references")} open={open.has("references")} onToggle={()=>toggle("references")}>{isNationalCommitteeAdmin?<p className="muted">Completed during the regional credentialing process.</p>:<ApplicantReferencesStep applicationId={row.applicationId}/>}</Task>
