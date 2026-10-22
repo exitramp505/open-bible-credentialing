@@ -1,4 +1,7 @@
 import PhoneInput from "../components/PhoneInput";
+import EducationEntries from "./EducationEntries";
+import { HolySpiritStatement, PolicyReadout } from "./ApplicationPolicyReadout";
+import { educationEntriesFromAnswers } from "@shared/education-entries.js";
 import { FormEvent, useEffect, useMemo, useRef, useState } from "react";
 import { Link, Navigate, useNavigate } from "react-router-dom";
 import {
@@ -63,10 +66,11 @@ export default function MinisterialApplication() {
   const initialized = useRef(false);
   const [answers, setAnswers] = useState<Record<string, unknown>>(() => {
     if (!application) return {};
-    return {
+    const existing = {
       ...prefillFromGettingAcquainted(application.answers),
       ...(saved?.answers || {})
     };
+    return { ...existing, ...educationEntriesFromAnswers(existing) };
   });
 
   useEffect(() => {
@@ -202,25 +206,32 @@ export default function MinisterialApplication() {
           </div>
         )}
 
+        {section.key === "education" && <EducationEntries
+          schools={answers.schools as Array<{id:string}> || []}
+          certificates={answers.certificates as Array<{id:string}> || []}
+          onChange={(kind,entries) => setValue(kind,entries)}
+        />}
+
         {visibleFields.map((fieldDef) => {
           const value = answers[fieldDef.key];
           if (fieldDef.type === "checkbox") {
             return (
-              <label key={fieldDef.key} style={{ display: "flex", gap: 10, alignItems: "flex-start", marginBottom: 18 }}>
-                <input
-                  type="checkbox"
-                  checked={Boolean(value)}
-                  onChange={(event) => setValue(fieldDef.key, event.target.checked)}
-                  style={{ width: "auto", marginTop: 4 }}
-                />
-                <span>{fieldDef.label}</span>
-              </label>
+              <div key={fieldDef.key} className="application-statement-item">
+                <label className="choice-row form-question">
+                  <input type="checkbox" checked={Boolean(value)}
+                    onChange={(event) => setValue(fieldDef.key, event.target.checked)}
+                    className="choice-input" />
+                  <span>{fieldDef.label}</span>
+                </label>
+                <PolicyReadout fieldKey={fieldDef.key}/>
+              </div>
             );
           }
 
           return (
             <div key={fieldDef.key} style={{ marginBottom: 18 }}>
               <label>{fieldDef.label}</label>
+              {fieldDef.key === "spiritBaptismCommitment" && <HolySpiritStatement/>}
               {fieldDef.type === "tel" ? (
                 <PhoneInput value={controlValue(value) as string} onChange={(next) => setValue(fieldDef.key, next)} required />
               ) : fieldDef.type === "textarea" ? (

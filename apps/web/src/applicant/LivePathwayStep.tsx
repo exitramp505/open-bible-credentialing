@@ -12,6 +12,7 @@ import {
 import {getLiveAuthSession} from "../lib/liveApplicant";
 import {getApplicantDoctrineContext,type ApplicantDoctrineContext} from "../lib/doctrine";
 import PathwayContentBlocks from "../components/PathwayContentBlocks";
+import ApplicantApplicationFee from "./ApplicantApplicationFee";
 
 function text(value:unknown){return String(value||"");}
 
@@ -102,10 +103,12 @@ export default function LivePathwayStep(){
 
     <article className="card pathway-content-surface">
       <PathwayContentBlocks blocks={step.blocks}/>
-      {step.externalUrl&&<p className="pathway-content-link"><a className="btn btn-secondary" href={step.externalUrl} target="_blank" rel="noreferrer">{pathwayStepActionLabel(step)}</a></p>}
+      {step.stepKey==="application_fee"&&step.stepType==="payment"
+        ? <ApplicantApplicationFee paymentUrl={step.externalUrl}/>
+        : step.externalUrl&&<p className="pathway-content-link"><a className="btn btn-secondary" href={step.externalUrl} target="_blank" rel="noreferrer">{pathwayStepActionLabel(step)}</a></p>}
     </article>
 
-    <div className="pathway-content-completion">
+    {!(step.stepKey==="application_fee"&&step.stepType==="payment")&&<div className="pathway-content-completion">
       <div className="pathway-next-explanation">
         {currentComplete
           ? <span className="inline-status complete">Introduction complete</span>
@@ -136,6 +139,6 @@ export default function LivePathwayStep(){
         : currentComplete&&canContinue&&next
           ? <Link className="btn btn-primary" to={next.route}>{nextLabel}</Link>
           : <Link className="btn btn-secondary" to="/me">Back to my pathway</Link>}
-    </div>
+    </div>}
   </div>;
 }

@@ -1,4 +1,7 @@
 import PhoneInput from "../components/PhoneInput";
+import EducationEntries from "./EducationEntries";
+import { HolySpiritStatement, PolicyReadout } from "./ApplicationPolicyReadout";
+import { educationEntriesFromAnswers } from "@shared/education-entries.js";
 import { FormEvent, useEffect, useRef, useState } from "react";
 import { Link, Navigate, useNavigate } from "react-router-dom";
 import { COUNTRIES, DEFAULT_COUNTRY } from "../lib/countries";
@@ -95,7 +98,7 @@ export default function LiveMinisterialApplication() {
         if (!String(initialAnswers.countryOfCurrentCitizenship || "").trim()) {
           initialAnswers.countryOfCurrentCitizenship = DEFAULT_COUNTRY;
         }
-        setAnswers(initialAnswers);
+        setAnswers({ ...initialAnswers, ...educationEntriesFromAnswers(initialAnswers) });
       } catch (err) {
         if (current) setErrors([err instanceof Error ? err.message : "Could not load the application."]);
       } finally {
@@ -272,25 +275,32 @@ export default function LiveMinisterialApplication() {
           </div>
         )}
 
+        {section.key === "education" && <EducationEntries
+          schools={answers.schools as Array<{id:string}> || []}
+          certificates={answers.certificates as Array<{id:string}> || []}
+          onChange={(kind,entries) => setValue(kind,entries)}
+        />}
+
         {visibleFields.map((fieldDef) => {
           const value = answers[fieldDef.key];
           if (fieldDef.type === "checkbox") {
             return (
-              <label key={fieldDef.key} className="choice-row form-question">
-                <input
-                  type="checkbox"
-                  checked={Boolean(value)}
-                  onChange={(event) => setValue(fieldDef.key, event.target.checked)}
-                  className="choice-input"
-                />
-                <span>{fieldDef.label}</span>
-              </label>
+              <div key={fieldDef.key} className="application-statement-item">
+                <label className="choice-row form-question">
+                  <input type="checkbox" checked={Boolean(value)}
+                    onChange={(event) => setValue(fieldDef.key, event.target.checked)}
+                    className="choice-input" />
+                  <span>{fieldDef.label}</span>
+                </label>
+                <PolicyReadout fieldKey={fieldDef.key}/>
+              </div>
             );
           }
 
           return (
             <div key={fieldDef.key} className="form-question">
               <label>{fieldDef.label}</label>
+              {fieldDef.key === "spiritBaptismCommitment" && <HolySpiritStatement/>}
               {fieldDef.key === "countryOfBirth" || fieldDef.key === "countryOfCurrentCitizenship" ? (
                 <select
                   value={controlValue(value) || DEFAULT_COUNTRY}
