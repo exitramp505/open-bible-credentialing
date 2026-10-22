@@ -16,6 +16,7 @@ import {
 } from "../lib/backgroundChecks";
 import { requiresImmigrationUpload } from "../lib/uploadRequirements";
 import SitWaiverCard from "./SitWaiverCard";
+import {nativeApplicantStepRoute} from "@shared/pathway-navigation.js";
 import {
   applicantStepPath,
   getApplicantPathway,
@@ -119,17 +120,33 @@ export default function LiveApplicantHome() {
   const doctrineButton = doctrine?.attempt?.status === "in_progress" ? "Continue assessment" : doctrine?.attempt?.status === "retake_authorized" ? "Start authorized retake" : doctrine?.canStart && !doctrine?.attempt ? "Start doctrine assessment" : "View doctrine status";
   const backgroundComplete = background?.status === "complete";
   const learningSections = (pathway?.sections || [])
-    .map((section) => ({ ...section, learningSteps: section.steps.filter(isNativeLearningStep) }))
-    .filter((section) => section.learningSteps.length > 0);
+    .map((section) => ({
+      ...section,
+      learningSteps: section.steps.filter(isNativeLearningStep),
+      displaySteps: section.steps.filter((step) => isNativeLearningStep(step) || Boolean(nativeApplicantStepRoute(step)))
+    }))
+    .filter((section) => section.displaySteps.length > 0);
   const learningItems = learningSections.flatMap((section) =>
     section.learningSteps.map((step) => ({ ...step, sectionKey: section.sectionKey }))
   );
   const completedLessons = learningItems.filter((step) => step.complete).length;
   const nextLesson = learningItems.find((step) => !step.complete && step.ownerKind === "applicant")
     || learningItems.find((step) => !step.complete);
+  const applicationIntroComplete = Boolean(pathway?.sections.some((section) =>
+    section.steps.some((step) => step.nativeRoute === "/me/application") &&
+    section.steps.some((step) => step.stepType === "content" && step.complete)
+  ));
+  const doctrineIntroComplete = Boolean(pathway?.sections.some((section) =>
+    section.steps.some((step) => step.nativeRoute === "/me/doctrine") &&
+    section.steps.some((step) => step.stepType === "content" && step.complete)
+  ));
 
-  const nextAction = nextLesson
-    ? { title: nextLesson.title, detail: "Continue with your next learning step.", href: applicantStepPath(nextLesson.sectionKey, nextLesson.stepKey), action: "Continue learning" }
+  const nextAction = applicationIntroComplete && !applicationComplete
+    ? { title: "Application for Ministerial Credentials", detail: "You've completed the introduction. Your application is ready to continue.", href: "/me/application", action: "Open application" }
+    : doctrineIntroComplete && (doctrine?.canStart || doctrine?.attempt) && !doctrineComplete
+      ? { title: "Your doctrinal assessment", detail: "Your preparation is complete. You choose when the three-hour assessment begins.", href: "/me/doctrine", action: "Open assessment" }
+    : nextLesson
+      ? { title: nextLesson.title, detail: "Continue with your next learning step.", href: applicantStepPath(nextLesson.sectionKey, nextLesson.stepKey), action: "Continue learning" }
     : !applicationComplete
       ? { title: "Application for Ministerial Credentials", detail: "Tell us more about your ministry and experience.", href: "/me/application", action: "Continue application" }
       : !requiredUploadsComplete
@@ -177,19 +194,36 @@ export default function LiveApplicantHome() {
               {section.description && <p>{section.description}</p>}
             </div>
             <div className="applicant-lesson-list">
-              {section.learningSteps.map((step, index) => {
+              {section.displaySteps.map((step, index) => {
+                const nativeRoute = nativeApplicantStepRoute(step);
                 const isNext = nextLesson?.sectionKey === section.sectionKey && nextLesson.stepKey === step.stepKey;
-                const action = step.complete ? "Review" : isNext ? "Continue" : "View lesson";
-                return <Link className={"applicant-lesson-row" + (step.complete ? " completed" : "") + (isNext ? " next" : "")}
-                  key={step.stepKey} to={applicantStepPath(section.sectionKey, step.stepKey)}
-                  aria-label={action + ": " + step.title}>
-                  <span className="applicant-lesson-icon" aria-hidden="true">{step.complete ? "✓" : index + 1}</span>
+                const workflow = nativeRoute
+                  ? nativeRoute === "/me/application"
+                    ? { blocked: false, complete: applicationComplete, status: applicationComplete ? "Submitted" : "Application form", action: applicationComplete ? "Review" : "Start application" }
+                    : nativeRoute === "/me/doctrine"
+                      ? { blocked: !(doctrine?.canStart || doctrine?.attempt), complete: doctrineComplete, status: doctrine?.attempt ? doctrineStatus(doctrine) : doctrine?.canStart ? "Ready to start" : "Opens after references are underway", action: doctrine?.attempt ? "View assessment" : "Start assessment" }
+                      : nativeRoute === "/me/uploads"
+                        ? { blocked: !applicationComplete, complete: requiredUploadsComplete, status: applicationComplete ? "Document uploads" : "After application submission", action: "Upload documents" }
+                        : nativeRoute === "/me/references"
+                          ? { blocked: !applicationComplete || !requiredUploadsComplete, complete: referenceComplete, status: !applicationComplete || !requiredUploadsComplete ? "After application and uploads" : referenceComplete ? "References complete" : "Reference requests", action: "Manage references" }
+                          : { blocked: !applicationComplete, complete: false, status: applicationComplete ? "Optional form" : "After application submission", action: "View form" }
+                  : null;
+                const complete = workflow?.complete || (!workflow && step.complete);
+                const action = workflow?.action || (step.complete ? "Review" : isNext ? "Continue" : "View lesson");
+                const content = <>
+                  <span className="applicant-lesson-icon" aria-hidden="true">{complete ? "✓" : index + 1}</span>
                   <span className="applicant-lesson-name">
                     <strong>{step.title}</strong>
-                    <small>{step.complete ? "Completed" : isNext ? "Up next" : "Ready to explore"}</small>
+                    <small>{workflow?.status || (step.complete ? "Completed" : isNext ? "Up next" : "Ready to explore")}</small>
                   </span>
-                  <span className="applicant-lesson-link" aria-hidden="true">{action} <span>→</span></span>
-                </Link>;
+                  <span className="applicant-lesson-link" aria-hidden="true">{workflow?.blocked ? "Not yet available" : action} {!workflow?.blocked && <span>→</span>}</span>
+                </>;
+                const className = "applicant-lesson-row" + (complete ? " completed" : "") + (isNext ? " next" : "") + (workflow?.blocked ? " blocked" : "");
+                return workflow?.blocked
+                  ? <div className={className} key={step.stepKey} aria-label={step.title + ": " + workflow.status}>{content}</div>
+                  : <Link className={className} key={step.stepKey}
+                      to={nativeRoute || applicantStepPath(section.sectionKey, step.stepKey)}
+                      aria-label={action + ": " + step.title}>{content}</Link>;
               })}
             </div>
           </section>)}
