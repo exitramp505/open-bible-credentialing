@@ -1,3 +1,4 @@
+import PhoneInput from "../components/PhoneInput";
 import { FormEvent, useEffect, useState } from "react";
 import {
   getStaffRegionSettings,
@@ -71,7 +72,7 @@ export function RegionalInformationSettings() {
       <label>Display name<input value={state.form.displayName} onChange={(event)=>state.patch("displayName",event.target.value)}/></label>
       <label>Mailing address<textarea value={state.form.address} onChange={(event)=>state.patch("address",event.target.value)}/></label>
       <div className="row">
-        <label>Phone<input value={state.form.phone} onChange={(event)=>state.patch("phone",event.target.value)}/></label>
+        <label>Phone<PhoneInput value={state.form.phone} onChange={(value)=>state.patch("phone",value)}/></label>
         <label>Email<input type="email" value={state.form.email} onChange={(event)=>state.patch("email",event.target.value)}/></label>
       </div>
       <label>Website<input value={state.form.website} onChange={(event)=>state.patch("website",event.target.value)}/></label>

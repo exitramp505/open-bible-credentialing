@@ -1,3 +1,4 @@
+import PhoneInput from "../components/PhoneInput";
 import { FormEvent, useEffect, useMemo, useRef, useState } from "react";
 import { Link, Navigate, useNavigate } from "react-router-dom";
 import {
@@ -220,7 +221,9 @@ export default function MinisterialApplication() {
           return (
             <div key={fieldDef.key} style={{ marginBottom: 18 }}>
               <label>{fieldDef.label}</label>
-              {fieldDef.type === "textarea" ? (
+              {fieldDef.type === "tel" ? (
+                <PhoneInput value={controlValue(value) as string} onChange={(next) => setValue(fieldDef.key, next)} required />
+              ) : fieldDef.type === "textarea" ? (
                 <textarea
                   value={controlValue(value) as string}
                   onChange={(event) => setValue(fieldDef.key, event.target.value)}

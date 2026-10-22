@@ -93,7 +93,7 @@ export default async (request, context) => {
       );
     }
 
-    const record = await rpc({
+    await rpc({
       url: supabaseUrl,
       secret: supabaseSecret,
       name: "server_create_getting_acquainted",
@@ -103,7 +103,7 @@ export default async (request, context) => {
       }
     });
 
-    return json(record, 201);
+    return json({ received: true }, 201);
   } catch (error) {
     console.error("Getting Acquainted submission failed", error instanceof Error ? error.message : "unknown");
     return json({ error: "We could not submit your form. Please try again." }, 500);

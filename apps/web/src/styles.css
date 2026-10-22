@@ -2981,3 +2981,32 @@ form .row { gap: var(--obe-space-4); }
     grid-template-columns: 1fr;
   }
 }
+
+
+/* Quiet, applicant-facing confirmation after Getting Acquainted. */
+.intake-confirmation .page-header { max-width: 670px; }
+.intake-confirmation-next {
+  margin-top: var(--obe-space-6);
+  padding: var(--obe-space-6);
+}
+.intake-confirmation-next h2,
+.intake-confirmation-reading h2 {
+  margin: 0 0 var(--obe-space-3);
+  font-size: var(--obe-type-title-sm);
+  color: var(--obe-navy);
+}
+.intake-confirmation-next p,
+.intake-confirmation-reading p {
+  margin: 0 0 var(--obe-space-4);
+  color: var(--obe-muted);
+  line-height: 1.75;
+}
+.intake-confirmation-next p:last-child,
+.intake-confirmation-reading p:last-child { margin-bottom: 0; }
+.intake-confirmation-reading {
+  padding: var(--obe-space-6) var(--obe-space-2);
+}
+.intake-confirmation-reading a {
+  font-weight: 800;
+  text-underline-offset: 3px;
+}
