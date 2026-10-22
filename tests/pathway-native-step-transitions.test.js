@@ -92,7 +92,7 @@ test("Applicant dashboard shows the real forms in their pathway section with cor
   assert.match(page, /"Begin assessment"/);
   assert.match(page, /"Opens after references are underway"/);
   assert.match(page, /blocked:!\(doctrine\?\.canStart\|\|doctrine\?\.attempt\)/);
-  assert.match(page, /blocked: !applicationComplete/);
+  assert.match(page, /blocked:\s*!applicationComplete/);
   assert.match(page, /<div className=\{className\} key=\{step\.stepKey\}/);
   assert.match(page, /nativeRoute\|\|applicantStepPath/);
 });
