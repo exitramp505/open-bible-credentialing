@@ -5,6 +5,7 @@ import { COUNTRIES, DEFAULT_COUNTRY } from "../lib/countries";
 import { validateGettingAcquainted } from "@shared/getting-acquainted.js";
 import { suggestRegionCode, suggestDistrict, REGION_NAMES } from "@shared/regions.js";
 import { getLiveRegionContact, type RegionContact } from "../lib/regionContacts";
+import PhoneInput from "../components/PhoneInput";
 
 const empty = {
   firstName: "",
@@ -25,6 +26,7 @@ const empty = {
   whySeekingCredential: "",
   godsCall: "",
   ministryPreparation: "",
+  ministryEducation: "",
   familyAttitude: "",
   marital: { status: "single", previousMarriages: false, previousMarriagesExplanation: "" }
 };
@@ -113,15 +115,7 @@ export default function GettingAcquainted() {
         throw new Error(message);
       }
 
-      navigate("/received", {
-        state: {
-          displayId: record.displayId,
-          workflowState: record.workflowState,
-          suggestedRegionCode: record.suggestedRegionCode,
-          additionalRedReviewRequired: Boolean(record.additionalRedReviewRequired),
-          message: "Your Getting Acquainted form has been received by the credentialing team."
-        }
-      });
+      navigate("/received", { state: { submitted: true } });
     } catch (err) {
       setErrors([err instanceof Error ? err.message : "Could not submit the application."]);
     } finally {
@@ -179,7 +173,7 @@ export default function GettingAcquainted() {
               </div>
               <div>
                 <label>Phone Number</label>
-                <input value={form.phone} onChange={(e) => set("phone", e.target.value)} />
+                <PhoneInput value={form.phone} onChange={(value) => set("phone", value)} required />
               </div>
             </div>
             <label>Address</label>
@@ -230,8 +224,8 @@ export default function GettingAcquainted() {
             <p className="form-help">
               Region is assigned from your mailing state.
               {suggestedDistrict
-                ? ` District will be ${suggestedDistrict}.`
-                : " If your state is split across districts, regional staff will assign yours."}
+                ? ` ${suggestedDistrict} is the suggested district; regional staff will confirm it.`
+                : " Regional staff will confirm your district based on your location and church."}
             </p>
           </>
         )}
@@ -248,7 +242,7 @@ export default function GettingAcquainted() {
               </div>
               <div>
                 <label>Pastor's Phone Number</label>
-                <input value={form.pastor.phone} onChange={(e) => set("pastor.phone", e.target.value)} />
+                <PhoneInput value={form.pastor.phone} onChange={(value) => set("pastor.phone", value)} required />
               </div>
             </div>
             <label>Pastor's Email</label>
@@ -272,7 +266,11 @@ export default function GettingAcquainted() {
             <label>Explain God’s call on your life.</label>
             <textarea value={form.godsCall} onChange={(e) => set("godsCall", e.target.value)} />
             <label>How have you prepared yourself for ministry?</label>
+            <p className="form-help">Tell us about your ministry experience, mentoring, and opportunities to serve.</p>
             <textarea value={form.ministryPreparation} onChange={(e) => set("ministryPreparation", e.target.value)} />
+            <label>What education or ministry training have you completed?</label>
+            <p className="form-help">Include Bible college, INSTE, degrees, certificates, courses, or training in progress. If you have not started formal training, you can say so.</p>
+            <textarea value={form.ministryEducation} onChange={(e) => set("ministryEducation", e.target.value)} />
             <label>What is your family’s attitude toward ministry?</label>
             <textarea value={form.familyAttitude} onChange={(e) => set("familyAttitude", e.target.value)} />
           </>
