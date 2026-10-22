@@ -55,6 +55,7 @@ test("minimal complete application passes validation", () => {
     ministerialCovenantEthics: true,
     officialStatements: true,
     substanceStandard: true,
+    tithePolicyAcknowledged: true,
     agreementAccepted: true,
     authorizationAccepted: true,
     backgroundCheckAccepted: true,
