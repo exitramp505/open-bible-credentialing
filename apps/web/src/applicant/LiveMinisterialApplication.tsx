@@ -1,3 +1,4 @@
+import PhoneInput from "../components/PhoneInput";
 import { FormEvent, useEffect, useRef, useState } from "react";
 import { Link, Navigate, useNavigate } from "react-router-dom";
 import { COUNTRIES, DEFAULT_COUNTRY } from "../lib/countries";
@@ -294,6 +295,8 @@ export default function LiveMinisterialApplication() {
                     </option>
                   ))}
                 </select>
+              ) : fieldDef.type === "tel" ? (
+                <PhoneInput value={controlValue(value)} onChange={(next) => setValue(fieldDef.key, next)} required />
               ) : fieldDef.type === "textarea" ? (
                 <textarea value={controlValue(value)} onChange={(event) => setValue(fieldDef.key, event.target.value)} />
               ) : fieldDef.type === "select" ? (
