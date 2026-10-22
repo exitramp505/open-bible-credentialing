@@ -16,6 +16,7 @@ import {
 } from "../lib/backgroundChecks";
 import { requiresImmigrationUpload } from "../lib/uploadRequirements";
 import SitWaiverCard from "./SitWaiverCard";
+import {getApplicantApplicationFeeStatus,type ApplicationFeeStatus} from "../lib/applicationFee";
 import {nativeApplicantStepRoute} from "@shared/pathway-navigation.js";
 import {
   applicantStepPath,
@@ -64,6 +65,7 @@ export default function LiveApplicantHome() {
   const [doctrine, setDoctrine] = useState<ApplicantDoctrineContext | null>(null);
   const [background, setBackground] = useState<ApplicantBackgroundCheckContext | null>(null);
   const [pathway, setPathway] = useState<ApplicantPathway | null>(null);
+  const [fee,setFee] = useState<ApplicationFeeStatus|null>(null);
   const [backgroundBusy, setBackgroundBusy] = useState(false);
   const [backgroundNotice, setBackgroundNotice] = useState("");
   const [loading, setLoading] = useState(true);
@@ -83,6 +85,7 @@ export default function LiveApplicantHome() {
         setContext(next);
         setBackground(await getApplicantBackgroundCheck());
         setPathway(await getApplicantPathway());
+        setFee(await getApplicantApplicationFeeStatus());
         if (next.applicationFormStatus === "submitted") {
           setUploads(await listLiveUploads(next));
           setReferences(await getApplicantReferenceContext());
@@ -122,7 +125,7 @@ export default function LiveApplicantHome() {
   const learningSections = (pathway?.sections || [])
     .map((section) => ({
       ...section,
-      learningSteps: section.steps.filter(isNativeLearningStep),
+      learningSteps: section.steps.filter((step)=>isNativeLearningStep(step)&&step.stepType!=="payment"),
       displaySteps: section.steps.filter((step) => isNativeLearningStep(step) || Boolean(nativeApplicantStepRoute(step)))
     }))
     .filter((section) => section.displaySteps.length > 0);
@@ -197,7 +200,12 @@ export default function LiveApplicantHome() {
               {section.displaySteps.map((step, index) => {
                 const nativeRoute = nativeApplicantStepRoute(step);
                 const isNext = nextLesson?.sectionKey === section.sectionKey && nextLesson.stepKey === step.stepKey;
-                const workflow = nativeRoute
+                const workflow = step.stepType==="payment"&&step.stepKey==="application_fee"
+                  ? {blocked:false,complete:fee?.status==="verified"||step.complete,
+                      status:fee?.status==="verified"?"Verified":fee?.status==="reported"?"Payment reported · staff verification pending":
+                        fee?.status==="needs_follow_up"?"Needs payment follow-up":"Application fee",
+                      action:fee?.status==="verified"?"Review payment":"View payment"}
+                  : nativeRoute
                   ? nativeRoute === "/me/application"
                     ? { blocked: false, complete: applicationComplete, status: applicationComplete ? "Submitted" : "Application form", action: applicationComplete ? "Review" : "Start application" }
                     : nativeRoute === "/me/doctrine"
