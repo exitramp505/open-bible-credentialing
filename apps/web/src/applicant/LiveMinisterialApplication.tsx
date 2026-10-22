@@ -4,6 +4,7 @@ import { Link, Navigate, useNavigate } from "react-router-dom";
 import { COUNTRIES, DEFAULT_COUNTRY } from "../lib/countries";
 import {
   MINISTERIAL_APPLICATION_SECTIONS,
+  applicationBirthDate,
   validateMinisterialApplication,
   visibleApplicationField
 } from "@shared/ministerial-application.js";
@@ -33,6 +34,7 @@ function prefillFromGettingAcquainted(answers: Record<string, unknown>) {
     email: String(answers.email || ""),
     phoneNumber: String(answers.phone || ""),
     address: addressString(answers.address),
+    dateOfBirth: applicationBirthDate(answers.dateOfBirth, null),
     countryOfBirth: String(answers.countryOfBirth || DEFAULT_COUNTRY),
     countryOfCurrentCitizenship: DEFAULT_COUNTRY,
     spouseName: String(answers.spouseName || ""),
@@ -80,9 +82,14 @@ export default function LiveMinisterialApplication() {
         }
         setContext(next);
         setSavedAt(next.applicationFormSavedAt);
+        const intakeAnswers = next.gettingAcquaintedAnswers || {};
+        const draftAnswers = next.applicationFormAnswers || {};
         const initialAnswers = {
-          ...prefillFromGettingAcquainted(next.gettingAcquaintedAnswers || {}),
-          ...(next.applicationFormAnswers || {})
+          ...prefillFromGettingAcquainted(intakeAnswers),
+          ...draftAnswers,
+          // Older drafts may contain an empty birthdate. Restore it from the
+          // original intake without overwriting a date the applicant entered.
+          dateOfBirth: applicationBirthDate(intakeAnswers.dateOfBirth, draftAnswers.dateOfBirth)
         };
         if (!String(initialAnswers.countryOfBirth || "").trim()) initialAnswers.countryOfBirth = DEFAULT_COUNTRY;
         if (!String(initialAnswers.countryOfCurrentCitizenship || "").trim()) {
