@@ -12,7 +12,7 @@ const pathwaySteps = [
 
 export default function Landing() {
   return (
-    <main className="wrap landing-page">
+    <main className="wrap page-shell page-standard landing-page">
       <section className="landing-intro" aria-labelledby="landing-title">
         <p className="eyebrow">Ministerial credentialing</p>
         <h1 id="landing-title">Take the next step in your calling.</h1>
