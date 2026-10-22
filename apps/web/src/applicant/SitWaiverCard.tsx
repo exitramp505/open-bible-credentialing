@@ -28,7 +28,7 @@ export default function SitWaiverCard({ applicationComplete }: { applicationComp
   const complete = context?.status === "not_applicable" || context?.status === "national_approved";
   const button = context?.status === "draft" ? "Continue SIT Waiver" : context && context.status !== "not_started" ? "View SIT Waiver status" : "Check SIT Waiver eligibility";
 
-  return <section className="card">
+  return <section className="card pathway-card applicant-requirement-card">
     <p className="label">6. Secular Income Tithe Waiver</p>
     {!applicationComplete ? <p className="muted">This step opens after you submit your ministerial credential application.</p> : <>
       <p className="muted">A short screening determines whether the SIT Waiver applies. If it does, complete the waiver application for regional and National review.</p>
