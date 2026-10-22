@@ -3426,3 +3426,47 @@ form .row { gap: var(--obe-space-4); }
   .application-fee-review .actions { display: flex; flex-direction: column; align-items: start; }
   .application-fee-report .btn { max-width: 100%; white-space: normal; }
 }
+
+
+/* One canonical applicant journey; provider instructions are disclosed in-place. */
+.applicant-learning-section .applicant-lesson-list > .applicant-workflow-details {
+  border-bottom: 1px solid #e9ecf0;
+}
+.applicant-learning-section .applicant-lesson-list > .applicant-workflow-details:last-child {
+  border-bottom: 0;
+}
+.applicant-workflow-details > summary {
+  list-style: none;
+  cursor: pointer;
+  border-bottom: 0;
+}
+.applicant-workflow-details > summary::-webkit-details-marker { display: none; }
+.applicant-workflow-details > summary:focus-visible {
+  outline: var(--obe-focus-ring);
+  outline-offset: -4px;
+}
+.applicant-workflow-details[open] > summary {
+  background: var(--cmcPanelSoft);
+  border-bottom: 1px solid var(--obe-line);
+}
+.applicant-workflow-details-body {
+  padding: var(--obe-space-5) var(--obe-space-6);
+  color: var(--obe-ink);
+  background: var(--obe-paper);
+  line-height: 1.6;
+}
+.applicant-workflow-details-body p:first-child { margin-top: 0; }
+.applicant-workflow-details-body p:last-child { margin-bottom: 0; }
+.applicant-lesson-description { line-height: 1.45; opacity: .84; }
+.applicant-private-review {
+  margin-top: var(--obe-space-5);
+  padding: var(--obe-space-5);
+  background: var(--cmcPanelSoft);
+  border: 1px solid var(--obe-line);
+  border-radius: var(--obe-radius-card);
+}
+.applicant-private-review h3 { color: var(--obe-navy); font-size: var(--obe-type-body-lg); margin: 0 0 var(--obe-space-2); }
+.applicant-private-review p { margin: var(--obe-space-2) 0; line-height: 1.6; }
+@media (max-width: 680px) {
+  .applicant-workflow-details-body { padding: var(--obe-space-4); }
+}

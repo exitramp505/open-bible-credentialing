@@ -15,7 +15,7 @@ import {
   type ApplicantBackgroundCheckContext
 } from "../lib/backgroundChecks";
 import { requiresImmigrationUpload } from "../lib/uploadRequirements";
-import SitWaiverCard from "./SitWaiverCard";
+import {getApplicantSitWaiver,type SitWaiverContext} from "../lib/sitWaiver";
 import {getApplicantApplicationFeeStatus,type ApplicationFeeStatus} from "../lib/applicationFee";
 import {nativeApplicantStepRoute} from "@shared/pathway-navigation.js";
 import {
@@ -66,6 +66,7 @@ export default function LiveApplicantHome() {
   const [background, setBackground] = useState<ApplicantBackgroundCheckContext | null>(null);
   const [pathway, setPathway] = useState<ApplicantPathway | null>(null);
   const [fee,setFee] = useState<ApplicationFeeStatus|null>(null);
+  const [sitWaiver,setSitWaiver] = useState<SitWaiverContext|null>(null);
   const [backgroundBusy, setBackgroundBusy] = useState(false);
   const [backgroundNotice, setBackgroundNotice] = useState("");
   const [loading, setLoading] = useState(true);
@@ -90,6 +91,7 @@ export default function LiveApplicantHome() {
           setUploads(await listLiveUploads(next));
           setReferences(await getApplicantReferenceContext());
           setDoctrine(await getApplicantDoctrineContext());
+          setSitWaiver(await getApplicantSitWaiver().catch(() => null));
         }
       } catch (err) {
         if (current) setError(err instanceof Error ? err.message : "Could not load your pathway.");
@@ -120,16 +122,19 @@ export default function LiveApplicantHome() {
   const coreComplete = references?.submittedCoreCount || 0;
   const referencesUnderway = references?.status === "in_progress" || references?.status === "completed";
   const doctrineComplete = doctrine?.attempt?.status === "completed" && ["met_requirement", "resolved_after_red"].includes(doctrine.attempt.resultCode);
-  const doctrineButton = doctrine?.attempt?.status === "in_progress" ? "Continue assessment" : doctrine?.attempt?.status === "retake_authorized" ? "Start authorized retake" : doctrine?.canStart && !doctrine?.attempt ? "Start doctrine assessment" : "View doctrine status";
   const backgroundComplete = background?.status === "complete";
-  const learningSections = (pathway?.sections || [])
+  // One ordered pathway. Lessons and application requirements live in the
+  // same regional Pathway Builder sequence, not in competing checklists.
+  const pathwaySections = (pathway?.sections || [])
     .map((section) => ({
       ...section,
-      learningSteps: section.steps.filter((step)=>isNativeLearningStep(step)&&step.stepType!=="payment"),
-      displaySteps: section.steps.filter((step) => isNativeLearningStep(step) || Boolean(nativeApplicantStepRoute(step)))
+      learningSteps: section.steps.filter((step) =>
+        ["content","video","acknowledgement","external_link"].includes(step.stepType) && isNativeLearningStep(step)),
+      displaySteps: section.steps.filter((step) =>
+        isNativeLearningStep(step) || Boolean(nativeApplicantStepRoute(step)) || step.stepType==="background_check")
     }))
     .filter((section) => section.displaySteps.length > 0);
-  const learningItems = learningSections.flatMap((section) =>
+  const learningItems = pathwaySections.flatMap((section) =>
     section.learningSteps.map((step) => ({ ...step, sectionKey: section.sectionKey }))
   );
   const completedLessons = learningItems.filter((step) => step.complete).length;
@@ -181,114 +186,118 @@ export default function LiveApplicantHome() {
         {nextAction && <Link className="btn btn-primary applicant-next-action" to={nextAction.href}>{nextAction.action}<span aria-hidden="true"> →</span></Link>}
       </section>
 
-      {learningItems.length > 0 && <section className="applicant-learning-group" aria-labelledby="applicant-learning-heading">
-        <div className="applicant-group-heading">
-          <div>
-            <p className="eyebrow">Learn and prepare</p>
-            <h2 id="applicant-learning-heading">Your learning pathway</h2>
-          </div>
-          <span className="applicant-learning-counter">{completedLessons} of {learningItems.length} lessons completed</span>
-        </div>
-        <progress className="applicant-learning-progress" value={completedLessons} max={learningItems.length} aria-label="Learning pathway completion" />
-        <div className="applicant-learning-list">
-          {learningSections.map((section) => <section className="card applicant-learning-section" key={section.sectionKey}>
-            <div className="applicant-learning-header">
-              <h3>{section.title}</h3>
-              {section.description && <p>{section.description}</p>}
+      {pathwaySections.length > 0
+        ? <section className="applicant-learning-group" aria-labelledby="applicant-learning-heading">
+          <div className="applicant-group-heading">
+            <div>
+              <p className="eyebrow">One journey, step by step</p>
+              <h2 id="applicant-learning-heading">Your credentialing pathway</h2>
             </div>
-            <div className="applicant-lesson-list">
-              {section.displaySteps.map((step, index) => {
-                const nativeRoute = nativeApplicantStepRoute(step);
-                const isNext = nextLesson?.sectionKey === section.sectionKey && nextLesson.stepKey === step.stepKey;
-                const workflow = step.stepType==="payment"&&step.stepKey==="application_fee"
-                  ? {blocked:false,complete:fee?.status==="verified"||step.complete,
-                      status:fee?.status==="verified"?"Verified":fee?.status==="reported"?"Payment reported · staff verification pending":
-                        fee?.status==="needs_follow_up"?"Needs payment follow-up":"Application fee",
-                      action:fee?.status==="verified"?"Review payment":"View payment"}
-                  : nativeRoute
-                  ? nativeRoute === "/me/application"
-                    ? { blocked: false, complete: applicationComplete, status: applicationComplete ? "Submitted" : "Application form", action: applicationComplete ? "Review" : "Start application" }
-                    : nativeRoute === "/me/doctrine"
-                      ? { blocked: !(doctrine?.canStart || doctrine?.attempt), complete: doctrineComplete, status: doctrine?.attempt ? doctrineStatus(doctrine) : doctrine?.canStart ? "Ready to start" : "Opens after references are underway", action: doctrine?.attempt ? "View assessment" : "Start assessment" }
-                      : nativeRoute === "/me/uploads"
-                        ? { blocked: !applicationComplete, complete: requiredUploadsComplete, status: applicationComplete ? "Document uploads" : "After application submission", action: "Upload documents" }
-                        : nativeRoute === "/me/references"
-                          ? { blocked: !applicationComplete || !requiredUploadsComplete, complete: referenceComplete, status: !applicationComplete || !requiredUploadsComplete ? "After application and uploads" : referenceComplete ? "References complete" : "Reference requests", action: "Manage references" }
-                          : { blocked: !applicationComplete, complete: false, status: applicationComplete ? "Optional form" : "After application submission", action: "View form" }
-                  : null;
-                const complete = workflow?.complete || (!workflow && step.complete);
-                const action = workflow?.action || (step.complete ? "Review" : isNext ? "Continue" : "View lesson");
-                const content = <>
-                  <span className="applicant-lesson-icon" aria-hidden="true">{complete ? "✓" : index + 1}</span>
-                  <span className="applicant-lesson-name">
-                    <strong>{step.title}</strong>
-                    <small>{workflow?.status || (step.complete ? "Completed" : isNext ? "Up next" : "Ready to explore")}</small>
-                  </span>
-                  <span className="applicant-lesson-link" aria-hidden="true">{workflow?.blocked ? "Not yet available" : action} {!workflow?.blocked && <span>→</span>}</span>
-                </>;
-                const className = "applicant-lesson-row" + (complete ? " completed" : "") + (isNext ? " next" : "") + (workflow?.blocked ? " blocked" : "");
-                return workflow?.blocked
-                  ? <div className={className} key={step.stepKey} aria-label={step.title + ": " + workflow.status}>{content}</div>
-                  : <Link className={className} key={step.stepKey}
-                      to={nativeRoute || applicantStepPath(section.sectionKey, step.stepKey)}
-                      aria-label={action + ": " + step.title}>{content}</Link>;
-              })}
-            </div>
-          </section>)}
-        </div>
-      </section>}
-
-      <section className="applicant-requirements-group" aria-labelledby="applicant-requirements-heading">
-        <div className="applicant-group-heading">
-          <div>
-            <p className="eyebrow">Application and requirements</p>
-            <h2 id="applicant-requirements-heading">Your credentialing checklist</h2>
+            {learningItems.length>0&&<span className="applicant-learning-counter">{completedLessons} of {learningItems.length} learning activities completed</span>}
           </div>
-        </div>
-        <p className="applicant-requirements-intro">Complete these items when they become available. Your regional team will coordinate the steps that require their review.</p>
-        <div className="applicant-requirements-list">
-      <section className="card pathway-card applicant-requirement-card">
-        <p className="label">1. Application</p><p className="muted">Application for Ministerial Credentials</p>
-        <div className="req-row"><span>{applicationComplete ? "✓" : "○"} Credential application</span>{applicationComplete ? <span className="inline-status complete">Submitted</span> : <Link className="btn btn-primary" to="/me/application">Start or continue application</Link>}</div>
-      </section>
+          {learningItems.length>0&&<progress className="applicant-learning-progress"
+            value={completedLessons} max={learningItems.length} aria-label="Learning activities completed"/>}
+          <div className="applicant-learning-list">
+            {pathwaySections.map((section) => <section className="card applicant-learning-section" key={section.sectionKey}>
+              <div className="applicant-learning-header">
+                <h3>{section.title}</h3>
+                {section.description && <p>{section.description}</p>}
+              </div>
+              <div className="applicant-lesson-list">
+                {section.displaySteps.map((step,index)=>{
+                  const nativeRoute = nativeApplicantStepRoute(step);
+                  const isNext = nextLesson?.sectionKey===section.sectionKey && nextLesson.stepKey===step.stepKey;
+                  const isBackground = step.stepType==="background_check";
+                  const sitStatus = !applicationComplete ? "Available after application submission"
+                    : sitWaiver?.status==="not_applicable" ? "Not applicable"
+                    : sitWaiver?.status==="national_approved" ? "Approved"
+                    : sitWaiver?.status==="submitted" ? "Submitted for regional review"
+                    : sitWaiver?.status==="national_pending" ? "Awaiting national review"
+                    : sitWaiver?.status==="draft" ? "Application in progress"
+                    : sitWaiver?.status?.includes("not_approved") ? "Regional follow-up"
+                    : "Check eligibility";
+                  const waiverComplete = sitWaiver?.status==="not_applicable"||sitWaiver?.status==="national_approved";
+                  const workflow = isBackground
+                    ? {blocked:false,complete:backgroundComplete,status:backgroundStatus(background),action:"View instructions"}
+                    : step.stepType==="payment"&&step.stepKey==="application_fee"
+                    ? {blocked:!applicationComplete,complete:fee?.status==="verified"||step.complete,
+                        status:!applicationComplete?"After application submission":fee?.status==="verified"?"Verified":fee?.status==="reported"?"Payment reported · awaiting verification":
+                          fee?.status==="needs_follow_up"?"Needs payment follow-up":"Payment not reported",
+                        action:fee?.status==="verified"?"Review payment":"Payment details"}
+                    : nativeRoute==="/me/application"
+                    ? {blocked:false,complete:applicationComplete,status:applicationComplete?"Submitted":"Application form",action:applicationComplete?"Review":"Start application"}
+                    : nativeRoute==="/me/uploads"
+                    ? {blocked:!applicationComplete,complete:requiredUploadsComplete,
+                        status:!applicationComplete?"After application submission":`${uploadKinds.size} of ${uploadLabels.length} documents uploaded`,
+                        action:requiredUploadsComplete?"Review uploads":"Upload documents"}
+                    : nativeRoute==="/me/references"
+                    ? {blocked:!applicationComplete||!requiredUploadsComplete,complete:referenceComplete,
+                        status:!applicationComplete?"After application submission":!requiredUploadsComplete?"After required uploads":
+                          referenceComplete?"References complete":references?.status==="in_progress"?`${coreComplete} of 3 references completed`:"Not sent",
+                        action:referenceComplete||referencesUnderway?"View reference progress":"Add references"}
+                    : nativeRoute==="/me/doctrine"
+                    ? {blocked:!(doctrine?.canStart||doctrine?.attempt),complete:doctrineComplete,
+                        status:doctrine?.attempt?doctrineStatus(doctrine):doctrine?.canStart?"Ready to begin":"Opens after references are underway",
+                        action:doctrine?.attempt?"View assessment":"Begin assessment"}
+                    : nativeRoute==="/me/sit-waiver"
+                    ? {blocked:!applicationComplete,complete:waiverComplete,
+                        status:sitStatus,action:waiverComplete?"Review":"Check eligibility"}
+                    : nativeRoute
+                    ? {blocked:false,complete:step.complete,status:step.complete?"Completed":"Available",action:"Open"}
+                    : null;
+                  const complete = Boolean(workflow?.complete||(!workflow&&step.complete));
+                  const action = workflow?.action||(step.complete?"Review":isNext?"Continue":"Open lesson");
+                  const description = nativeRoute==="/me/references"&&references?.denominationRequired
+                    ? references.denominationSubmitted?"Additional denomination verification received":"Additional denomination verification required"
+                    : nativeRoute==="/me/uploads"&&applicationComplete&&!requiredUploadsComplete
+                      ? uploadLabels.filter((item)=>!uploadKinds.has(item.kind)).map((item)=>item.label).join(" · ")
+                      : undefined;
+                  const content = <>
+                    <span className="applicant-lesson-icon" aria-hidden="true">{complete?"✓":index+1}</span>
+                    <span className="applicant-lesson-name">
+                      <strong>{step.title}</strong>
+                      <small>{workflow?.status||(step.complete?"Completed":isNext?"Up next":"Ready to explore")}</small>
+                      {description&&<small className="applicant-lesson-description">{description}</small>}
+                    </span>
+                    <span className="applicant-lesson-link" aria-hidden="true">{workflow?.blocked?"Not yet available":action}{!workflow?.blocked&&<span> →</span>}</span>
+                  </>;
+                  const className="applicant-lesson-row"+(complete?" completed":"")+(isNext?" next":"")+(workflow?.blocked?" blocked":"");
+                  if(isBackground) return <details id="applicant-background-check" className="applicant-workflow-details" key={step.stepKey}>
+                    <summary className={className}>{content}</summary>
+                    <div className="applicant-workflow-details-body">
+                      <p>Your regional credentialing office initiates the check through its approved provider. The provider may email you directly.</p>
+                      {background?.status==="requested"&&<>
+                        <p><strong>Check requested through {background.providerName||"the regional provider"}.</strong></p>
+                        <p>{background.instructions||"Watch for an email from the background-check provider and follow the instructions."}</p>
+                        <p>{background.supportText||"If the email does not arrive, check your spam folder or contact the regional credentialing office."}</p>
+                        <button className="btn btn-primary" type="button" disabled={backgroundBusy}
+                          onClick={()=>void reportBackgroundComplete()}>{backgroundBusy?"Updating…":"I've completed my background check"}</button>
+                      </>}
+                      {background?.status==="applicant_reported_complete"&&<p>Your completion was reported. The regional team will review the provider's results.</p>}
+                      {(background?.status==="report_received"||background?.status==="follow_up_required")&&<p>The report is under review by the regional credentialing team. No further action is needed unless they contact you.</p>}
+                      {backgroundComplete&&<p>Completed by your regional credentialing team.</p>}
+                      {(!background||background.status==="not_requested")&&<p>No action is needed yet. Your regional office will initiate the check when appropriate.</p>}
+                    </div>
+                  </details>;
+                  return workflow?.blocked
+                    ? <div className={className} key={step.stepKey} aria-label={step.title+": "+workflow.status}>{content}</div>
+                    : <Link className={className} key={step.stepKey}
+                        to={nativeRoute||applicantStepPath(section.sectionKey,step.stepKey)}
+                        aria-label={action+": "+step.title}>{content}</Link>;
+                })}
+              </div>
+            </section>)}
+          </div>
+          {context.divorceRemarriage.length>0&&<aside className="applicant-private-review">
+            <h3>Regional review</h3>
+            <p>Your regional credentialing team will coordinate any required divorce and remarriage review as part of this same pathway.</p>
+            {context.divorceRemarriage.map((item)=><p key={item.caseId}>
+              {item.subjectType==="applicant"?"Applicant":"Spouse"} review: <strong>{item.status}</strong>
+            </p>)}
+          </aside>}
+        </section>
+        : <div className="errors" role="alert">Your credentialing pathway could not be loaded. Please refresh the page or contact your regional credentialing office.</div>}
 
-      <section className="card pathway-card applicant-requirement-card">
-        <p className="label">2. Uploads</p>
-        {!applicationComplete ? <p className="muted">Uploads open after you submit the ministerial credential application.</p> : <><p className="muted">Add the documents required for your credential file.</p>{uploadLabels.map((item) => <div className="req-row" key={item.kind}><span>{uploadKinds.has(item.kind) ? "✓" : "○"} {item.label}</span></div>)}<div className="actions"><Link className="btn btn-primary" to="/me/uploads">{requiredUploadsComplete ? "Review uploads" : "Upload documents"}</Link></div></>}
-      </section>
-
-      <section className="card pathway-card applicant-requirement-card">
-        <p className="label">3. References</p>
-        {!applicationComplete ? <p className="muted">References open after your credential application is submitted.</p> : !requiredUploadsComplete ? <p className="muted">Complete your required uploads, then provide your ministerial references.</p> : <><p className="muted">Three core references are required. One must be your pastor unless you do not currently have one. Reference answers remain confidential.</p><div className="req-row"><span>{referenceComplete ? "✓" : "○"} Ministerial references</span><strong>{referenceComplete ? "Complete" : references?.status === "in_progress" ? `${coreComplete} of 3 core references complete` : "Not sent"}</strong></div>{references?.denominationRequired && <div className="req-row"><span>{references.denominationSubmitted ? "✓" : "○"} Denomination / credentialing body reference</span></div>}<div className="actions"><Link className="btn btn-primary" to="/me/references">{references?.status === "in_progress" || referenceComplete ? "View reference progress" : "Add references"}</Link></div></>}
-      </section>
-
-      <section id="applicant-background-check" className="card pathway-card applicant-requirement-card">
-        <p className="label">4. Background Check</p>
-        <p className="muted">Your regional credentialing office initiates the background check through its approved outside provider. The provider may contact you directly by email.</p>
-        <div className="req-row"><span>{backgroundComplete ? "✓" : "○"} Background check</span><strong>{backgroundStatus(background)}</strong></div>
-        {background?.status === "requested" && <>
-          <div className="ok section-spaced">Your background check has been requested through {background.providerName || "the regional provider"}.</div>
-          <p>{background.instructions || "Watch for an email from the background-check provider and follow its instructions to complete the process."}</p>
-          <p className="muted">If you do not see the provider email, check your spam or junk folder. {background.supportText || "Contact your regional credentialing office if you need help."}</p>
-          <div className="actions"><button className="btn btn-primary" type="button" disabled={backgroundBusy} onClick={() => void reportBackgroundComplete()}>{backgroundBusy ? "Updating…" : "I've completed my background check"}</button></div>
-        </>}
-        {background?.status === "applicant_reported_complete" && <p className="muted">You told us you completed the provider process. Your credentialing team is waiting to receive and review the report. No further action is needed from you right now.</p>}
-        {(background?.status === "report_received" || background?.status === "follow_up_required") && <p className="muted">Your background check is under review by the regional credentialing team. No further action is needed unless they contact you.</p>}
-        {backgroundComplete && <p className="muted">Your credentialing team has completed this requirement.</p>}
-        {(!background || background.status === "not_requested") && <p className="muted">No action is needed yet. Your credentialing office will initiate the check when your file is ready.</p>}
-      </section>
-
-      <section className="card pathway-card applicant-requirement-card">
-        <p className="label">5. Doctrine Assessment</p>
-        {!referencesUnderway ? <p className="muted">Doctrine opens after your ministerial reference requests are sent.</p> : <><p className="muted">The doctrine assessment verifies alignment with Open Bible Churches. Written attempts are limited to three hours and permit the Bible as the only resource.</p><div className="req-row"><span>{doctrineComplete ? "✓" : "○"} Doctrine assessment</span><strong>{doctrineStatus(doctrine)}</strong></div><div className="actions"><Link className="btn btn-primary" to="/me/doctrine">{doctrineButton}</Link></div></>}
-      </section>
-
-      <SitWaiverCard applicationComplete={applicationComplete} />
-
-      {context.divorceRemarriage.length > 0 && <section className="card pathway-card applicant-requirement-card"><p className="label">Credentialing dependency</p><h2>Divorce & Remarriage review</h2><p className="muted">Your regional credentialing team will coordinate this review. It runs alongside the rest of your credentialing pathway and does not require you to re-enter the interview record here.</p>{context.divorceRemarriage.map((item) => <div className="req-row" key={item.caseId}><span>{item.subjectType === "applicant" ? "Applicant review" : "Spouse review"}</span><strong>{item.status}</strong></div>)}</section>}
-
-        </div>
-      </section>
     </div>
   );
 }
