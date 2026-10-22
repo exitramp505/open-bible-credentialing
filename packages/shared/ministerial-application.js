@@ -19,7 +19,7 @@ export function applicationBirthDate(intakeDate, savedApplicationDate) {
 
   const rawIntakeDate = String(intakeDate ?? "").trim();
   // Accept the canonical date, or an ISO timestamp from older stored records.
-  const match = rawIntakeDate.match(/^(\\d{4}-\\d{2}-\\d{2})(?:T.*)?$/);
+  const match = rawIntakeDate.match(/^(\d{4}-\d{2}-\d{2})(?:T.*)?$/);
   if (!match) return "";
   const date = match[1];
   const parsed = new Date(date + "T00:00:00.000Z");
