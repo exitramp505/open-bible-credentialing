@@ -3243,3 +3243,12 @@ form .row { gap: var(--obe-space-4); }
 @media (prefers-reduced-motion: reduce) {
   .applicant-lesson-row { transition: none; }
 }
+
+/* Invitation email is assigned securely from the approved Getting Acquainted form. */
+.invite-email-help {
+  margin: 0 0 var(--obe-space-3);
+  color: var(--obe-muted);
+  font-size: var(--obe-type-body-sm);
+  line-height: 1.5;
+}
+.auth-card input[readonly] { background: #f7f9fc; color: var(--obe-navy); }
