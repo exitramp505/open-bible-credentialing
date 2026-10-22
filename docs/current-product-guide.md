@@ -369,6 +369,17 @@ A later build creates a new version rather than mutating a previously frozen pac
 
 Sensitive material must be excluded unless specifically required and authorized.
 
+## Getting Acquainted intake and invitation usability (October 22, 2026)
+
+- Applicant and pastor phone inputs use the format `(###) ###-####`; the browser formats during entry and the server requires a complete 10-digit US number for mandatory fields. Apply the same shared input to the native ministerial application and regional contact settings.
+- In addition to ministry preparation, the Getting Acquainted form asks explicitly about Bible college, INSTE, degrees, certificates, courses, and other ministry education or training (including in-progress studies). Lack of formal education is not itself an error.
+- The applicant-facing thank-you page should be warm and plain-language. It confirms receipt, explains the expected district and regional review followed by an emailed invitation, and links to Open Bible's verified `We Believe` book page. Do not expose application IDs, internal RED exception flags, or account-navigation buttons there.
+- Staff see the Getting Acquainted responses expanded by default, with contact information first and links for email/phone. They also see ministry education and pastor phone.
+- Never preselect the first district as a silent fallback. Split states like Ohio require an explicit district decision until validated geographical routing data is available. Regional credentialing staff make the final assignment.
+- RED approval starts applicant invitation delivery. Sending is authenticated: the server verifies staff's active role and region, validates the current unconsumed token, derives the recipient from the database, and sends with a `Reply-To` corresponding to the region's credentialing contact. The button to send another invitation checks email availability before invalidating a prior link and must tell staff explicitly when delivery fails.
+- Email delivery depends on Netlify `RESEND_API_KEY` and `RESEND_FROM`, configured server-side with a verified Resend sender domain; without them, approval records may be created but the applicant must not be told an email was sent. Never install keys into Vite/client variables.
+- Changes in this section are prepared for review, not a declaration that the deployment has been promoted to production. Keep production publishing manual.
+
 ## Deployment rule
 
 Netlify production publishing is intentionally manual.
