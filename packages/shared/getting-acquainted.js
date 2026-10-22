@@ -1,3 +1,5 @@
+import { isCompleteUsPhone } from "./phone.js";
+
 export const GA_SENSITIVE_PATHS = ["marital.previousMarriages", "marital.previousMarriagesExplanation"];
 
 export const MARITAL_STATUSES = ["single", "married", "widowed", "divorced", "other"];
@@ -35,6 +37,9 @@ export function validateGettingAcquainted(input) {
       errors.push(`${label} is required.`);
     }
   }
+
+  if (input?.phone && !isCompleteUsPhone(input.phone)) errors.push("Your phone number must have all 10 digits.");
+  if (input?.pastor?.phone && !isCompleteUsPhone(input.pastor.phone)) errors.push("Pastor\'s phone number must have all 10 digits.");
 
   if (input?.email && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(String(input.email))) {
     errors.push("Email looks invalid.");
@@ -92,6 +97,7 @@ export function buildGettingAcquaintedAnswers(input) {
     whySeekingCredential: String(input.whySeekingCredential || "").trim(),
     godsCall: String(input.godsCall || "").trim(),
     ministryPreparation: String(input.ministryPreparation || "").trim(),
+    ministryEducation: String(input.ministryEducation || "").trim(),
     familyAttitude: String(input.familyAttitude || "").trim(),
     marital: {
       status: input.marital?.status || "",
