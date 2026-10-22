@@ -3010,3 +3010,26 @@ form .row { gap: var(--obe-space-4); }
   font-weight: 800;
   text-underline-offset: 3px;
 }
+
+/* Invitation delivery belongs inside the account-activation task, not above the timeline. */
+.credential-invite-panel {
+  display: grid;
+  gap: var(--obe-space-3);
+  min-width: 0;
+}
+.credential-invite-panel > .muted { margin: 0; }
+.credential-invite-panel > .btn,
+.credential-invite-link > .btn { justify-self: start; }
+.credential-invite-link {
+  display: grid;
+  gap: var(--obe-space-2);
+  min-width: 0;
+  padding-top: var(--obe-space-3);
+  border-top: 1px solid var(--obe-line);
+}
+.credential-invite-link label {
+  margin: 0;
+  font-size: var(--obe-type-body-sm);
+  font-weight: 800;
+}
+.credential-invite-link input { min-width: 0; background: var(--obe-paper); }
