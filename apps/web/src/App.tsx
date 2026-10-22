@@ -79,13 +79,17 @@ export default function App() {
   }
 
   const signedIn = Boolean(session) || liveSignedIn;
+  const isExternalReference = pathname.startsWith("/reference/");
 
   return (
     <div className="shell">
       <a className="skip-link" href="#main-content">Skip to main content</a>
       <header className="topbar">
-        <NavLink to="/" className="brand"><img src="/brand/obe-east-wordmark.webp" alt="Open Bible East" /><span className="label">Credentialing Pathway</span></NavLink>
-        <nav className="nav" aria-label="Main navigation">
+        {isExternalReference
+          ? <span className="brand"><img src="/brand/obe-east-wordmark.webp" alt="Open Bible East" /><span className="label">Credentialing Pathway</span></span>
+          : <NavLink to="/" className="brand"><img src="/brand/obe-east-wordmark.webp" alt="Open Bible East" /><span className="label">Credentialing Pathway</span></NavLink>}
+        {isExternalReference ? <span className="reference-public-topbar-label">Confidential reference</span>
+          : <nav className="nav" aria-label="Main navigation">
           {!signedIn && pathname !== "/" && !pathname.startsWith("/invite/") && <NavLink to="/start">Start</NavLink>}
           {signedIn ? <>
             {session && isStaff(session) ? <>
@@ -97,7 +101,7 @@ export default function App() {
             </> : <><NavLink to="/me">My pathway</NavLink><NavLink to="/account/settings">Settings</NavLink></>}
             <button className="link" onClick={() => void handleSignOut()}>Sign out</button>
           </> : <NavLink to="/login">Sign in</NavLink>}
-        </nav>
+        </nav>}
       </header>
       {mustChangePassword(session) && !onPasswordPage ? <Navigate to="/account/password" replace /> : null}
       {liveStaffContext?.mustSetPassword && !onPasswordPage ? <Navigate to="/account/password" replace /> : null}
