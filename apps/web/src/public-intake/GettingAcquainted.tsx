@@ -34,10 +34,6 @@ const empty = {
 const STEP_LABELS = ["Contact", "Church & calling", "Family"] as const;
 
 type SubmissionResponse = {
-  displayId?: string;
-  workflowState?: string;
-  suggestedRegionCode?: string | null;
-  additionalRedReviewRequired?: boolean;
   error?: string;
   errors?: string[];
 };
