@@ -59,7 +59,7 @@ test("applicant dashboard removes internal application number and emphasizes a s
 test("lesson rows are full clickable surfaces with aligned status, not floating Open buttons",()=>{
   const home=source("apps/web/src/applicant/LiveApplicantHome.tsx");
   const css=source("apps/web/src/styles.css");
-  assert.match(home,/<Link className=\{"applicant-lesson-row"/);
+  assert.match(home,/<Link className=\{className\}/);
   assert.match(home,/applicant-lesson-name/);
   assert.match(home,/applicant-lesson-link/);
   assert.match(home,/step\.complete \? "Review" : isNext \? "Continue" : "View lesson"/);
