@@ -62,7 +62,7 @@ test("lesson rows are full clickable surfaces with aligned status, not floating 
   assert.match(home,/<Link className=\{className\}/);
   assert.match(home,/applicant-lesson-name/);
   assert.match(home,/applicant-lesson-link/);
-  assert.match(home,/step\.complete \? "Review" : isNext \? "Continue" : "View lesson"/);
+  assert.match(home,/step\.complete\?"Review":isNext\?"Continue":"Open lesson"/);
   assert.doesNotMatch(home,/\? "Review" : "Open"/);
   assert.match(css,/\.applicant-lesson-row \{/);
   assert.match(css,/grid-template-columns: 34px minmax\(0, 1fr\) auto/);
@@ -71,7 +71,23 @@ test("lesson rows are full clickable surfaces with aligned status, not floating 
 
 test("all original applicant duties remain available",()=>{
   const home=source("apps/web/src/applicant/LiveApplicantHome.tsx");
-  for(const needed of ["/me/application","/me/uploads","/me/references","/me/doctrine","SitWaiverCard","reportBackgroundComplete","divorceRemarriage"]){
+  for(const needed of ["/me/application","/me/uploads","/me/references","/me/doctrine","getApplicantSitWaiver","reportBackgroundComplete","divorceRemarriage"]){
     assert.ok(home.includes(needed),needed+" is still present");
   }
+});
+
+test("applicant dashboard uses one canonical pathway rather than a duplicate checklist",()=>{
+  const home=source("apps/web/src/applicant/LiveApplicantHome.tsx");
+  assert.match(home,/Your credentialing pathway/);
+  assert.match(home,/pathwaySections\.map/);
+  assert.match(home,/section\.displaySteps\.map/);
+  assert.doesNotMatch(home,/Your credentialing checklist/);
+  assert.doesNotMatch(home,/applicant-requirements-list/);
+  assert.doesNotMatch(home,/<SitWaiverCard/);
+  assert.match(home,/step\.stepType==="background_check"/);
+  assert.match(home,/applicant-workflow-details/);
+  assert.match(home,/getApplicantSitWaiver/);
+  assert.match(home,/requiredUploadsComplete/);
+  assert.match(home,/referencesUnderway/);
+  assert.match(home,/fee\?\.status==="verified"/);
 });
