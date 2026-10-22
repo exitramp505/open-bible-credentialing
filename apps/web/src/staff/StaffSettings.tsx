@@ -4,15 +4,17 @@ import AccountSettingsPanel from "../applicant/AccountSettingsPanel";
 import { getLiveAuthSession } from "../lib/liveApplicant";
 import { getLiveStaffContext, type LiveStaffContext } from "../lib/references";
 import { RegionalInformationSettings, BackgroundCheckSettings } from "./RegionalSettingsPanels";
+import RegionalInvitationEmailSettings from "./RegionalInvitationEmailSettings";
 import UserAccessSettings from "./UserAccessSettings";
 import PathwayBuilderSettings from "./PathwayBuilderSettings";
 import OrganizationSettings from "./OrganizationSettings";
 
-type Section = "profile" | "regional" | "background" | "organization" | "pathway" | "users";
+type Section = "profile" | "regional" | "emails" | "background" | "organization" | "pathway" | "users";
 
 const SECTION_COPY: Record<Section,{label:string;description:string}> = {
   profile:{label:"My profile",description:"Name, email, and password"},
   regional:{label:"Regional information",description:"Credentialing office details"},
+  emails:{label:"Welcome emails",description:"Regional invitation message"},
   background:{label:"Background checks",description:"Provider and applicant instructions"},
   organization:{label:"Organization",description:"District names and assignments"},
   pathway:{label:"Pathway Builder",description:"Versions, sections, and steps"},
@@ -30,13 +32,15 @@ export default function StaffSettings() {
   const roleKeys=new Set(staff?.roles.map((item)=>item.role) || []);
   const isMaster=roleKeys.has("national_administrator");
   const canManageRegionalSettings=roleKeys.has("national_administrator") || roleKeys.has("red") || roleKeys.has("credentialing_manager");
+  const canManageEmailTemplates=canManageRegionalSettings || roleKeys.has("regional_administrator");
   const available=useMemo<Section[]>(()=>[
     "profile",
     ...(canManageRegionalSettings?["regional" as Section,"background" as Section]:[]),
+    ...(canManageEmailTemplates?["emails" as Section]:[]),
     ...(isMaster?["pathway" as Section]:[]),
     ...(isMaster?["organization" as Section]:[]),
     ...(canManageUsers?["users" as Section]:[])
-  ],[canManageRegionalSettings,canManageUsers,isMaster]);
+  ],[canManageRegionalSettings,canManageEmailTemplates,canManageUsers,isMaster]);
   const section=available.includes(requested)?requested:"profile";
 
   useEffect(()=>{let current=true;void (async()=>{
@@ -77,6 +81,7 @@ export default function StaffSettings() {
         {section==="profile"&&<AccountSettingsPanel/>}
         {section==="regional"&&<RegionalInformationSettings/>}
         {section==="background"&&<BackgroundCheckSettings/>}
+        {section==="emails"&&canManageEmailTemplates&&<RegionalInvitationEmailSettings/>}
         {section==="organization"&&isMaster&&<OrganizationSettings/>}
         {section==="pathway"&&isMaster&&<PathwayBuilderSettings/>}
         {section==="users"&&canManageUsers&&<UserAccessSettings/>}
