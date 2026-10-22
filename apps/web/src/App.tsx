@@ -85,7 +85,7 @@ export default function App() {
       <header className="topbar">
         <NavLink to="/" className="brand"><img src="/brand/obe-east-wordmark.webp" alt="Open Bible East" /><span className="label">Credentialing Pathway</span></NavLink>
         <nav className="nav">
-          {pathname !== "/" && <NavLink to="/start">Start</NavLink>}
+          {!signedIn && pathname !== "/" && !pathname.startsWith("/invite/") && <NavLink to="/start">Start</NavLink>}
           {signedIn ? <>
             {session && isStaff(session) ? <>
               <NavLink to="/staff">Applicants</NavLink>
