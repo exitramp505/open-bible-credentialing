@@ -3905,3 +3905,16 @@ form .row { gap: var(--obe-space-4); }
   .reference-rating-choice > span,
   .reference-unknown-choice > span { transition: none; }
 }
+
+
+/* Avoid account-oriented navigation on a confidential external response. */
+.reference-public-topbar-label {
+  color: var(--obe-navy);
+  font-size: var(--obe-type-body-sm);
+  font-weight: 800;
+  letter-spacing: .02em;
+  white-space: nowrap;
+}
+@media (max-width: 540px) {
+  .reference-public-topbar-label { font-size: var(--obe-type-caption); white-space: normal; text-align: right; }
+}
