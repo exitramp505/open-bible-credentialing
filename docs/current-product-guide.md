@@ -381,6 +381,15 @@ Sensitive material must be excluded unless specifically required and authorized.
 - The connected Resend account has verified **credentials.openbibleeast.org** for sending. A recommended East sender is `Open Bible East Credentialing <pathway@credentials.openbibleeast.org>` in `RESEND_FROM`; the applicant-facing `Reply-To` comes from the regional contact record (East: `credentials@openbibleeast.org`). The sender and reply address may be different domains; sender must be verified for sending. Do not add the Resend API key to the existing production deployment until the protected invitation endpoint has been published, because the old endpoint lacked authorization.
 - Changes in this section are prepared for review, not a declaration that the deployment has been promoted to production. Keep production publishing manual.
 
+## Regional welcome-email configuration (October 2026)
+
+- Credentialing applicant invitations use **Resend** and are sent when the RED approves an applicant or regional staff sends a new invitation. The HTML email includes a branded header, warm welcome message, server-generated secure account-creation button and 14-day expiration. The text alternative always includes the secure link.
+- Regional credentialing staff with authorized scopes can edit subject and body in **Settings → Welcome emails**. The editor previews personalized copy and offers a default reset. Supported placeholders are `{firstName}`, `{regionName}`, `{replyEmail}`. Arbitrary HTML is not accepted; the server escapes editable text. National staff can manage the permitted Regions, but region staff cannot edit another Region.
+- The underlying settings live in the `region_email_templates` table, protected by RLS and role-checked SQL functions. Apply migration `0068_region_editable_invitation_emails.sql` **before deploying the new Netlify function**, since it reads that table for every invitation. Existing five Regions use the shared default until staff save a custom message.
+- Staff magic-link messages (“Your sign-in link”), password resets and other authentication emails are **Supabase Auth templates**, not Resend applicant invitation templates. They are currently shared across all Regions. Editing a regional welcome template does **not** change these auth messages. To vary Auth emails per Region, use a separately designed and verified Supabase Send Email Auth Hook; do not claim regional customization of the Auth email based on this feature alone.
+- Configure/verify a globally recognizable Auth sign-in template in the Supabase dashboard independently. Do not use the applicant welcome email as a replacement for one-time security messages.
+- Follow the project's production-deploy safety policy; run the CI build, apply the schema, deploy, and test with test applicants before real mail.
+
 ## Deployment rule
 
 Netlify production publishing is intentionally manual.
