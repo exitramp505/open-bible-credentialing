@@ -1,7 +1,11 @@
 import { adminClient, referenceEmailReady, referenceRequestMessage, sendEmail } from "./_reference-server.js";
 
 export default async () => {
-  if (!referenceEmailReady()) return new Response("Reference email disabled", { status: 200 });
+  // Automatic reminder batches remain opt-in; enabling applicant-initiated
+  // reference emails must not unexpectedly trigger past-due reminder batches.
+  if (!referenceEmailReady() || Netlify.env.get("REFERENCE_AUTO_REMINDERS") !== "live") {
+    return new Response("Automatic reference reminders not enabled", { status: 200 });
+  }
   const supabase = adminClient();
   const { data, error } = await supabase.rpc("server_due_reference_reminders", { p_limit: 50 });
   if (error) return new Response(error.message, { status: 500 });

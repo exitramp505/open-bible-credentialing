@@ -137,6 +137,9 @@ export default function LiveReferences() {
   }, [context, references]);
 
   const sent = Boolean(references?.referenceSetId && references.status !== "draft" && references.status !== "not_started");
+  const onPreview = typeof window !== "undefined"
+    && window.location.hostname.endsWith("--open-bible-credentialing.netlify.app");
+
 
   // A partial contact draft is saved separately from the official reference
   // requests, which are only created after explicit Send. Writes are serialized
@@ -334,6 +337,12 @@ export default function LiveReferences() {
           ))}
 
           <div className="reference-send-footer">
+            {onPreview && <p className="status-panel" role="note">
+              For security, reference invitation emails are sent only from the
+              <a href="https://open-bible-credentialing.netlify.app/me/references"> live Credentialing website</a>.
+              Allow automatic saving to finish, then sign in there to send your saved contacts.
+            </p>}
+
             <div className="reference-autosave" role="status" aria-live="polite">
               {autosaveStatus === "saved" && "Your contact information is saved automatically."}
               {autosaveStatus === "pending" && "Saving your changes shortly…"}
@@ -345,7 +354,7 @@ export default function LiveReferences() {
               <ul>{errors.map((item, index) => <li key={index}>{item}</li>)}</ul>
             </div>}
             <div className="actions">
-              <button className="btn btn-primary" type="submit" disabled={busy}>
+              <button className="btn btn-primary" type="submit" disabled={busy || onPreview}>
                 {busy ? sendStatus || "Working…" : "Send reference requests"}
               </button>
               <Link className="btn btn-secondary" to="/me">Back to pathway</Link>

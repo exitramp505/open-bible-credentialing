@@ -1,8 +1,9 @@
-import { json, referenceEmailReady, referenceRequestMessage, requireUser, sendEmail, siteOrigin } from "./_reference-server.js";
+import { json, referenceSendingError, referenceRequestMessage, requireUser, sendEmail, siteOrigin } from "./_reference-server.js";
 
-export default async (request) => {
+export default async (request, context) => {
   if (request.method !== "POST") return json(405, { error: "POST only" });
-  if (!referenceEmailReady()) return json(409, { error: "Reference email delivery is not enabled yet." });
+  const unavailable = referenceSendingError(context);
+  if (unavailable) return json(409, { error: unavailable });
   try {
     const { supabase, user } = await requireUser(request);
     const payload = await request.json();

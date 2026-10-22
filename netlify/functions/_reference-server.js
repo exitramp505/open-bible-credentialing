@@ -17,8 +17,31 @@ export async function requireUser(request) {
   return { supabase, user: data.user };
 }
 
+// The prior explicit REFERENCE_EMAIL_MODE flag was never persisted in Netlify,
+// leaving production reference delivery permanently disabled despite verified
+// Resend settings. Treat absent mode as enabled, but retain an explicit
+// 'disabled' override. Backend credentials are production-scoped.
 export function referenceEmailReady() {
-  return Netlify.env.get("REFERENCE_EMAIL_MODE") === "live" && Boolean(Netlify.env.get("RESEND_API_KEY")) && Boolean(Netlify.env.get("RESEND_FROM"));
+  const mode = Netlify.env.get("REFERENCE_EMAIL_MODE");
+  return (!mode || mode === "live")
+    && Boolean(Netlify.env.get("RESEND_API_KEY"))
+    && Boolean(Netlify.env.get("RESEND_FROM"))
+    && Boolean(Netlify.env.get("SUPABASE_URL"))
+    && Boolean(Netlify.env.get("SUPABASE_SECRET_KEY"));
+}
+
+// Netlify runtime context is authoritative, not a browser-supplied header.
+// Never send real references from a Deploy Preview or branch deployment:
+// preview code may be unreviewed and production backend credentials are
+// deliberately not available in those contexts.
+export function referenceSendingError(context) {
+  if (context?.deploy?.context !== "production") {
+    return "Reference invitations can only be sent from the live Credentialing website. Your contacts are saved. Sign in at https://open-bible-credentialing.netlify.app/me/references and send the requests there.";
+  }
+  if (!referenceEmailReady()) {
+    return "Reference email delivery is temporarily unavailable. Your contacts are saved. Please contact your regional credentialing office.";
+  }
+  return null;
 }
 
 export function siteOrigin(request) {
