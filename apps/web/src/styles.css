@@ -3033,3 +3033,45 @@ form .row { gap: var(--obe-space-4); }
   font-weight: 800;
 }
 .credential-invite-link input { min-width: 0; background: var(--obe-paper); }
+
+/* Email-editor layout: content editing and preview without letting regions inject HTML. */
+.regional-email-body {
+  min-height: 315px;
+  line-height: 1.6;
+  resize: vertical;
+}
+.regional-email-help {
+  margin-top: 0;
+  font-size: var(--obe-type-body-sm);
+}
+.regional-email-preview {
+  display: grid;
+  gap: var(--obe-space-4);
+  max-width: 680px;
+  padding: var(--obe-space-6);
+  border: 1px solid var(--obe-line);
+  border-top: 4px solid var(--obe-gold);
+  border-radius: 12px;
+  background: var(--obe-paper);
+}
+.regional-email-preview > strong {
+  font-size: var(--obe-type-title-sm);
+  color: var(--obe-navy);
+}
+.regional-email-preview-body {
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+  line-height: 1.7;
+  color: var(--obe-muted);
+}
+.regional-email-preview-button {
+  justify-self: start;
+  border-radius: 8px;
+  background: var(--obe-navy);
+  color: #ffffff;
+  padding: 12px 20px;
+  font-weight: 800;
+}
+@media (max-width: 640px) {
+  .regional-email-preview { padding: var(--obe-space-4); }
+}
