@@ -7,33 +7,186 @@
     "marital.previousMarriagesExplanation"
   ],
   "fields": [
-    { "name": "firstName", "label": "First name", "type": "text", "required": true },
-    { "name": "lastName", "label": "Last name", "type": "text", "required": true },
-    { "name": "preferredName", "label": "Preferred name", "type": "text" },
-    { "name": "email", "label": "Email", "type": "email", "required": true },
-    { "name": "phone", "label": "Phone Number", "type": "tel", "required": true },
-    { "name": "address.line1", "label": "Address", "type": "text", "required": true },
-    { "name": "address.city", "label": "City", "type": "text", "required": true },
-    { "name": "address.state", "label": "State", "type": "state", "required": true },
-    { "name": "address.postalCode", "label": "ZIP", "type": "text", "required": true },
-    { "name": "hintedRegionCode", "label": "Please select your region", "type": "region", "required": false, "hint": "Staff confirm district routing. Your selection is a hint, not the assignment." },
-    { "name": "countryOfBirth", "label": "Country of Birth", "type": "text", "required": true },
-    { "name": "dateOfBirth", "label": "Date of Birth", "type": "date", "required": true },
-    { "name": "spouseName", "label": "Spouse's Name", "type": "text" },
-    { "name": "churchName", "label": "Church name", "type": "text" },
-    { "name": "pastor.name", "label": "Pastor's Name", "type": "text", "required": true },
-    { "name": "pastor.phone", "label": "Pastor's Phone Number", "type": "tel", "required": true },
-    { "name": "pastor.email", "label": "Pastor's Email", "type": "email", "required": true },
-    { "name": "pastor.supportive", "label": "Is your pastor supportive of your pursuit of credentials?", "type": "boolean", "required": true },
-    { "name": "howLearnedAboutOpenBible", "label": "How did you learn about Open Bible Churches?", "type": "textarea", "required": true },
-    { "name": "whyInterested", "label": "Why are you interested in Open Bible Churches?", "type": "textarea", "required": true },
-    { "name": "fellowshipLength", "label": "How long have you been in fellowship with Open Bible Churches?", "type": "textarea", "required": true },
-    { "name": "whySeekingCredential", "label": "Why are you seeking a credential?", "type": "textarea", "required": true },
-    { "name": "godsCall", "label": "Explain God’s call on your life.", "type": "textarea", "required": true },
-    { "name": "ministryPreparation", "label": "How have you prepared yourself for ministry?", "type": "textarea", "required": true },
-    { "name": "familyAttitude", "label": "What is your family’s attitude toward ministry?", "type": "textarea", "required": true },
-    { "name": "marital.status", "label": "I am:", "type": "select", "required": true, "options": ["single", "married", "widowed", "divorced", "other"] },
-    { "name": "marital.previousMarriages", "label": "Do you have any previous marriages?", "type": "boolean", "required": true, "sensitive": true },
-    { "name": "marital.previousMarriagesExplanation", "label": "If yes, please briefly explain.", "type": "textarea", "sensitive": true }
+    {
+      "name": "firstName",
+      "label": "First name",
+      "type": "text",
+      "required": true
+    },
+    {
+      "name": "lastName",
+      "label": "Last name",
+      "type": "text",
+      "required": true
+    },
+    {
+      "name": "preferredName",
+      "label": "Preferred name",
+      "type": "text"
+    },
+    {
+      "name": "email",
+      "label": "Email",
+      "type": "email",
+      "required": true
+    },
+    {
+      "name": "phone",
+      "label": "Phone Number",
+      "type": "tel",
+      "required": true
+    },
+    {
+      "name": "address.line1",
+      "label": "Address",
+      "type": "text",
+      "required": true
+    },
+    {
+      "name": "address.city",
+      "label": "City",
+      "type": "text",
+      "required": true
+    },
+    {
+      "name": "address.state",
+      "label": "State",
+      "type": "state",
+      "required": true
+    },
+    {
+      "name": "address.postalCode",
+      "label": "ZIP",
+      "type": "text",
+      "required": true
+    },
+    {
+      "name": "hintedRegionCode",
+      "label": "Please select your region",
+      "type": "region",
+      "required": false,
+      "hint": "Staff confirm district routing. Your selection is a hint, not the assignment."
+    },
+    {
+      "name": "countryOfBirth",
+      "label": "Country of Birth",
+      "type": "text",
+      "required": true
+    },
+    {
+      "name": "dateOfBirth",
+      "label": "Date of Birth",
+      "type": "date",
+      "required": true
+    },
+    {
+      "name": "spouseName",
+      "label": "Spouse's Name",
+      "type": "text"
+    },
+    {
+      "name": "churchName",
+      "label": "Church name",
+      "type": "text"
+    },
+    {
+      "name": "pastor.name",
+      "label": "Pastor's Name",
+      "type": "text",
+      "required": true
+    },
+    {
+      "name": "pastor.phone",
+      "label": "Pastor's Phone Number",
+      "type": "tel",
+      "required": true
+    },
+    {
+      "name": "pastor.email",
+      "label": "Pastor's Email",
+      "type": "email",
+      "required": true
+    },
+    {
+      "name": "pastor.supportive",
+      "label": "Is your pastor supportive of your pursuit of credentials?",
+      "type": "boolean",
+      "required": true
+    },
+    {
+      "name": "howLearnedAboutOpenBible",
+      "label": "How did you learn about Open Bible Churches?",
+      "type": "textarea",
+      "required": true
+    },
+    {
+      "name": "whyInterested",
+      "label": "Why are you interested in Open Bible Churches?",
+      "type": "textarea",
+      "required": true
+    },
+    {
+      "name": "fellowshipLength",
+      "label": "How long have you been in fellowship with Open Bible Churches?",
+      "type": "textarea",
+      "required": true
+    },
+    {
+      "name": "whySeekingCredential",
+      "label": "Why are you seeking a credential?",
+      "type": "textarea",
+      "required": true
+    },
+    {
+      "name": "godsCall",
+      "label": "Explain God’s call on your life.",
+      "type": "textarea",
+      "required": true
+    },
+    {
+      "name": "ministryPreparation",
+      "label": "How have you prepared yourself for ministry?",
+      "type": "textarea",
+      "required": true
+    },
+    {
+      "name": "ministryEducation",
+      "label": "What education or ministry training have you completed?",
+      "type": "textarea",
+      "required": false,
+      "hint": "Include Bible college, INSTE, degrees, certificates, courses, or training in progress; if none, say so."
+    },
+    {
+      "name": "familyAttitude",
+      "label": "What is your family’s attitude toward ministry?",
+      "type": "textarea",
+      "required": true
+    },
+    {
+      "name": "marital.status",
+      "label": "I am:",
+      "type": "select",
+      "required": true,
+      "options": [
+        "single",
+        "married",
+        "widowed",
+        "divorced",
+        "other"
+      ]
+    },
+    {
+      "name": "marital.previousMarriages",
+      "label": "Do you have any previous marriages?",
+      "type": "boolean",
+      "required": true,
+      "sensitive": true
+    },
+    {
+      "name": "marital.previousMarriagesExplanation",
+      "label": "If yes, please briefly explain.",
+      "type": "textarea",
+      "sensitive": true
+    }
   ]
 }
