@@ -52,3 +52,9 @@ test("regional staff do not replace a valid invitation while email is unavailabl
   assert.match(staff, /if\(!ready\.ready\)/);
   assert.match(staff, /email was NOT sent/);
 });
+
+test("public intake receipt does not expose credentialing decision details", () => {
+  const submit = source("netlify/functions/submit-getting-acquainted.js");
+  assert.match(submit, /return json\(\{ received: true \}, 201\)/);
+  assert.doesNotMatch(submit, /return json\(record, 201\)/);
+});
