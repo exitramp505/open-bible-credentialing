@@ -3,6 +3,7 @@ import {
   getStaffApplicant,
   resendStaffInvite,
   sendLiveApplicantInvite,
+  checkLiveInviteDelivery,
   transitionStaffIntake,
   type LiveStaffApplicant,
   type LiveStaffApplicantRow
@@ -81,7 +82,7 @@ function AnswerField({label,value}:{label:string;value:unknown}){
 function ContactField({label,value,kind}:{label:string;value:unknown;kind:"email"|"phone"}){
   const rendered=answerText(value);
   if(!rendered)return null;
-  const href=kind==="email"?"mailto:"+rendered:"tel:"+rendered.replace(/\\D/g,"");
+  const href=kind==="email"?"mailto:"+rendered:"tel:"+rendered.replace(/\D/g,"");
   return <div className="file-block submitted-answer"><p className="label">{label}</p><p><a href={href}>{rendered}</a></p></div>;
 }
 
@@ -255,9 +256,10 @@ export default function ApplicantCredentialingTimeline({
       const result=await transitionStaffIntake({applicationId:detail.applicationId,action,districtId,credentialTypeCode,note:actionNote.trim()||null});
       setActionNote("");
       if(result.inviteToken&&result.inviteEmail){
-        const mail=await sendLiveApplicantInvite({email:result.inviteEmail,applicantName:detail.applicantName,token:result.inviteToken,regionName:detail.regionName});
+        const mail=await sendLiveApplicantInvite({applicationId:detail.applicationId,token:result.inviteToken});
         setInviteUrl(mail.inviteUrl);
-        setNotice(mail.sent?"Applicant approved and invitation emailed.":"Applicant approved. Copy the invitation link if email delivery needs follow-up.");
+        if(mail.sent)setNotice("Applicant approved and invitation emailed.");
+        else setError("Approval saved, but the invitation email was NOT sent. "+(mail.reason||"Please contact your administrator."));
       }else setNotice("Applicant record updated.");
       await refreshDetail();
     }catch(err){setError(err instanceof Error?err.message:"Could not update this applicant.");}
@@ -268,10 +270,13 @@ export default function ApplicantCredentialingTimeline({
     if(!detail)return;
     setBusy(true);setError("");setNotice("");
     try{
+      const ready=await checkLiveInviteDelivery();
+      if(!ready.ready){setError(ready.reason||"Email delivery is not configured.");return;}
       const result=await resendStaffInvite(detail.applicationId);
       const mail=await sendLiveApplicantInvite({email:result.inviteEmail,applicantName:detail.applicantName,token:result.inviteToken,regionName:detail.regionName});
       setInviteUrl(mail.inviteUrl);
-      setNotice(mail.sent?"A new invitation was emailed.":"A new invitation is ready. Copy the link if email delivery needs follow-up.");
+      if(mail.sent)setNotice("A new invitation email was sent.");
+      else setError("A new invitation was created but the email was NOT sent. "+(mail.reason||"Copy the secure invitation link."));
       await refreshDetail();
     }catch(err){setError(err instanceof Error?err.message:"Could not resend the invitation.");}
     finally{setBusy(false);}
@@ -311,8 +316,8 @@ export default function ApplicantCredentialingTimeline({
   </>:<p className="muted">RED intake approval is {intakeStatus(row,"red").toLowerCase()}.</p>;
 
   const accountBody=detail?.workflowState==="invited"?<>
-    <p className="muted">The applicant has been approved and must create their account from the secure invitation.</p>
-    {canRed&&<button className="btn btn-secondary" disabled={busy} onClick={()=>void resendInvite()}>Create and send a new invitation</button>}
+    <p className="muted">The applicant has been approved. Their invitation is emailed automatically when email delivery is configured. Use the option below if you need to send a fresh link.</p>
+    {canRed&&<button className="btn btn-secondary" disabled={busy} onClick={()=>void resendInvite()}>Send a new invitation email</button>}
   </>:<p className="muted">Account activation is {intakeStatus(row,"account").toLowerCase()}.</p>;
 
   return <AttentionTaskContext.Provider value={attentionTaskId}><div className="credential-timeline">
