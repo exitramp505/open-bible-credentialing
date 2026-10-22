@@ -118,47 +118,109 @@ export default function LiveApplicantHome() {
   const doctrineComplete = doctrine?.attempt?.status === "completed" && ["met_requirement", "resolved_after_red"].includes(doctrine.attempt.resultCode);
   const doctrineButton = doctrine?.attempt?.status === "in_progress" ? "Continue assessment" : doctrine?.attempt?.status === "retake_authorized" ? "Start authorized retake" : doctrine?.canStart && !doctrine?.attempt ? "Start doctrine assessment" : "View doctrine status";
   const backgroundComplete = background?.status === "complete";
+  const learningSections = (pathway?.sections || [])
+    .map((section) => ({ ...section, learningSteps: section.steps.filter(isNativeLearningStep) }))
+    .filter((section) => section.learningSteps.length > 0);
+  const learningItems = learningSections.flatMap((section) =>
+    section.learningSteps.map((step) => ({ ...step, sectionKey: section.sectionKey }))
+  );
+  const completedLessons = learningItems.filter((step) => step.complete).length;
+  const nextLesson = learningItems.find((step) => !step.complete && step.ownerKind === "applicant")
+    || learningItems.find((step) => !step.complete);
+
+  const nextAction = nextLesson
+    ? { title: nextLesson.title, detail: "Continue with your next learning step.", href: applicantStepPath(nextLesson.sectionKey, nextLesson.stepKey), action: "Continue learning" }
+    : !applicationComplete
+      ? { title: "Application for Ministerial Credentials", detail: "Tell us more about your ministry and experience.", href: "/me/application", action: "Continue application" }
+      : !requiredUploadsComplete
+        ? { title: "Upload your documents", detail: "Add the documents needed for your credentialing file.", href: "/me/uploads", action: "Upload documents" }
+        : !referencesUnderway
+          ? { title: "Invite your references", detail: "Provide the contacts who will submit your ministerial references.", href: "/me/references", action: "Add references" }
+          : doctrine?.canStart && !doctrineComplete
+            ? { title: "Your doctrinal assessment", detail: "Continue when you're ready to complete the assessment.", href: "/me/doctrine", action: "View assessment" }
+            : background?.status === "requested"
+              ? { title: "Your background check", detail: "Your regional credentialing office has requested your background check.", href: "#applicant-background-check", action: "View instructions" }
+              : null;
 
   return (
     <div className="wrap page-shell page-standard applicant-home-page">
-      <header className="page-header">
-        <p className="eyebrow">{context.displayId}</p>
+      <header className="page-header applicant-welcome">
+        <p className="eyebrow">My credentialing pathway</p>
         <h1>Welcome, {context.name}.</h1>
-        <p className="lede">Your file is in the credentialing pathway. Complete each section in order; your application answers save automatically.</p>
+        <p className="lede">We're glad you're here. Your lessons and requirements are all in one place, so you can keep moving forward at your own pace.</p>
       </header>
       {error && <div className="errors">{error}</div>}
       {backgroundNotice && <div className="ok">{backgroundNotice}</div>}
 
-      {pathway?.sections.map((section)=>{
-        const learningSteps=section.steps.filter(isNativeLearningStep);
-        if(learningSteps.length===0)return null;
-        return <section className="card pathway-card applicant-learning-section" key={section.sectionKey}>
-          <p className="label">Pathway learning</p>
-          <h2>{section.title}</h2>
-          {section.description&&<p className="muted">{section.description}</p>}
-          {learningSteps.map((step)=><div className="req-row" key={step.stepKey}>
-            <span>{step.complete?"✓":"○"} {step.title}</span>
-            <Link className={step.complete?"btn btn-secondary":"btn btn-primary"} to={applicantStepPath(section.sectionKey,step.stepKey)}>{step.complete?"Review":"Open"}</Link>
-          </div>)}
-        </section>;
-      })}
+      <section className="applicant-next-card" aria-labelledby="applicant-next-title">
+        <div>
+          <p className="eyebrow">Your next step</p>
+          <h2 id="applicant-next-title">{nextAction?.title || "You're making progress."}</h2>
+          <p>{nextAction?.detail || "You've completed the available steps for now. Your credentialing team will be in touch if anything else is needed."}</p>
+        </div>
+        {nextAction && <Link className="btn btn-primary applicant-next-action" to={nextAction.href}>{nextAction.action}<span aria-hidden="true"> →</span></Link>}
+      </section>
 
-      <section className="card pathway-card">
+      {learningItems.length > 0 && <section className="applicant-learning-group" aria-labelledby="applicant-learning-heading">
+        <div className="applicant-group-heading">
+          <div>
+            <p className="eyebrow">Learn and prepare</p>
+            <h2 id="applicant-learning-heading">Your learning pathway</h2>
+          </div>
+          <span className="applicant-learning-counter">{completedLessons} of {learningItems.length} lessons completed</span>
+        </div>
+        <progress className="applicant-learning-progress" value={completedLessons} max={learningItems.length} aria-label="Learning pathway completion" />
+        <div className="applicant-learning-list">
+          {learningSections.map((section) => <section className="card applicant-learning-section" key={section.sectionKey}>
+            <div className="applicant-learning-header">
+              <h3>{section.title}</h3>
+              {section.description && <p>{section.description}</p>}
+            </div>
+            <div className="applicant-lesson-list">
+              {section.learningSteps.map((step, index) => {
+                const isNext = nextLesson?.sectionKey === section.sectionKey && nextLesson.stepKey === step.stepKey;
+                const action = step.complete ? "Review" : isNext ? "Continue" : "View lesson";
+                return <Link className={"applicant-lesson-row" + (step.complete ? " completed" : "") + (isNext ? " next" : "")}
+                  key={step.stepKey} to={applicantStepPath(section.sectionKey, step.stepKey)}
+                  aria-label={action + ": " + step.title}>
+                  <span className="applicant-lesson-icon" aria-hidden="true">{step.complete ? "✓" : index + 1}</span>
+                  <span className="applicant-lesson-name">
+                    <strong>{step.title}</strong>
+                    <small>{step.complete ? "Completed" : isNext ? "Up next" : "Ready to explore"}</small>
+                  </span>
+                  <span className="applicant-lesson-link" aria-hidden="true">{action} <span>→</span></span>
+                </Link>;
+              })}
+            </div>
+          </section>)}
+        </div>
+      </section>}
+
+      <section className="applicant-requirements-group" aria-labelledby="applicant-requirements-heading">
+        <div className="applicant-group-heading">
+          <div>
+            <p className="eyebrow">Application and requirements</p>
+            <h2 id="applicant-requirements-heading">Your credentialing checklist</h2>
+          </div>
+        </div>
+        <p className="applicant-requirements-intro">Complete these items when they become available. Your regional team will coordinate the steps that require their review.</p>
+        <div className="applicant-requirements-list">
+      <section className="card pathway-card applicant-requirement-card">
         <p className="label">1. Application</p><p className="muted">Application for Ministerial Credentials</p>
         <div className="req-row"><span>{applicationComplete ? "✓" : "○"} Credential application</span>{applicationComplete ? <span className="inline-status complete">Submitted</span> : <Link className="btn btn-primary" to="/me/application">Start or continue application</Link>}</div>
       </section>
 
-      <section className="card pathway-card">
+      <section className="card pathway-card applicant-requirement-card">
         <p className="label">2. Uploads</p>
         {!applicationComplete ? <p className="muted">Uploads open after you submit the ministerial credential application.</p> : <><p className="muted">Add the documents required for your credential file.</p>{uploadLabels.map((item) => <div className="req-row" key={item.kind}><span>{uploadKinds.has(item.kind) ? "✓" : "○"} {item.label}</span></div>)}<div className="actions"><Link className="btn btn-primary" to="/me/uploads">{requiredUploadsComplete ? "Review uploads" : "Upload documents"}</Link></div></>}
       </section>
 
-      <section className="card pathway-card">
+      <section className="card pathway-card applicant-requirement-card">
         <p className="label">3. References</p>
         {!applicationComplete ? <p className="muted">References open after your credential application is submitted.</p> : !requiredUploadsComplete ? <p className="muted">Complete your required uploads, then provide your ministerial references.</p> : <><p className="muted">Three core references are required. One must be your pastor unless you do not currently have one. Reference answers remain confidential.</p><div className="req-row"><span>{referenceComplete ? "✓" : "○"} Ministerial references</span><strong>{referenceComplete ? "Complete" : references?.status === "in_progress" ? `${coreComplete} of 3 core references complete` : "Not sent"}</strong></div>{references?.denominationRequired && <div className="req-row"><span>{references.denominationSubmitted ? "✓" : "○"} Denomination / credentialing body reference</span></div>}<div className="actions"><Link className="btn btn-primary" to="/me/references">{references?.status === "in_progress" || referenceComplete ? "View reference progress" : "Add references"}</Link></div></>}
       </section>
 
-      <section className="card pathway-card">
+      <section id="applicant-background-check" className="card pathway-card applicant-requirement-card">
         <p className="label">4. Background Check</p>
         <p className="muted">Your regional credentialing office initiates the background check through its approved outside provider. The provider may contact you directly by email.</p>
         <div className="req-row"><span>{backgroundComplete ? "✓" : "○"} Background check</span><strong>{backgroundStatus(background)}</strong></div>
@@ -174,16 +236,17 @@ export default function LiveApplicantHome() {
         {(!background || background.status === "not_requested") && <p className="muted">No action is needed yet. Your credentialing office will initiate the check when your file is ready.</p>}
       </section>
 
-      <section className="card pathway-card">
+      <section className="card pathway-card applicant-requirement-card">
         <p className="label">5. Doctrine Assessment</p>
         {!referencesUnderway ? <p className="muted">Doctrine opens after your ministerial reference requests are sent.</p> : <><p className="muted">The doctrine assessment verifies alignment with Open Bible Churches. Written attempts are limited to three hours and permit the Bible as the only resource.</p><div className="req-row"><span>{doctrineComplete ? "✓" : "○"} Doctrine assessment</span><strong>{doctrineStatus(doctrine)}</strong></div><div className="actions"><Link className="btn btn-primary" to="/me/doctrine">{doctrineButton}</Link></div></>}
       </section>
 
       <SitWaiverCard applicationComplete={applicationComplete} />
 
-      {context.divorceRemarriage.length > 0 && <section className="card pathway-card"><p className="label">Credentialing dependency</p><h2>Divorce & Remarriage review</h2><p className="muted">Your regional credentialing team will coordinate this review. It runs alongside the rest of your credentialing pathway and does not require you to re-enter the interview record here.</p>{context.divorceRemarriage.map((item) => <div className="req-row" key={item.caseId}><span>{item.subjectType === "applicant" ? "Applicant review" : "Spouse review"}</span><strong>{item.status}</strong></div>)}</section>}
+      {context.divorceRemarriage.length > 0 && <section className="card pathway-card applicant-requirement-card"><p className="label">Credentialing dependency</p><h2>Divorce & Remarriage review</h2><p className="muted">Your regional credentialing team will coordinate this review. It runs alongside the rest of your credentialing pathway and does not require you to re-enter the interview record here.</p>{context.divorceRemarriage.map((item) => <div className="req-row" key={item.caseId}><span>{item.subjectType === "applicant" ? "Applicant review" : "Spouse review"}</span><strong>{item.status}</strong></div>)}</section>}
 
-      <section className="card pathway-card"><p className="label">Next pathway sections</p><p className="muted">Orientation, education, interview, regional board action, and the remaining credentialing steps will appear here as they are opened for your file.</p></section>
+        </div>
+      </section>
     </div>
   );
 }

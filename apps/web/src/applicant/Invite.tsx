@@ -18,6 +18,8 @@ export default function Invite() {
   const session = getSession();
   const application = useMemo(() => getApplicationByInviteToken(token), [token]);
   const [email, setEmail] = useState("");
+  const [invitationEmail, setInvitationEmail] = useState("");
+  const [loadingInviteEmail, setLoadingInviteEmail] = useState(!application && isSupabaseConfigured());
   const [password, setPassword] = useState("");
   const [confirm, setConfirm] = useState("");
   const [error, setError] = useState("");
@@ -42,6 +44,37 @@ export default function Invite() {
       current = false;
     };
   }, [application, navigate, token]);
+
+  // The applicant's approved email is determined by the private invitation,
+  // not by a free-form address typed into the browser. The server checks the
+  // token, expiration, claim state and approved application before returning it.
+  useEffect(() => {
+    if (application || !isSupabaseConfigured()) return;
+    let active = true;
+    void (async () => {
+      try {
+        const response = await fetch("/api/applicant-invite-details", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ token })
+        });
+        const details = await response.json().catch(() => ({}));
+        if (!active) return;
+        if (!response.ok || !details.email) {
+          setError(String(details.error || "Could not load your invitation details."));
+          return;
+        }
+        const assignedEmail = String(details.email);
+        setInvitationEmail(assignedEmail);
+        setEmail(assignedEmail);
+      } catch {
+        if (active) setError("Could not load your invitation email. Try refreshing this page.");
+      } finally {
+        if (active) setLoadingInviteEmail(false);
+      }
+    })();
+    return () => { active = false; };
+  }, [application, token]);
 
   if (session?.role === "applicant" && session.applicationId) {
     return <Navigate to="/me" replace />;
@@ -184,25 +217,27 @@ export default function Invite() {
   return (
     <div className="wrap page-shell page-auth">
       <header className="page-header">
-        <p className="eyebrow">Pathway invitation</p>
+        <p className="eyebrow">Welcome to your pathway</p>
         <h1>Create your credentialing account</h1>
         <p className="lede">
-          Use the same email address that received this invitation. Your account will attach securely to the credentialing file approved by your RED.
+          Your Getting Acquainted form is already on file. Create a password to begin your credentialing journey.
         </p>
       </header>
       <form className="card auth-card" onSubmit={(event) => void createLiveAccount(event)}>
-        {checkingLiveSession && <p className="muted">Checking your invitation…</p>}
+        {(checkingLiveSession || loadingInviteEmail) && <p className="muted">Checking your invitation…</p>}
         {notice && <div className="ok">{notice}</div>}
         {error && <div className="errors">{error}</div>}
-        <label>Email</label>
+        <label>Email linked to your invitation</label>
         <input
           type="email"
           value={email}
+          readOnly={Boolean(invitationEmail)}
           onChange={(e) => setEmail(e.target.value)}
           autoComplete="email"
           required
         />
-        <label>Password</label>
+        <p className="muted invite-email-help">We've matched this email to your Getting Acquainted form. To use a different email, please contact your regional credentialing office.</p>
+        <label>Create a password</label>
         <input
           type="password"
           value={password}
@@ -221,13 +256,13 @@ export default function Invite() {
           required
         />
         <div className="actions">
-          <button className="btn btn-primary" type="submit" disabled={busy || checkingLiveSession}>
+          <button className="btn btn-primary" type="submit" disabled={busy || checkingLiveSession || loadingInviteEmail || !invitationEmail}>
             {busy ? "Working…" : "Create account and start"}
           </button>
           <button
             className="btn btn-secondary"
             type="button"
-            disabled={busy || checkingLiveSession || !email || !password}
+            disabled={busy || checkingLiveSession || loadingInviteEmail || !invitationEmail || !password}
             onClick={() => void useExistingAccount()}
           >
             I already have an account

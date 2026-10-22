@@ -3075,3 +3075,180 @@ form .row { gap: var(--obe-space-4); }
 @media (max-width: 640px) {
   .regional-email-preview { padding: var(--obe-space-4); }
 }
+
+
+/* Applicant dashboard: one next step and aligned, full-row lesson links. */
+.applicant-home-page { max-width: 980px; }
+.applicant-welcome.page-header { max-width: 730px; margin-bottom: var(--obe-space-5); }
+.applicant-welcome h1 {
+  font-size: var(--obe-type-section);
+  line-height: 1.18;
+}
+.applicant-welcome .lede {
+  max-width: var(--obe-measure);
+  font-size: var(--obe-type-body);
+}
+.applicant-next-card {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  gap: var(--obe-space-5);
+  align-items: center;
+  padding: var(--obe-space-6);
+  margin-bottom: var(--obe-space-7);
+  background: var(--obe-paper);
+  border: 1px solid var(--obe-line);
+  border-left: 4px solid var(--obe-gold);
+  border-radius: 14px;
+  box-shadow: 0 8px 24px #253b5d0c;
+}
+.applicant-next-card .eyebrow { margin-bottom: var(--obe-space-2); }
+.applicant-next-card h2 {
+  margin: 0 0 var(--obe-space-2);
+  font-size: var(--obe-type-title);
+  color: var(--obe-ink);
+  line-height: 1.3;
+}
+.applicant-next-card p:last-child { margin: 0; color: var(--obe-muted); line-height: 1.6; }
+.applicant-next-action { white-space: nowrap; }
+.applicant-group-heading {
+  display: flex;
+  align-items: end;
+  justify-content: space-between;
+  gap: var(--obe-space-4);
+  margin-bottom: var(--obe-space-4);
+}
+.applicant-group-heading .eyebrow { margin-bottom: var(--obe-space-2); }
+.applicant-group-heading h2 {
+  font-size: var(--obe-type-title);
+  line-height: 1.3;
+  color: var(--obe-navy);
+  margin: 0;
+}
+.applicant-learning-counter {
+  color: var(--obe-muted);
+  font-size: var(--obe-type-body-sm);
+  font-weight: 700;
+  text-align: right;
+}
+.applicant-learning-progress {
+  display: block;
+  width: 100%;
+  height: 7px;
+  border: 0;
+  accent-color: var(--obe-ok);
+  margin: 0 0 var(--obe-space-5);
+}
+.applicant-learning-progress::-webkit-progress-bar { background: #e7ebef; border-radius: 99px; }
+.applicant-learning-progress::-webkit-progress-value { background: var(--obe-ok); border-radius: 99px; }
+.applicant-learning-progress::-moz-progress-bar { background: var(--obe-ok); border-radius: 99px; }
+.applicant-learning-group { margin-bottom: var(--obe-space-7); }
+.applicant-learning-list { display: grid; gap: var(--obe-space-4); }
+.applicant-learning-section.card { padding: 0; overflow: hidden; margin: 0; }
+.applicant-learning-header {
+  padding: var(--obe-space-5) var(--obe-space-6);
+  border-bottom: 1px solid var(--obe-line);
+}
+.applicant-learning-header h3 {
+  margin: 0 0 var(--obe-space-2);
+  font-size: var(--obe-type-title-sm);
+  color: var(--obe-ink);
+}
+.applicant-learning-header p {
+  margin: 0;
+  font-size: var(--obe-type-body-sm);
+  color: var(--obe-muted);
+  line-height: 1.55;
+}
+.applicant-lesson-list { display: grid; }
+.applicant-lesson-row {
+  display: grid;
+  grid-template-columns: 34px minmax(0, 1fr) auto;
+  align-items: center;
+  gap: var(--obe-space-4);
+  min-height: 76px;
+  padding: var(--obe-space-4) var(--obe-space-6);
+  border-bottom: 1px solid #e9ecf0;
+  text-decoration: none;
+  color: var(--obe-ink);
+  transition: background 0.15s ease;
+}
+.applicant-lesson-row:last-child { border-bottom: 0; }
+.applicant-lesson-row:hover { background: #f7f9fc; }
+.applicant-lesson-row.next { background: #fffcf4; }
+.applicant-lesson-row.next:hover { background: #fff6e0; }
+.applicant-lesson-row:focus-visible { outline: 3px solid var(--obe-gold); outline-offset: -4px; border-radius: 4px; }
+.applicant-lesson-icon {
+  width: 32px;
+  height: 32px;
+  display: grid;
+  place-items: center;
+  border-radius: 50%;
+  background: #f1f3f6;
+  color: var(--obe-muted);
+  font-size: var(--obe-type-body-sm);
+  font-weight: 800;
+}
+.applicant-lesson-row.completed .applicant-lesson-icon {
+  color: var(--obe-ok);
+  background: #e6f5ec;
+}
+.applicant-lesson-row.next .applicant-lesson-icon {
+  background: var(--obe-gold-soft);
+  color: var(--obe-navy);
+}
+.applicant-lesson-name { display: grid; gap: 4px; min-width: 0; }
+.applicant-lesson-name strong {
+  font-size: var(--obe-type-body);
+  line-height: 1.4;
+}
+.applicant-lesson-name small {
+  color: var(--obe-muted);
+  font-size: var(--obe-type-caption);
+}
+.applicant-lesson-link {
+  font-size: var(--obe-type-body-sm);
+  font-weight: 800;
+  white-space: nowrap;
+  color: var(--obe-navy);
+  justify-self: end;
+}
+.applicant-lesson-link span { margin-left: var(--obe-space-1); }
+.applicant-lesson-row:hover .applicant-lesson-link { text-decoration: underline; text-underline-offset: 3px; }
+.applicant-requirements-group { margin-bottom: var(--obe-space-6); }
+.applicant-requirements-intro {
+  color: var(--obe-muted);
+  font-size: var(--obe-type-body-sm);
+  line-height: 1.6;
+  margin: 0 0 var(--obe-space-5);
+}
+.applicant-requirements-list { display: grid; gap: var(--obe-space-4); }
+.applicant-requirements-list > .card { margin: 0; }
+.applicant-requirement-card .label { margin-bottom: var(--obe-space-2); }
+@media (max-width: 680px) {
+  .applicant-next-card {
+    grid-template-columns: 1fr;
+    padding: var(--obe-space-5);
+    gap: var(--obe-space-4);
+  }
+  .applicant-next-action { justify-self: start; }
+  .applicant-group-heading { flex-direction: column; align-items: start; gap: var(--obe-space-2); }
+  .applicant-learning-counter { text-align: left; }
+  .applicant-learning-header { padding: var(--obe-space-4); }
+  .applicant-lesson-row { gap: var(--obe-space-3); padding: var(--obe-space-4); }
+}
+@media (max-width: 420px) {
+  .applicant-lesson-row { grid-template-columns: 32px minmax(0,1fr); }
+  .applicant-lesson-link { grid-column: 2; justify-self: start; padding-top: 2px; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .applicant-lesson-row { transition: none; }
+}
+
+/* Invitation email is assigned securely from the approved Getting Acquainted form. */
+.invite-email-help {
+  margin: 0 0 var(--obe-space-3);
+  color: var(--obe-muted);
+  font-size: var(--obe-type-body-sm);
+  line-height: 1.5;
+}
+.auth-card input[readonly] { background: #f7f9fc; color: var(--obe-navy); }
