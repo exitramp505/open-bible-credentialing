@@ -111,19 +111,7 @@ begin
   if exists (
     select 1 from public.reference_requests
     where reference_set_id=v_set.id and status='draft'
-      and not (regexp_replace(coalesce(recipient_phone,''),'[^0-9]','','g') ~ '^1?[0-9]{10}
-  for v_row in select * from public.reference_requests where reference_set_id=v_set.id and status='draft' order by is_supplemental,slot_number nulls last loop
-    v_token := encode(extensions.gen_random_bytes(32),'hex');
-    insert into public.reference_request_tokens(reference_request_id,token_hash,expires_at) values(v_row.id,app_private.reference_token_hash(v_token),now()+interval '21 days') on conflict(reference_request_id) do update set token_hash=excluded.token_hash,created_at=now(),expires_at=excluded.expires_at,revoked_at=null;
-    update public.reference_requests set status='queued',expires_at=now()+interval '21 days',updated_at=now() where id=v_row.id;
-    v_items := v_items || jsonb_build_array(jsonb_build_object('requestId',v_row.id,'recipientName',v_row.recipient_name,'recipientEmail',v_row.recipient_email,'referenceType',v_row.reference_type,'templateKey',app_private.reference_template_key(v_row.reference_type),'token',v_token));
-  end loop;
-  update public.reference_sets set status='in_progress',sent_at=coalesce(sent_at,now()),updated_at=now() where id=v_set.id;
-  insert into public.audit_events(person_id,application_id,actor_user_id,action,details) values(v_set.person_id,v_set.application_id,p_user_id,'reference_requests_queued',jsonb_build_object('reference_set_id',v_set.id,'count',jsonb_array_length(v_items)));
-  return jsonb_build_object('applicationId',v_set.application_id,'applicantName',coalesce(nullif(v_person.preferred_name,''),nullif(v_person.legal_name,''),'Applicant'),'applicantEmail',v_person.email,'items',v_items);
-end;
-$function$
-)
+      and not (regexp_replace(coalesce(recipient_phone,''),'[^0-9]','','g') ~ '^1?[0-9]{10}$')
   ) then raise exception 'Enter a complete phone number for every reference before sending'; end if;
   for v_row in select * from public.reference_requests where reference_set_id=v_set.id and status='draft' order by is_supplemental,slot_number nulls last loop
     v_token := encode(extensions.gen_random_bytes(32),'hex');
