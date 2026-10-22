@@ -3470,3 +3470,34 @@ form .row { gap: var(--obe-space-4); }
 @media (max-width: 680px) {
   .applicant-workflow-details-body { padding: var(--obe-space-4); }
 }
+
+
+/* Reference contacts: one deliberate Send action with autosave and inline
+   feedback rather than a confusing "Save contacts" action. */
+.reference-send-footer {
+  display: grid;
+  gap: var(--obe-space-4);
+  border-top: 1px solid var(--obe-line);
+  padding-top: var(--obe-space-4);
+}
+.reference-autosave {
+  color: var(--obe-muted);
+  font-size: var(--obe-type-body-sm);
+  line-height: 1.55;
+}
+.reference-autosave .errors {
+  display: block;
+  margin: 0;
+  font-weight: 600;
+}
+.reference-send-errors {
+  border-radius: var(--obe-radius-control);
+  scroll-margin: 24px;
+  padding: var(--obe-space-4);
+}
+.reference-send-errors strong { display: block; margin-bottom: var(--obe-space-2); }
+.reference-send-errors ul { margin: 0; padding-left: var(--obe-space-5); }
+.reference-send-errors li + li { margin-top: var(--obe-space-2); }
+.reference-send-footer .actions { display: flex; flex-wrap: wrap; gap: var(--obe-space-3); }
+.reference-send-footer > p { margin: 0; }
+.reference-send-footer .btn { min-height: var(--obe-touch-target); }

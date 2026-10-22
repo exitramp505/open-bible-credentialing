@@ -45,6 +45,43 @@ export type ReferenceContactInput = {
   organizationName?: string;
 };
 
+/** In-progress contact details, separate from real/sent reference requests. */
+export type ApplicantReferenceDraftContact = Omit<ReferenceContactInput, "referenceType"> & {
+  key: string;
+  referenceType: ReferenceType | "";
+};
+export type ApplicantReferenceDraft = {
+  pastorAvailable: boolean | null;
+  pastorExplanation: string;
+  contacts: ApplicantReferenceDraftContact[];
+};
+
+export async function getApplicantReferenceDraft(applicationId: string): Promise<ApplicantReferenceDraft | null> {
+  const { data, error } = await requireSupabase()
+    .from("applicant_reference_drafts")
+    .select("pastor_available,pastor_unavailable_explanation,contacts")
+    .eq("application_id", applicationId)
+    .maybeSingle();
+  if (error) throw error;
+  if (!data) return null;
+  return {
+    pastorAvailable: data.pastor_available === true ? true : data.pastor_available === false ? false : null,
+    pastorExplanation: String(data.pastor_unavailable_explanation || ""),
+    contacts: Array.isArray(data.contacts) ? data.contacts as ApplicantReferenceDraftContact[] : []
+  };
+}
+
+export async function saveApplicantReferenceDraft(applicationId: string, draft: ApplicantReferenceDraft): Promise<void> {
+  const { error } = await requireSupabase().from("applicant_reference_drafts").upsert({
+    application_id: applicationId,
+    pastor_available: draft.pastorAvailable,
+    pastor_unavailable_explanation: draft.pastorExplanation,
+    contacts: draft.contacts,
+    updated_at: new Date().toISOString()
+  }, { onConflict: "application_id" });
+  if (error) throw error;
+}
+
 export type LiveStaffContext = {
   userId: string;
   email: string;
@@ -107,8 +144,14 @@ export async function saveApplicantReferenceContacts(
   return data as ApplicantReferenceContext;
 }
 
-export async function sendApplicantReferenceRequests(applicationId: string) {
-  return api("/api/reference-send", { applicationId });
+export type ApplicantReferenceSendResult = {
+  sent: number;
+  total: number;
+  results: Array<{ requestId: string; sent: boolean; error?: string }>;
+};
+
+export async function sendApplicantReferenceRequests(applicationId: string): Promise<ApplicantReferenceSendResult> {
+  return api("/api/reference-send", { applicationId }) as Promise<ApplicantReferenceSendResult>;
 }
 
 export async function sendApplicantReferenceReminder(requestId: string) {

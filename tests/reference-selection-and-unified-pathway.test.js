@@ -33,7 +33,7 @@ test("initial applicant references 2 and 3 have blank types and required dropdow
   assert.match(page,/id=\{\`reference-type-\$\{item\.slotNumber\}\`\}/);
   assert.match(page,/onChange=\{\(e\) => updateContact\(item\.key, "referenceType", e\.target\.value\)\} required/);
   // Pre-filled pastor information should not silently answer the Yes/No question.
-  assert.match(page,/setPastorAvailable\(null\)/);
+  assert.match(page,/setPastorAvailable\(existing\?\.referenceSetId \? existing\.pastorAvailable : null\)/);
 });
 
 test("Save and send stops if the current reference type selection fails validation",()=>{
