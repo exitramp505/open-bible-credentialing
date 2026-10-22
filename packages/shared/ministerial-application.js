@@ -80,23 +80,14 @@ export const MINISTERIAL_APPLICATION_SECTIONS = Object.freeze([
       field("formerCredential", "Have you in the past held a ministerial credential with another denomination or ministerial credentialing body?", "select", { options: yesNo }),
       field("formerCredentialBody", "Former Denomination or Credentialing Body:", "text", { showWhen: { key: "formerCredential", value: "yes" } }),
       field("formerCredentialYears", "Number of Years you formerly held credentials:", "number", { showWhen: { key: "formerCredential", value: "yes" } }),
-      field("otherTrainingPreparation", "Please list and explain what other training and preparation, in your view, should qualify you for a Ministerial Credential.", "textarea")
+      field("otherTrainingPreparation", "Apart from formal schools and certificate programs (listed on the next page), what hands-on ministry experience, mentoring, or leadership responsibilities have prepared you for ministry?", "textarea")
     ]
   },
   {
     key: "education",
     label: "Education",
-    fields: [
-      field("collegeEducation1", "First college education", "textarea"),
-      field("collegeEducation2", "Second college education (cont.)", "textarea"),
-      field("collegeEducation3", "Third college education (cont.)", "textarea"),
-      field("collegeEducation4", "Fourth college education (cont.)", "textarea"),
-      field("collegeEducation5", "Fifth college education (cont.)", "textarea"),
-      field("certificateProgram1", "First certificate or non-accredited programs (INSTE, etc.).", "textarea"),
-      field("certificateProgram2", "Second certificate or non-accredited programs (INSTE, etc.).", "textarea"),
-      field("certificateProgram3", "Third certificate or non-accredited programs (INSTE, etc.).", "textarea"),
-      field("certificateProgram4", "Four certificate or non-accredited programs (INSTE, etc.).", "textarea")
-    ]
+    intro: "Add schools, Bible colleges, certificates and ministry training programs as needed. You can leave this section empty if you have no formal schooling or certificates to report.",
+    fields: []
   },
   {
     key: "family",
@@ -147,7 +138,8 @@ export const MINISTERIAL_APPLICATION_SECTIONS = Object.freeze([
       field("statementsOfFaith", "I subscribe to the Statements of Faith of Open Bible Churches.", "checkbox"),
       field("ministerialCovenantEthics", "I subscribe to the Ministerial Covenant of Ethics.", "checkbox"),
       field("officialStatements", "I subscribe to the Official Statements of Open Bible Churches.", "checkbox"),
-      field("substanceStandard", "I do NOT use or endorse the use of tobacco, recreational use of drugs or narcotics, including abuse of prescription drugs, of any kind or degree.", "checkbox")
+      field("substanceStandard", "I do NOT use or endorse the use of tobacco, recreational use of drugs or narcotics, including abuse of prescription drugs, of any kind or degree.", "checkbox"),
+      field("tithePolicyAcknowledged", "I have reviewed the ministerial tithe and Mission Venture Plan participation requirements, including the provisions that apply to my ministry role.", "checkbox")
     ]
   },
   {
@@ -234,6 +226,7 @@ export function validateMinisterialApplication(answers) {
     ["ministerialCovenantEthics", "Ministerial Covenant of Ethics"],
     ["officialStatements", "Official Statements"],
     ["substanceStandard", "substance-use standard"],
+    ["tithePolicyAcknowledged", "ministerial tithe and Mission Venture Plan policy"],
     ["agreementAccepted", "Agreement"],
     ["authorizationAccepted", "Authorization"],
     ["backgroundCheckAccepted", "Background Check authorization"]
