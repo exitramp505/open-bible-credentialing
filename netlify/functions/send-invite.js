@@ -94,12 +94,23 @@ export default async function handler(request) {
       return json(503, { sent: false, error: "The regional credentialing reply address is not configured." });
     }
 
+    // A Region can edit only its own applicant invitation wording. The email
+    // design and its secure invitation link remain server-controlled.
+    const { data: customTemplate, error: templateError } = await supabase
+      .from("region_email_templates")
+      .select("subject,body")
+      .eq("region_id", file.regionId)
+      .eq("template_key", "applicant_invitation")
+      .maybeSingle();
+    if (templateError) throw templateError;
+
     const inviteUrl = `${siteOrigin(request)}/invite/${token}`;
     const message = pathwayInviteMessage({
       firstName: String(file.applicantName || "friend").trim().split(/\s+/)[0],
       regionName: regionalContact?.displayName || file.regionName,
       inviteUrl,
-      replyEmail: replyTo
+      replyEmail: replyTo,
+      ...(customTemplate ? { subjectTemplate: customTemplate.subject, bodyTemplate: customTemplate.body } : {})
     });
 
     const response = await fetch("https://api.resend.com/emails", {
@@ -115,6 +126,7 @@ export default async function handler(request) {
         reply_to: [replyTo],
         subject: message.subject,
         text: message.text,
+        html: message.html,
         tags: [{ name: "purpose", value: "credentialing-invitation" }]
       })
     });
