@@ -3408,3 +3408,21 @@ form .row { gap: var(--obe-space-4); }
   .education-entry-card { padding: var(--obe-space-4); }
   .application-policy-details { margin-left: var(--obe-space-4); }
 }
+
+
+/* A reported fee waits for independent staff verification; never mark paid on a click alone. */
+.application-fee-report { display: grid; gap: var(--obe-space-4); margin-top: var(--obe-space-5); border-top: 1px solid var(--obe-line); padding-top: var(--obe-space-5); }
+.application-fee-report h2 { font-size: var(--obe-type-title-sm); color: var(--obe-navy); margin: 0; }
+.application-fee-report > p { line-height: 1.65; color: var(--obe-muted); margin: 0; }
+.application-fee-report .btn { justify-self: start; }
+.application-fee-report .status-panel p { margin-top: var(--obe-space-3); }
+.application-fee-checkbox { display: flex; align-items: start; gap: var(--obe-space-3); line-height: 1.55; margin-top: var(--obe-space-4); }
+.application-fee-checkbox input { width: 20px; height: 20px; flex: 0 0 20px; margin: 3px 0 0; }
+.application-fee-review { display: grid; gap: var(--obe-space-4); }
+.application-fee-review > p { margin: 0; }
+.application-fee-note { display: grid; gap: var(--obe-space-2); }
+.application-fee-note textarea { min-height: 85px; margin: 0; }
+@media (max-width: 640px) {
+  .application-fee-review .actions { display: flex; flex-direction: column; align-items: start; }
+  .application-fee-report .btn { max-width: 100%; white-space: normal; }
+}
