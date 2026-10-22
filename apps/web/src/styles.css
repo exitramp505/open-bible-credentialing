@@ -3319,3 +3319,37 @@ form .row { gap: var(--obe-space-4); }
 @media (prefers-reduced-motion: reduce) {
   .skip-link, .btn, .applicant-lesson-row { transition: none; }
 }
+
+
+/* Pathway content transitions: guide applicants into the actual form/assessment. */
+.pathway-next-explanation {
+  display: grid;
+  flex: 1 1 320px;
+  gap: var(--obe-space-2);
+  min-width: 0;
+}
+.pathway-next-explanation strong {
+  color: var(--obe-ink);
+  font-size: var(--obe-type-body);
+}
+.pathway-next-explanation p {
+  margin: 0;
+  line-height: 1.55;
+}
+.applicant-lesson-row.blocked {
+  cursor: default;
+  background: var(--cmcPanelSoft);
+}
+.applicant-lesson-row.blocked:hover {
+  background: var(--cmcPanelSoft);
+}
+.applicant-lesson-row.blocked .applicant-lesson-link {
+  color: var(--obe-muted);
+  font-weight: 600;
+  text-decoration: none;
+}
+@media (max-width: 700px) {
+  .pathway-content-completion .pathway-next-explanation {
+    width: 100%;
+  }
+}
