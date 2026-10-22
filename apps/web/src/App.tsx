@@ -1,5 +1,5 @@
 import { useEffect, useState } from "react";
-import { Navigate, NavLink, Route, Routes, useNavigate } from "react-router-dom";
+import { Navigate, NavLink, Route, Routes, useNavigate, useLocation } from "react-router-dom";
 import Landing from "./public-intake/Landing";
 import GettingAcquainted from "./public-intake/GettingAcquainted";
 import ThankYou from "./public-intake/ThankYou";
@@ -45,6 +45,7 @@ function SiteFooter() {
 export default function App() {
   const session = import.meta.env.DEV ? getSession() : null;
   const navigate = useNavigate();
+  const { pathname } = useLocation();
   const [liveSignedIn, setLiveSignedIn] = useState(false);
   const [liveStaff, setLiveStaff] = useState(false);
   const [liveStaffContext, setLiveStaffContext] = useState<LiveStaffContext | null>(null);
@@ -84,7 +85,7 @@ export default function App() {
       <header className="topbar">
         <NavLink to="/" className="brand"><img src="/brand/obe-east-wordmark.webp" alt="Open Bible East" /><span className="label">Credentialing Pathway</span></NavLink>
         <nav className="nav">
-          <NavLink to="/start">Start</NavLink>
+          {pathname !== "/" && <NavLink to="/start">Start</NavLink>}
           {signedIn ? <>
             {session && isStaff(session) ? <>
               <NavLink to="/staff">Applicants</NavLink>
