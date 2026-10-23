@@ -1,0 +1,69 @@
+/* Compact applicant file summary: identity, stage, attention, and shortcuts.
+ * No additional oversized widgets above the credentialing workflow. */
+.staff-applicant-overview-head {
+  display:grid;
+  grid-template-columns:76px minmax(0,1fr) auto;
+  align-items:center;
+  gap:18px;
+  margin-bottom:12px;
+}
+.staff-applicant-avatar {
+  width:72px;height:84px;
+  display:grid;place-items:center;overflow:hidden;
+  border-radius:11px;
+  background:color-mix(in srgb,var(--obe-navy) 11%,var(--obe-paper));
+  color:var(--obe-navy);
+  font-size:22px;font-weight:800;
+  border:1px solid var(--obe-line);
+}
+.staff-applicant-avatar img { width:100%;height:100%;object-fit:cover; }
+.staff-applicant-overview-identity { min-width:0; }
+.staff-applicant-overview-identity .back-link { margin-bottom:3px; }
+.staff-applicant-overview-identity h1 { margin:0 0 3px; }
+.staff-overview-legal { font-size:var(--obe-type-label);margin:0; }
+.staff-overview-meta { color:var(--obe-muted);font-size:var(--obe-type-body-sm);margin:2px 0 4px; }
+.staff-overview-contact { display:flex;gap:5px 14px;flex-wrap:wrap;font-size:var(--obe-type-body-sm); }
+.staff-overview-contact a { overflow-wrap:anywhere;color:var(--obe-navy);text-underline-offset:3px; }
+.staff-overview-quick-actions { display:flex;flex-wrap:wrap;gap:5px 14px;margin-top:9px; }
+.staff-overview-quick-actions button {
+  background:none;border:0;padding:2px 0;cursor:pointer;
+  color:var(--obe-navy);font:inherit;font-size:var(--obe-type-label);font-weight:750;
+  text-decoration:underline;text-decoration-color:var(--obe-line-strong);text-underline-offset:3px;
+}
+.staff-overview-quick-actions button:hover { text-decoration-color:var(--obe-navy); }
+.staff-overview-quick-actions button:focus-visible { outline:2px solid var(--obe-navy);outline-offset:3px; }
+.staff-overview-progress { padding:12px 16px;margin-bottom:12px; }
+.staff-overview-progress .credentialing-phase-track { margin:0; }
+.staff-overview-progress .applicant-file-progress-copy { margin-top:8px; }
+.staff-applicant-attention { border:1px solid var(--obe-line);border-radius:12px;background:var(--obe-paper);overflow:hidden;margin-bottom:16px; }
+.staff-applicant-attention-title { padding:12px 15px 9px; }
+.staff-applicant-attention-title h2 { margin:0;font-size:var(--obe-type-body-lg);color:var(--obe-navy); }
+.staff-applicant-attention-title h2 span { font-size:var(--obe-type-label);font-weight:800;color:var(--obe-muted);margin-left:3px; }
+.staff-applicant-attention-title p { margin:2px 0 0;font-size:var(--obe-type-label); }
+.staff-attention-row { width:100%;display:grid;grid-template-columns:7px minmax(0,1fr) minmax(90px,180px) 12px;
+  gap:12px;align-items:center;text-align:left;padding:9px 15px;background:transparent;color:inherit;border:0;border-top:1px solid var(--obe-line);font:inherit;cursor:pointer; }
+.staff-attention-row:hover,.staff-attention-row:focus-visible { background:color-mix(in srgb,var(--obe-gold) 6%,var(--obe-paper)); }
+.staff-attention-dot { width:7px;height:7px;border-radius:100%;background:#a16720; }
+.staff-attention-main { display:block;min-width:0; }
+.staff-attention-main strong { display:block;font-size:var(--obe-type-body-sm);color:var(--obe-navy); }
+.staff-attention-main small { display:block;margin-top:2px;font-size:var(--obe-type-label);color:var(--obe-muted); }
+.staff-attention-owner { font-size:var(--obe-type-label);color:var(--obe-muted);text-align:right; }
+.staff-attention-arrow {font-size:21px;color:var(--obe-muted);}
+.staff-attention-more {background:none;border:0;padding:8px 15px;color:var(--obe-navy);font:inherit;font-size:var(--obe-type-label);font-weight:750;cursor:pointer;text-decoration:underline;}
+.staff-applicant-attention.empty { padding:14px 15px; }
+.staff-applicant-attention.empty strong { color:var(--obe-navy);font-size:var(--obe-type-body-sm); }
+.staff-applicant-attention.empty p { margin:4px 0 0;font-size:var(--obe-type-label); }
+.staff-overview-caveat { font-size:var(--obe-type-label);margin-top:-8px; }
+@media(max-width:800px) {
+  .staff-applicant-overview-head { grid-template-columns:60px minmax(0,1fr);gap:12px; }
+  .staff-applicant-avatar {width:58px;height:70px;}
+  .staff-applicant-overview-head .applicant-status-stack { grid-column:1/-1;display:flex;align-items:center;justify-content:space-between;gap:14px; }
+  .staff-attention-row {grid-template-columns:7px minmax(0,1fr) 12px;}
+  .staff-attention-owner { grid-column:2;grid-row:2;text-align:left; }
+  .staff-attention-arrow {grid-column:3;grid-row:1 / span 2;}
+}
+@media(max-width:430px) {
+  .staff-applicant-overview-head {grid-template-columns:1fr;}
+  .staff-applicant-avatar {display:none;}
+  .staff-attention-row {gap:6px 9px;padding:10px;}
+}
