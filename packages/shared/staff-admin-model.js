@@ -74,7 +74,8 @@ export function staffApplicantAttention(row,references=[],primary=null,externalV
   for(const record of externalVerifications){
     if(record.status!=="needs_follow_up")continue;
     const labels={"pathways-intro":"Pathway introduction","education":"Educational requirements","orientation":"New Ministers Orientation",
-      "regional-orientation":"Regional orientation","uniquely-you":"Uniquely You profile"};
+      "regional-orientation":"Regional orientation","uniquely-you":"Uniquely You profile",
+      "application":"Ministerial application","uploads":"Applicant uploads"};
     add("external-"+record.key,record.key,(labels[record.key]||"External requirement")+" needs follow-up",
       "Staff recorded a follow-up concern","Regional credentialing staff");
   }
