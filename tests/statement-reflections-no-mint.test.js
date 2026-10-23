@@ -100,5 +100,4 @@ test("Credentialing bans mint/teal while reserving forest green for completed st
  assert.match(read("apps/web/src/applicant/applicant-experience.css"),/\.applicant-step-nav \.complete > span:first-child \{ color: var\(--obe-complete-on-dark\); \}/);
  assert.match(read("apps/web/src/applicant/applicant-experience.css"),/\.doctrine-section-content \.choice-card:has\(input:checked\) \{ border-color: var\(--obe-gold-text\);/);
  assert.match(read("docs/ui-design-system.md"),/forest green for genuine completion and success/);
- assert.match(read("docs/ui-design-system.md"),/forest green for genuine completion and success/);
 });
