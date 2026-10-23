@@ -17,3 +17,14 @@ test("admin renders submitted application sections and private upload downloads"
   assert.match(ui,/getStaffUploadDownloadUrl/);
   assert.doesNotMatch(ui,/displayId|display_id/);
 });
+
+test("admin loads submitted forms and uploads instead of placeholder instructions",()=>{
+  const timeline=read("apps/web/src/staff/ApplicantCredentialingTimeline.tsx");
+  assert.match(timeline,/getStaffApplicantMaterials/);
+  assert.match(timeline,/ApplicantFormReview/);
+  assert.match(timeline,/ApplicantUploadsReview/);
+  assert.doesNotMatch(timeline,/External \/ storage verification/);
+  assert.match(timeline,/new Set\(initialStep\?\[initialStep\]:\[\]\)/);
+  assert.match(timeline,/Collapse completed phases/);
+  assert.match(timeline,/credential-phase-controls/);
+});

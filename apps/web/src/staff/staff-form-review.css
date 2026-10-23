@@ -26,3 +26,15 @@
 .staff-reference-attention li + li { margin-top:var(--obe-space-2); }
 .staff-reference-attention p { margin:var(--obe-space-1) 0; color:var(--obe-muted); overflow-wrap:anywhere; }
 @media(max-width:650px) { .staff-response-grid { grid-template-columns:1fr; } .staff-form-review-head,.staff-response-section,.staff-uploads-kind { padding:var(--obe-space-3) var(--obe-space-4); } }
+
+
+/* Staff file phases remain mounted when collapsed to protect draft work. */
+.credential-phase-head { display:flex; align-items:center; gap:var(--obe-space-3); }
+.credential-phase-head>div { flex:1; min-width:0; }
+.credential-phase-toggle { flex:0 0 auto; padding:var(--obe-space-2) var(--obe-space-3); border:1px solid var(--obe-line-strong); border-radius:var(--obe-radius-control); color:var(--obe-navy); font:inherit; font-size:var(--obe-type-body-sm); font-weight:750; background:var(--obe-paper); cursor:pointer; }
+.credential-phase-toggle:hover,.credential-phase-toggle:focus-visible { border-color:var(--obe-gold-text); }
+.credential-phase-tasks[hidden] { display:none !important; }
+.credential-phase-controls { display:flex; gap:var(--obe-space-2); flex-wrap:wrap; margin-bottom:var(--obe-space-4); }
+.credential-phase-controls .btn { min-height:38px; }
+.credential-phase-done { color:var(--obe-complete); }
+@media(max-width:650px) { .credential-phase-head { flex-wrap:wrap; } .credential-phase-toggle { margin-left:auto; } }
