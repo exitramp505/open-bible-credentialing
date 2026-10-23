@@ -1,3 +1,6 @@
+import { doctrineSections } from "@shared/doctrine-navigation.js";
+import ApplicantStepNavigation from "../components/ApplicantStepNavigation";
+import ApplicantPageHeader from "../components/ApplicantPageHeader";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { Link, Navigate } from "react-router-dom";
 import {
@@ -46,6 +49,8 @@ export default function DoctrineAssessment() {
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
   const [notice, setNotice] = useState("");
+  const [sectionIndex, setSectionIndex] = useState(0);
+  const sectionHeading = useRef<HTMLHeadingElement>(null);
   const [now, setNow] = useState(Date.now());
   const saveTimers = useRef<Map<string, ReturnType<typeof setTimeout>>>(new Map());
   const preExpiryFlushed = useRef(false);
@@ -96,6 +101,24 @@ export default function DoctrineAssessment() {
   }, [context?.attempt?.status, context?.attempt?.expiresAt]);
 
   const questions = context?.assessment?.questions || [];
+  // Navigation only changes the visible slice. Answers, autosave timers and the
+  // server-derived deadline stay owned by this mounted assessment component.
+  const sections = useMemo(() => doctrineSections(questions), [questions]);
+  const reviewing = sectionIndex >= sections.length;
+  const activeSection = sections[sectionIndex];
+  function answered(question: DoctrineQuestion) {
+    const answer = answers[question.id] || emptyAnswer();
+    return question.questionType === "objective"
+      ? answer.selectedOptionKeys.length === (question.expectedSelectionCount || 0)
+      : Boolean(answer.essayOptionKey && answer.essayText.trim());
+  }
+  function moveToSection(index: number) {
+    setSectionIndex(index);
+    requestAnimationFrame(() => {
+      sectionHeading.current?.focus();
+      sectionHeading.current?.scrollIntoView({ block: "start" });
+    });
+  }
   const attemptId = context?.attempt?.id || "";
   const remainingMs = context?.attempt?.expiresAt ? new Date(context.attempt.expiresAt).getTime() - now : 0;
   const timeExpired = context?.attempt?.status === "in_progress" && Boolean(context.attempt.expiresAt) && remainingMs <= 0;
@@ -211,11 +234,9 @@ export default function DoctrineAssessment() {
   if (!context.attempt || context.attempt.status === "retake_authorized") {
     return (
       <div className="wrap page-shell page-form">
-        <header className="page-header">
-          <p className="eyebrow">Credentialing pathway · Doctrine</p>
-          <h1>4.0 Doctrine Assessment</h1>
+        <ApplicantPageHeader title={<>4.0 Doctrine Assessment</>} eyebrow={<>Credentialing pathway · Doctrine</>}>
           <p className="lede">This assessment verifies doctrinal alignment with Open Bible Churches. It includes 21 objective questions and eight essay responses.</p>
-        </header>
+        </ApplicantPageHeader>
         {error && <div className="errors">{error}</div>}
         <section className="card section-spaced">
           <h2>{context.attempt?.status === "retake_authorized" ? "Authorized retake" : "Before you begin"}</h2>
@@ -237,10 +258,8 @@ export default function DoctrineAssessment() {
   if (context.attempt.status !== "in_progress" || !context.assessment) {
     return (
       <div className="wrap page-shell page-form">
-        <header className="page-header">
-          <p className="eyebrow">Doctrine · Attempt {context.attempt.attemptNumber}</p>
-          <h1>Doctrine Assessment</h1>
-        </header>
+        <ApplicantPageHeader title={<>Doctrine Assessment</>} eyebrow={<>Doctrine · Attempt {context.attempt.attemptNumber}</>}>
+        </ApplicantPageHeader>
         {notice && <div className="ok">{notice}</div>}
         {error && <div className="errors">{error}</div>}
         <section className="card section-spaced">
@@ -261,17 +280,22 @@ export default function DoctrineAssessment() {
 
       {error && <div className="errors section-spaced">{error}</div>}
       {timeExpired && <div className="errors section-spaced">Time has expired. Your saved answers are being submitted.</div>}
-      <section className="status-panel assessment-instructions"><p className="muted flush-copy">{context.assessment.instructions}</p></section>
+      <details className="applicant-help assessment-instructions"><summary>Assessment instructions</summary><p>{context.assessment.instructions}</p></details>
+      <div className="doctrine-layout">
+        <ApplicantStepNavigation label="Assessment sections" current={sectionIndex} onSelect={moveToSection}
+          items={[...sections.map((section) => ({ key: section.key, title: section.title, complete: section.questions.every(answered) })), { key: "review", title: "Final review" }]} />
+        <div className="doctrine-section-content">
+          <h2 ref={sectionHeading} tabIndex={-1} className="doctrine-section-title">{reviewing ? "Review your assessment" : activeSection?.title}</h2>
 
-      {questions.map((question) => {
+      {(reviewing ? [] : activeSection?.questions || []).map((question) => {
         const answer = answers[question.id] || emptyAnswer();
         const isObjective = question.questionType === "objective";
         return <section className="card question-card" key={question.id}>
           <p className="eyebrow">{question.topicLabel}</p>
-          <h2 className="question-title">{question.sortOrder}. {question.prompt}</h2>
+          <h3 id={`question-${question.id}`} className="question-title">{question.sortOrder}. {question.prompt}</h3>
           {isObjective ? <>
             <p className="muted">Select {question.expectedSelectionCount === 1 ? "one answer" : `${question.expectedSelectionCount} answers`}.</p>
-            <div className="choice-list">
+            <div className="choice-list" role={question.expectedSelectionCount === 1 ? "radiogroup" : "group"} aria-labelledby={`question-${question.id}`}>
               {question.options.map((option) => {
                 const checked = answer.selectedOptionKeys.includes(option.key);
                 return <label key={option.key} className="choice-card">
@@ -295,9 +319,10 @@ export default function DoctrineAssessment() {
               })}
             </div>
           </> : <>
-            {question.options.length > 1 && <div className="choice-list essay-choice-list">{question.options.map((option) => <label key={option.key} className="choice-row"><input type="radio" name={`${question.id}-essay`} checked={answer.essayOptionKey === option.key} disabled={timeExpired || busy} onChange={() => updateAnswer(question, { ...answer, essayOptionKey: option.key }, 100)} className="choice-input" /><span><strong>Option {option.key}:</strong> {option.text}</span></label>)}</div>}
+            {question.options.length > 1 && <div className="choice-list essay-choice-list" role="radiogroup" aria-labelledby={`question-${question.id}`}>{question.options.map((option) => <label key={option.key} className="choice-row"><input type="radio" name={`${question.id}-essay`} checked={answer.essayOptionKey === option.key} disabled={timeExpired || busy} onChange={() => updateAnswer(question, { ...answer, essayOptionKey: option.key }, 100)} className="choice-input" /><span><strong>Option {option.key}:</strong> {option.text}</span></label>)}</div>}
             {question.options.length === 1 && <p><strong>{question.options[0].text}</strong></p>}
             <textarea
+              aria-labelledby={`question-${question.id}`}
               value={answer.essayText}
               disabled={timeExpired || busy}
               placeholder="Write approximately one paragraph."
@@ -309,11 +334,29 @@ export default function DoctrineAssessment() {
         </section>;
       })}
 
-      <section className="card">
+      {!reviewing && <div className="actions applicant-step-actions">
+        <button className="btn btn-secondary" type="button" disabled={sectionIndex === 0} onClick={() => moveToSection(sectionIndex - 1)}>Back</button>
+        <button className="btn btn-primary" type="button" onClick={() => moveToSection(sectionIndex + 1)}>{sectionIndex === sections.length - 1 ? "Review answers" : "Next section →"}</button>
+      </div>}
+      {reviewing && <section className="card doctrine-final-review">
+        <p>Review your responses before submitting. You can return to any section while time remains.</p>
+        <div className="doctrine-review-list">{sections.map((section, index) => <details key={section.key}>
+          <summary>{section.title}<span>{section.questions.every(answered) ? "Complete" : "Needs an answer"}</span></summary>
+          {section.questions.map((question) => {
+            const answer = answers[question.id] || emptyAnswer();
+            return <div className="doctrine-review-answer" key={question.id}><h3>{question.sortOrder}. {question.prompt}</h3>
+              {question.questionType === "essay" && answer.essayOptionKey && <p className="muted">Option {answer.essayOptionKey}: {question.options.find((option) => option.key === answer.essayOptionKey)?.text}</p>}
+              <p>{question.questionType === "essay" ? answer.essayText || "Not answered" : question.options.filter((option) => answer.selectedOptionKeys.includes(option.key)).map((option) => `${option.key}. ${option.text}`).join("; ") || "Not answered"}</p>
+            </div>;
+          })}
+          <button type="button" className="btn btn-secondary" onClick={() => moveToSection(index)}>Review / edit section</button>
+        </details>)}</div>
         <h2>Submit assessment</h2>
         <p className="muted">You have completed {completion.complete} of {completion.total} required items. Once submitted, your responses are sealed and cannot be changed.</p>
         <div className="actions"><button className="btn btn-primary" type="button" disabled={busy || timeExpired || !completion.ready} onClick={() => void submit()}>{busy ? "Submitting…" : "Submit doctrine assessment"}</button><Link className="btn btn-secondary" to="/me">Return to pathway</Link></div>
-      </section>
+      </section>}
+        </div>
+      </div>
     </div>
   );
 }

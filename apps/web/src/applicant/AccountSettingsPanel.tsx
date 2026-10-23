@@ -1,3 +1,4 @@
+import ApplicantFeedback from "../components/ApplicantFeedback";
 import { FormEvent, useEffect, useState } from "react";
 import {
   getAccountSettings,
@@ -58,8 +59,8 @@ export default function AccountSettingsPanel() {
   }
 
   return <div className="settings-panel-stack">
-    {error&&<div className="errors">{error}</div>}
-    {notice&&<div className="ok">{notice}</div>}
+    {error&&<ApplicantFeedback error>{error}</ApplicantFeedback>}
+    {notice&&<ApplicantFeedback>{notice}</ApplicantFeedback>}
 
     <section className="settings-section-card">
       <div className="settings-section-heading">

@@ -52,8 +52,9 @@ test("applicant dashboard removes internal application number and emphasizes a s
   assert.match(home,/applicant-next-card/);
   assert.match(home,/nextLesson/);
   assert.match(home,/applicantStepPath\(nextLesson\.sectionKey,nextLesson\.stepKey\)|applicantStepPath\(nextLesson\.sectionKey, nextLesson\.stepKey\)/);
-  assert.match(home,/completedLessons/);
-  assert.match(home,/<progress className="applicant-learning-progress"/);
+  assert.match(home,/complete\?"✓":index\+1/);
+  assert.doesNotMatch(home, /<progress className="applicant-learning-progress"/);
+  assert.match(home, /applicant-learning-list/);
 });
 
 test("lesson rows are full clickable surfaces with aligned status, not floating Open buttons",()=>{

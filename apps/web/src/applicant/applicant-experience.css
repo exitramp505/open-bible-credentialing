@@ -1,0 +1,98 @@
+/* Applicant task family. Canonical CMC tokens remain the single palette. */
+.applicant-experience .page-shell { padding-top: var(--obe-space-6); }
+.applicant-page-header { padding-bottom: var(--obe-space-5); border-bottom: 1px solid var(--obe-line-strong); margin-bottom: var(--obe-space-6); }
+.applicant-page-header .back-link { display: inline-flex; align-items: center; min-height: var(--obe-touch-target); margin-bottom: var(--obe-space-4); font-size: var(--obe-type-body-sm); font-weight: 700; text-underline-offset: 4px; }
+.applicant-page-header h1 { max-width: 22ch; color: var(--obe-navy); }
+.applicant-page-intro { max-width: var(--obe-measure); }
+.applicant-page-intro .lede { margin-bottom: 0; font-size: var(--obe-type-body); line-height: 1.65; }
+.applicant-experience .card { box-shadow: 0 4px 18px color-mix(in srgb, var(--obe-navy) 4%, transparent); }
+.applicant-experience :is(.card, .settings-section-card) { padding: var(--obe-space-6); }
+.applicant-experience :is(.errors, .ok) { border-radius: var(--obe-radius-control); line-height: 1.6; }
+.applicant-experience .btn { min-height: var(--obe-touch-target); gap: var(--obe-space-2); }
+.applicant-experience .btn-secondary { border-color: var(--obe-line-strong); box-shadow: 0 2px 0 var(--obe-line); font-weight: 800; }
+.applicant-experience :is(input:not([type=checkbox]):not([type=radio]), select, textarea) { background: var(--obe-paper); border-color: var(--obe-line-strong); }
+.applicant-experience :is(input, select, textarea):focus-visible { outline: var(--obe-focus-ring); outline-offset: 3px; }
+.applicant-help { margin: var(--obe-space-5) 0; color: var(--obe-muted); font-size: var(--obe-type-body); }
+.applicant-help summary { min-height: var(--obe-touch-target); align-content: center; color: var(--obe-navy); font-weight: 700; cursor: pointer; }
+.applicant-help p { max-width: var(--obe-measure); line-height: 1.65; }
+.applicant-section-title { font-size: var(--obe-type-title); color: var(--obe-navy); margin-top: 0; }
+.applicant-experience .application-progress-panel { background: var(--obe-navy); color: var(--obe-paper); padding: var(--obe-space-5); border-radius: var(--obe-radius-card); }
+.applicant-experience .application-save-status { color: var(--obe-cream); }
+.applicant-experience .application-section-progress .on { background: var(--obe-sage); }
+.applicant-experience .form-question { padding-block: var(--obe-space-2); }
+.applicant-experience .applicant-learning-section.card { padding: 0; }
+.applicant-experience .applicant-learning-header { background: var(--cmcPanelSoft); }
+.applicant-experience .applicant-next-card { border-left: 4px solid var(--obe-gold); box-shadow: none; }
+.applicant-experience .applicant-lesson-row.completed .applicant-lesson-icon { background: var(--obe-sage); color: var(--obe-ink); }
+.applicant-experience .applicant-lesson-row { padding-block: var(--obe-space-5); }
+.applicant-experience .applicant-learning-header p { max-width: var(--obe-measure); }
+.applicant-experience .upload-card { position: relative; }
+.applicant-experience .upload-item-label { font-size: var(--obe-type-title-sm); margin: 0 0 var(--obe-space-2); color: var(--obe-navy); }
+.applicant-experience .upload-card .inline-status { display: inline-block; margin-bottom: var(--obe-space-3); }
+.applicant-experience .upload-card .req-row { gap: var(--obe-space-4); overflow-wrap: anywhere; }
+.applicant-experience .upload-trigger:focus-within { outline: var(--obe-focus-ring); outline-offset: 4px; }
+.applicant-experience .pathway-content-surface { font-size: var(--obe-type-body); line-height: 1.75; }
+.applicant-experience .pathway-content-surface :is(p,ul,ol) { max-width: var(--obe-measure); }
+.applicant-experience .pathway-content-completion { border-top: 1px solid var(--obe-line-strong); padding-top: var(--obe-space-5); }
+.applicant-experience .settings-section-heading .label { display: none; }
+.applicant-experience .settings-section-heading h2 { font-size: var(--obe-type-title-sm); }
+.applicant-step-actions { justify-content: space-between; padding-block: var(--obe-space-5); }
+.doctrine-workspace .sticky-work-header { position: sticky; top: 92px; z-index: 5; background: var(--obe-paper); border: 1px solid var(--obe-line); border-radius: var(--obe-radius-card); padding: var(--obe-space-5); margin-bottom: var(--obe-space-5); }
+.doctrine-workspace .sticky-work-header h1 { font-size: var(--obe-type-title); }
+.doctrine-workspace .timer-card { padding: var(--obe-space-3) var(--obe-space-4); border: 0; border-left: 3px solid var(--obe-sage); border-radius: 0; box-shadow: none; background: transparent; }
+.doctrine-workspace .timer-value { font-size: var(--obe-type-title); font-variant-numeric: tabular-nums; }
+.doctrine-layout { display: grid; grid-template-columns: 240px minmax(0,1fr); gap: var(--obe-space-6); align-items: start; }
+.applicant-step-nav { padding: var(--obe-space-4); background: var(--obe-navy); color: var(--obe-paper); border-radius: var(--obe-radius-card); }
+.applicant-step-nav ol { max-height: 65vh; overflow-y: auto; overscroll-behavior: contain; list-style: none; padding: 0; margin: 0 0 var(--obe-space-4); }
+.applicant-step-nav li + li { border-top: 1px solid color-mix(in srgb, var(--obe-paper) 18%, transparent); }
+.applicant-step-nav li button { display: flex; gap: var(--obe-space-3); text-align: left; width: 100%; background: none; color: inherit; border: 0; border-radius: var(--obe-radius-control); font: inherit; font-size: var(--obe-type-body-sm); padding: var(--obe-space-3); min-height: var(--obe-touch-target); cursor: pointer; }
+.applicant-step-nav li button[aria-current] { background: var(--obe-paper); color: var(--obe-navy); font-weight: 800; }
+.applicant-step-nav small { display: block; margin-top: var(--obe-space-1); font-size: var(--obe-type-caption); }
+.applicant-step-nav .complete > span:first-child { color: var(--obe-sage); }
+.applicant-step-nav :is(label,select) { display: none; }
+.doctrine-section-content { min-width: 0; }
+.doctrine-section-title { font-size: var(--obe-type-title-sm); color: var(--obe-navy); margin: 0 0 var(--obe-space-5); scroll-margin-top: 280px; }
+.doctrine-section-content .question-title { font-size: var(--obe-type-body-lg); line-height: 1.55; }
+.doctrine-section-content .choice-card { min-height: var(--obe-touch-target); padding: var(--obe-space-4); }
+.doctrine-section-content .choice-card:has(input:checked) { border-color: var(--obe-ok); background: color-mix(in srgb, var(--obe-sage) 10%, var(--obe-paper)); }
+.doctrine-review-list { margin-bottom: var(--obe-space-6); }
+.doctrine-review-list > details { padding-block: var(--obe-space-3); border-bottom: 1px solid var(--obe-line); }
+.doctrine-review-list summary { display: flex; flex-wrap: wrap; justify-content: space-between; gap: var(--obe-space-2); cursor: pointer; min-height: var(--obe-touch-target); align-items: center; font-weight: 700; }
+.doctrine-review-list summary::before { content: '+'; }
+.doctrine-review-list details[open] > summary::before { content: '−'; }
+.doctrine-review-list summary span { font-size: var(--obe-type-caption); color: var(--obe-muted); }
+.doctrine-review-answer { padding-block: var(--obe-space-3); }
+.doctrine-review-answer h3 { font-size: var(--obe-type-body); line-height: 1.6; }
+.doctrine-review-answer p { white-space: pre-wrap; overflow-wrap: anywhere; }
+@media (max-width: 820px) {
+  .doctrine-layout { grid-template-columns: minmax(0,1fr); gap: var(--obe-space-5); }
+  .applicant-step-nav ol { display: none; }
+  .applicant-step-nav :is(label,select) { display: block; }
+  .applicant-step-nav label { margin-top: 0; color: var(--obe-paper); }
+  .doctrine-workspace .sticky-work-header { top: 0; }
+  .applicant-experience :is(.card, .settings-section-card) { padding: var(--obe-space-5); }
+}
+@media (max-width: 480px) {
+  .applicant-page-header h1 { font-size: var(--obe-type-section); overflow-wrap: anywhere; }
+  .applicant-experience :is(.card, .settings-section-card) { padding: var(--obe-space-4); }
+  .applicant-experience .applicant-learning-section.card { padding: 0; }
+  .doctrine-workspace .sticky-work-header { display: grid; gap: var(--obe-space-3); padding: var(--obe-space-4); }
+  .doctrine-workspace .timer-card { display: flex; gap: var(--obe-space-3); align-items: center; }
+  .doctrine-workspace .timer-value { font-size: var(--obe-type-title-sm); }
+  .applicant-experience .actions { gap: var(--obe-space-3); }
+}
+
+.applicant-experience .application-progress-panel strong { color: var(--obe-paper); }
+.applicant-experience .pathway-content-completion { background: var(--obe-paper); }
+.applicant-lesson-outline { margin-bottom: var(--obe-space-5); }
+.applicant-lesson-outline > summary { min-height: var(--obe-touch-target); padding: var(--obe-space-4) var(--obe-space-5); background: var(--obe-navy); color: var(--obe-paper); border-radius: var(--obe-radius-control); cursor: pointer; font-weight: 700; }
+.applicant-lesson-outline > summary span { font-size: var(--obe-type-body-sm); font-weight: 500; margin-left: var(--obe-space-3); }
+.applicant-lesson-outline[open] > summary { border-radius: var(--obe-radius-card) var(--obe-radius-card) 0 0; }
+.applicant-lesson-outline .applicant-step-nav { border-radius: 0 0 var(--obe-radius-card) var(--obe-radius-card); }
+@media (max-width: 820px) {
+  .applicant-experience .topbar { position: static; }
+}
+
+/* Keep the native file control keyboard-accessible over its visible label. */
+.applicant-experience .upload-trigger { position: relative; overflow: hidden; }
+.applicant-experience .upload-trigger .file-input-hidden { display: block; position: absolute; inset: 0; width: 100%; height: 100%; opacity: 0; cursor: pointer; margin: 0; }

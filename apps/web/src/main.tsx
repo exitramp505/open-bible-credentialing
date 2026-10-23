@@ -36,3 +36,5 @@ ReactDOM.createRoot(document.getElementById("root")!).render(
     </BrowserRouter>
   </React.StrictMode>
 );
+
+import "./applicant/applicant-experience.css";

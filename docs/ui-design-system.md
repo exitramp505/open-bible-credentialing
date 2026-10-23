@@ -246,3 +246,25 @@ users. Staff discover their workspace after signing in, not through promotional 
 The optional "What happens after I get started?" section belongs below the main
 welcome area. Keep it collapsed by default and present the pathway as plain,
 non-clickable ordered text, never buttons or a second set of calls to action.
+
+## Applicant task patterns
+
+Applicant routes use the scoped `applicant-experience.css` layer with the same CMC
+aliases; staff and public pages retain their existing layout. Use
+`ApplicantPageHeader` for a single heading, a brief introduction, and the pathway
+return link (omit that link on authentication screens). Use `ApplicantFeedback`
+for announced inline errors and confirmations. Keep optional guidance in native
+`details` disclosures. Existing form and card primitives remain authoritative.
+
+`ApplicantStepNavigation` provides a labelled desktop list and a phone/iPad select.
+Learning pages expose it inside a collapsed section outline. Doctrine keeps it
+visible: at most five objective items per section, then one essay topic per section,
+followed by expandable final review. Navigation must never remount the assessment,
+reset the server deadline, discard pending answer saves, or change question objects.
+The timer, responses, and submission/expiry logic stay in `DoctrineAssessment`.
+The assessment navigation helper only groups the original question objects.
+
+Use amber for the next action, sage plus a text label for completed work, and slate
+for structure. Uploaded documents use secondary replacement controls; reference
+status, reminder history and replacement controls remain progressively disclosed.
+Do not reintroduce dashboard percentages or a second learning statistics panel.

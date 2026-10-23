@@ -30,7 +30,7 @@ export default function ApplicantApplicationFee({paymentUrl}:{paymentUrl:string|
   }
   return <section className="application-fee-report" aria-label="Credentialing application fee status">
     <h2>Finish the payment step</h2>
-    <p>After paying through the regional Open Bible payment page, report it here. Your regional credentialing office will check the payment record before this requirement is marked complete.</p>
+    <p>Pay through your regional payment page, then let us know below. Your credentialing office will confirm receipt.</p>
     {loading&&<p className="muted">Checking your payment status…</p>}
     {error&&<div className="errors" role="alert">{error}</div>}
     {fee?.status==="verified"&&<div className="ok" role="status">
@@ -55,7 +55,7 @@ export default function ApplicantApplicationFee({paymentUrl}:{paymentUrl:string|
       <button type="button" className="btn btn-primary" disabled={!paid||busy} onClick={()=>void report()}>
         {busy?"Reporting…":"I've paid — notify my credentialing office"}
       </button>
-      <p className="muted">Reporting payment does not automatically mark it paid. Staff must verify the transaction.</p>
+      <p className="muted">Staff must verify the payment before marking this step complete.</p>
     </>}
   </section>;
 }

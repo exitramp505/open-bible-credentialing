@@ -1,3 +1,5 @@
+import ApplicantFeedback from "../components/ApplicantFeedback";
+import ApplicantPageHeader from "../components/ApplicantPageHeader";
 import { ChangeEvent, useEffect, useMemo, useState } from "react";
 import { Link, Navigate } from "react-router-dom";
 import {
@@ -144,14 +146,12 @@ export default function LiveUploads() {
 
   return (
     <div className="wrap page-shell page-form">
-      <header className="page-header">
-        <p className="eyebrow">{context.displayId} · Uploads</p>
-        <h1>Upload documents</h1>
+      <ApplicantPageHeader title={<>Upload documents</>} eyebrow={<>{context.displayId} · Uploads</>}>
         <p className="lede">
           Add the documents needed for your credential file. Files are stored privately and are available only to authorized credentialing staff.
         </p>
-      </header>
-      {error && <div className="errors">{error}</div>}
+      </ApplicantPageHeader>
+      {error && <ApplicantFeedback error>{error}</ApplicantFeedback>}
 
       {items.map((item) => {
         const files = byKind.get(item.kind) || [];
@@ -159,9 +159,10 @@ export default function LiveUploads() {
           <section className="card section-spaced upload-card" key={item.kind}>
             <div className="req-row">
               <div>
-                <p className="label upload-item-label">
-                  {files.length ? "✓" : "○"} {item.label}
-                </p>
+                <h2 className="upload-item-label">
+                  {item.label}
+                </h2>
+                <span className={files.length ? "inline-status complete" : "inline-status"}>{files.length ? "Uploaded" : "Needed"}</span>
                 <p className="muted flush-copy">{item.help}</p>
               </div>
             </div>
@@ -181,10 +182,11 @@ export default function LiveUploads() {
             ))}
 
             <div className="actions">
-              <label className={"btn btn-primary upload-trigger"+(busyKind === item.kind ? " busy" : "")}>
+              <label className={"btn " + (files.length ? "btn-secondary" : "btn-primary") + " upload-trigger"+(busyKind === item.kind ? " busy" : "")}>
                 {busyKind === item.kind ? "Uploading…" : files.length ? "Replace / add file" : "Choose file"}
                 <input
                   type="file"
+                  aria-label={`Choose file for ${item.label}`}
                   accept=".pdf,.doc,.docx,.jpg,.jpeg,.png,.heic"
                   disabled={busyKind !== null}
                   onChange={(event) => void onUpload(item.kind, event)}
@@ -198,11 +200,12 @@ export default function LiveUploads() {
 
       <div className={(requiredComplete ? "ok" : "status-panel")+" section-spaced"}>
         {requiredComplete
-          ? "Required uploads are present. You can return to your pathway."
+          ? "Your documents are uploaded. Next, invite your references."
           : "Complete the required uploads above. You can leave and return later; uploaded files remain attached to your credential file."}
       </div>
 
       <div className="actions">
+        {requiredComplete && <Link className="btn btn-primary" to="/me/references">Continue to references →</Link>}
         <Link className="btn btn-secondary" to="/me">Return to my pathway</Link>
       </div>
     </div>

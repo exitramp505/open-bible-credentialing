@@ -1,3 +1,4 @@
+import ApplicantPageHeader from "../components/ApplicantPageHeader";
 import { FormEvent, useState } from "react";
 import { Link, useNavigate } from "react-router-dom";
 import { getLiveApplicantContext } from "../lib/liveApplicant";
@@ -94,13 +95,11 @@ export default function Login() {
 
   return (
     <div className="wrap page-shell page-auth">
-      <header className="page-header">
-        <p className="eyebrow">Credentialing account</p>
-        <h1>Sign in</h1>
-      </header>
+      <ApplicantPageHeader back={false} title={<>Sign in</>} eyebrow={<>Credentialing account</>}>
+      </ApplicantPageHeader>
       <form className="card auth-card" onSubmit={(event) => void onSubmit(event)}>
         <p className="muted">
-          Applicants sign in from the account created after RED approval. Credentialing staff use their assigned staff account.
+          Welcome back. Sign in to continue your credentialing pathway.
         </p>
 
         {showDemoAccounts && (
@@ -121,15 +120,17 @@ export default function Login() {
 
         {notice && <div className="ok">{notice}</div>}
         {error && <div className="errors">{error}</div>}
-        <label>Email</label>
-        <input type="email" value={email} onChange={(e) => setEmail(e.target.value)} autoComplete="username" required />
-        <label>Password</label>
-        <input type="password" value={password} onChange={(e) => setPassword(e.target.value)} autoComplete="current-password" />
+        <label htmlFor="sign-in-email">Email</label>
+        <input id="sign-in-email" type="email" value={email} onChange={(e) => setEmail(e.target.value)} autoComplete="username" required />
+        <label htmlFor="sign-in-password">Password</label>
+        <input id="sign-in-password" type="password" value={password} onChange={(e) => setPassword(e.target.value)} autoComplete="current-password" />
         <div className="actions">
           <button className="btn btn-primary" type="submit" disabled={busy || !password}>{busy ? "Working…" : "Sign in"}</button>
+        </div>
+        <details className="applicant-help"><summary>Need help getting started?</summary>
           {!showDemoAccounts && <button className="btn btn-secondary" type="button" disabled={busy || !email} onClick={() => void sendStaffSignInLink()}>Staff: email me a sign-in link</button>}
           <Link className="btn btn-secondary" to="/start">I need to begin as an applicant</Link>
-        </div>
+        </details>
       </form>
     </div>
   );

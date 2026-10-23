@@ -1,3 +1,5 @@
+import ApplicantStepNavigation from "../components/ApplicantStepNavigation";
+import ApplicantPageHeader from "../components/ApplicantPageHeader";
 import {useEffect,useMemo,useState} from "react";
 import {nextApplicantPathwayAction} from "@shared/pathway-navigation.js";
 import {Link,Navigate,useNavigate,useParams} from "react-router-dom";
@@ -5,6 +7,7 @@ import {
   canManuallyCompletePathwayStep,
   completeApplicantPathwayStep,
   getApplicantPathway,
+  applicantStepPath,
   isNativeLearningStep,
   pathwayStepActionLabel,
   type ApplicantPathway
@@ -88,19 +91,22 @@ export default function LivePathwayStep(){
 
   if(!signedIn)return <Navigate to="/login" replace/>;
   if(loading)return <div className="wrap page-shell page-form"><p className="muted">Loading pathway content…</p></div>;
-  if(!pathway||!section||!step||!isNativeLearningStep(step))return <div className="wrap page-shell page-form"><header className="page-header"><h1>Pathway step</h1></header><div className="errors">{error||"This pathway step is not available."}</div><Link className="btn btn-secondary" to="/me">Back to my pathway</Link></div>;
+  if(!pathway||!section||!step||!isNativeLearningStep(step))return <div className="wrap page-shell page-form"><ApplicantPageHeader title={<>Pathway step</>}></ApplicantPageHeader><div className="errors">{error||"This pathway step is not available."}</div><Link className="btn btn-secondary" to="/me">Back to my pathway</Link></div>;
 
   return <div className="wrap page-shell page-form applicant-content-page">
-    <header className="page-header">
-      <Link className="back-link" to="/me">← My pathway</Link>
-      <p className="eyebrow">{section.title}</p>
-      <h1>{step.title}</h1>
+    <ApplicantPageHeader title={step.title} eyebrow={section.title}>
       {step.description&&<p className="lede">{step.description}</p>}
-    </header>
+    </ApplicantPageHeader>
 
     {error&&<div className="errors">{error}</div>}
     {completionNotice&&<div className="ok" role="status">{completionNotice}</div>}
 
+    <details className="applicant-lesson-outline">
+      <summary>In this section <span>{section.title}</span></summary>
+      <ApplicantStepNavigation label="Section lessons" current={section.steps.filter(isNativeLearningStep).findIndex((item) => item.stepKey === stepKey)}
+        items={section.steps.filter(isNativeLearningStep).map((item) => ({ key: item.stepKey, title: item.title, complete: item.complete }))}
+        onSelect={(index) => navigate(applicantStepPath(sectionKey, section.steps.filter(isNativeLearningStep)[index].stepKey))} />
+    </details>
     <article className="card pathway-content-surface">
       <PathwayContentBlocks blocks={step.blocks}/>
       {step.stepKey==="application_fee"&&step.stepType==="payment"

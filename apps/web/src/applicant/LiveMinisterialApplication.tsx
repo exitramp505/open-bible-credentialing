@@ -1,3 +1,4 @@
+import ApplicantPageHeader from "../components/ApplicantPageHeader";
 import PhoneInput from "../components/PhoneInput";
 import EducationEntries from "./EducationEntries";
 import { HolySpiritStatement, PolicyReadout } from "./ApplicationPolicyReadout";
@@ -234,11 +235,9 @@ export default function LiveMinisterialApplication() {
 
   return (
     <div className="wrap page-shell page-form">
-      <header className="page-header">
-        <p className="eyebrow">{context.displayId} · Application</p>
-        <h1>Application for Ministerial Credentials</h1>
+      <ApplicantPageHeader title={<>Application for Ministerial Credentials</>} eyebrow={<>{context.displayId} · Application</>}>
         <p className="lede">Complete this application at your own pace. Your answers save automatically as you work.</p>
-      </header>
+      </ApplicantPageHeader>
 
       <div className="status-panel application-progress-panel">
         <div className="row application-progress-row">
@@ -263,7 +262,7 @@ export default function LiveMinisterialApplication() {
       </div>
 
       <form className="card" onSubmit={(event) => void onSubmit(event)}>
-        <p className="label">{section.label}</p>
+        <h2 className="applicant-section-title">{section.label}</h2>
         {section.intro && <p className="muted">{section.intro}</p>}
 
         {errors.length > 0 && (
@@ -299,10 +298,11 @@ export default function LiveMinisterialApplication() {
 
           return (
             <div key={fieldDef.key} className="form-question">
-              <label>{fieldDef.label}</label>
+              <label htmlFor={`application-${fieldDef.key}`}>{fieldDef.label}</label>
               {fieldDef.key === "spiritBaptismCommitment" && <HolySpiritStatement/>}
               {fieldDef.key === "countryOfBirth" || fieldDef.key === "countryOfCurrentCitizenship" ? (
                 <select
+                  id={`application-${fieldDef.key}`}
                   value={controlValue(value) || DEFAULT_COUNTRY}
                   onChange={(event) => setValue(fieldDef.key, event.target.value)}
                 >
@@ -313,11 +313,11 @@ export default function LiveMinisterialApplication() {
                   ))}
                 </select>
               ) : fieldDef.type === "tel" ? (
-                <PhoneInput value={controlValue(value)} onChange={(next) => setValue(fieldDef.key, next)} required />
+                <PhoneInput id={`application-${fieldDef.key}`} value={controlValue(value)} onChange={(next) => setValue(fieldDef.key, next)} required />
               ) : fieldDef.type === "textarea" ? (
-                <textarea value={controlValue(value)} onChange={(event) => setValue(fieldDef.key, event.target.value)} />
+                <textarea id={`application-${fieldDef.key}`} value={controlValue(value)} onChange={(event) => setValue(fieldDef.key, event.target.value)} />
               ) : fieldDef.type === "select" ? (
-                <select value={controlValue(value)} onChange={(event) => setValue(fieldDef.key, event.target.value)}>
+                <select id={`application-${fieldDef.key}`} value={controlValue(value)} onChange={(event) => setValue(fieldDef.key, event.target.value)}>
                   <option value="">Select…</option>
                   {(fieldDef.options || []).map((option) => (
                     <option key={option.value} value={option.value}>
@@ -327,6 +327,7 @@ export default function LiveMinisterialApplication() {
                 </select>
               ) : (
                 <input
+                  id={`application-${fieldDef.key}`}
                   type={fieldDef.type || "text"}
                   value={controlValue(value)}
                   onChange={(event) => setValue(fieldDef.key, event.target.value)}
