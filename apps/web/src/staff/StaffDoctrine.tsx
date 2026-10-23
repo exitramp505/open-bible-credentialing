@@ -14,6 +14,7 @@ import {
   type StaffDoctrineQueueRow,
   type StaffDoctrineQuestion
 } from "../lib/doctrine";
+import {downloadDoctrineGradingPacket} from "../lib/doctrineGradingPacket";
 import { getLiveAuthSession } from "../lib/liveApplicant";
 import { getLiveStaffContext, type LiveStaffContext } from "../lib/references";
 
@@ -249,22 +250,26 @@ export default function StaffDoctrine() {
         <section className="card" style={{ flex: "0 0 390px" }}>
           <div className="req-row"><p className="label">Doctrine queue</p><button className="link" type="button" onClick={() => void refreshQueue()}>Refresh</button></div>
           {rows.length === 0 ? <p className="muted">No applicants have doctrine open yet.</p> : rows.map((row) => <button key={row.applicationId} className="link" type="button" onClick={() => void choose(row)} style={{ display: "block", width: "100%", textAlign: "left", padding: "13px 0", borderBottom: "1px solid var(--obe-line)" }}>
-            <strong>{row.applicantName}</strong> <span className="muted">{row.displayId}</span><br />
+            <strong>{row.applicantName}</strong><br />
             <span>{row.credentialType}</span><br />
             <span className={row.status === "referred_to_red" ? "errors" : "muted"}>{prettyStatus(row.status)}{row.attemptNumber ? ` · Attempt ${row.attemptNumber}` : ""}{row.mode === "oral" ? " · Oral" : ""}</span>
           </button>)}
         </section>
 
         <div style={{ flex: 1, minWidth: 0 }}>
-          {!selected ? <section className="card"><h2>Select an applicant</h2><p className="muted">Choose an applicant to administer or review the doctrine assessment.</p></section> : !selected.attemptId ? <section className="card"><p className="eyebrow">{selected.displayId}</p><h2>{selected.applicantName}</h2><p className="muted">The applicant’s references are underway, so Doctrine is open. They may begin the written three-hour assessment from their portal.</p><div className="actions"><button className="btn btn-secondary" type="button" disabled={busy} onClick={() => void createOral(selected.applicationId)}>Create accommodated / oral attempt</button></div></section> : !detail ? <section className="card"><p className="muted">Loading attempt…</p></section> : <>
+          {!selected ? <section className="card"><h2>Select an applicant</h2><p className="muted">Choose an applicant to administer or review the doctrine assessment.</p></section> : !selected.attemptId ? <section className="card"><p className="eyebrow">Doctrine assessment</p><h2>{selected.applicantName}</h2><p className="muted">The applicant’s references are underway, so Doctrine is open. They may begin the written three-hour assessment from their portal.</p><div className="actions"><button className="btn btn-secondary" type="button" disabled={busy} onClick={() => void createOral(selected.applicationId)}>Create accommodated / oral attempt</button></div></section> : !detail ? <section className="card"><p className="muted">Loading attempt…</p></section> : <>
             <section className="card" style={{ marginBottom: 18 }}>
-              <p className="eyebrow">{detail.displayId} · Attempt {detail.attemptNumber}</p>
+              <p className="eyebrow">Doctrine · Attempt {detail.attemptNumber}</p>
               <h2>{detail.applicantName}</h2>
               <div className="req-row"><span>{detail.credentialType} · {detail.mode === "oral" ? "Oral / accommodated" : "Written"}</span><strong>{prettyStatus(detail.status)}</strong></div>
               <div className="req-row"><span>Result</span><strong>{resultText(detail.resultCode)}</strong></div>
               {detail.finalPercentage !== null && <div className="req-row"><span>Final score</span><strong>{detail.finalScore} / 123 · {detail.finalPercentage}%</strong></div>}
               {detail.thresholdPolicyLabel && <p className="muted">Policy snapshot: {detail.thresholdPolicyLabel}</p>}
               {detail.submittedAt && <p className="muted">Submitted {new Date(detail.submittedAt).toLocaleString()}</p>}
+               {detail.submittedAt && detail.status !== "in_progress" && <div className="actions">
+                 <button type="button" className="btn btn-secondary" onClick={()=>downloadDoctrineGradingPacket(detail)}>Download essay grading packet (.rtf)</button>
+                 <span className="muted">Includes all eight essays, selected prompts, rubrics, scoring instructions, and reviewer notes space. Opens in Word or Pages.</span>
+               </div>}
             </section>
 
             {detail.status === "retake_authorized" && <section className="card" style={{ marginBottom: 18 }}><h2>Retake is authorized</h2><p className="muted">The applicant may start the written retake from their portal, or staff may administer it orally as an accommodation.</p><div className="actions"><button className="btn btn-secondary" type="button" disabled={busy} onClick={() => void createOral(detail.applicationId)}>Create oral retake</button></div></section>}

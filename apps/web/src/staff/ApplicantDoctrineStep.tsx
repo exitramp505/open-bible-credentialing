@@ -9,6 +9,7 @@ import {
   type StaffDoctrineAttempt,
   type StaffDoctrineQueueRow
 } from "../lib/doctrine";
+import {downloadDoctrineGradingPacket} from "../lib/doctrineGradingPacket";
 
 type Draft={score:number|null;graderNote:string;doctrinalConcern:boolean;concernNote:string};
 
@@ -117,6 +118,10 @@ export default function ApplicantDoctrineStep({applicationId,canResolveRed}:{app
     <div className="req-row"><span>Status</span><strong>{pretty(row.status)}</strong></div>
     {row.attemptNumber&&<div className="req-row"><span>Attempt</span><strong>{row.attemptNumber}{row.mode==="oral"?" · Oral":""}</strong></div>}
     {row.finalPercentage!==null&&<div className="req-row"><span>Final score</span><strong>{row.finalPercentage}%</strong></div>}
+    {detail?.submittedAt && detail.status!=="in_progress" && <div className="actions">
+      <button type="button" className="btn btn-secondary" onClick={()=>downloadDoctrineGradingPacket(detail)}>Download essay grading packet (.rtf)</button>
+      <span className="muted">Editable in Word or Pages · all eight essays, selected rubrics and reviewer instructions</span>
+    </div>}
 
     {row.status==="not_started"&&<div className="actions">
       <button className="btn btn-secondary" disabled={busy==="oral"} onClick={()=>void createOral()}>{busy==="oral"?"Opening…":"Create accommodated / oral attempt"}</button>
