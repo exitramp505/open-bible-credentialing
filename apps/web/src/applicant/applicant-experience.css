@@ -18,12 +18,12 @@
 .applicant-section-title { font-size: var(--obe-type-title); color: var(--obe-navy); margin-top: 0; }
 .applicant-experience .application-progress-panel { background: var(--obe-navy); color: var(--obe-paper); padding: var(--obe-space-5); border-radius: var(--obe-radius-card); }
 .applicant-experience .application-save-status { color: var(--obe-cream); }
-.applicant-experience .application-section-progress .on { background: var(--obe-sage); }
+.applicant-experience .application-section-progress .on { background: var(--obe-complete); }
 .applicant-experience .form-question { padding-block: var(--obe-space-2); }
 .applicant-experience .applicant-learning-section.card { padding: 0; }
 .applicant-experience .applicant-learning-header { background: var(--cmcPanelSoft); }
 .applicant-experience .applicant-next-card { border-left: 4px solid var(--obe-gold); box-shadow: none; }
-.applicant-experience .applicant-lesson-row.completed .applicant-lesson-icon { background: var(--obe-sage); color: var(--obe-ink); }
+.applicant-experience .applicant-lesson-row.completed .applicant-lesson-icon { background: var(--obe-complete); color: var(--obe-paper); }
 .applicant-experience .applicant-lesson-row { padding-block: var(--obe-space-5); }
 .applicant-experience .applicant-learning-header p { max-width: var(--obe-measure); }
 .applicant-experience .upload-card { position: relative; }
@@ -39,7 +39,7 @@
 .applicant-step-actions { justify-content: space-between; padding-block: var(--obe-space-5); }
 .doctrine-workspace .sticky-work-header { position: sticky; top: 92px; z-index: 5; background: var(--obe-paper); border: 1px solid var(--obe-line); border-radius: var(--obe-radius-card); padding: var(--obe-space-5); margin-bottom: var(--obe-space-5); }
 .doctrine-workspace .sticky-work-header h1 { font-size: var(--obe-type-title); }
-.doctrine-workspace .timer-card { padding: var(--obe-space-3) var(--obe-space-4); border: 0; border-left: 3px solid var(--obe-sage); border-radius: 0; box-shadow: none; background: transparent; }
+.doctrine-workspace .timer-card { padding: var(--obe-space-3) var(--obe-space-4); border: 0; border-left: 3px solid var(--obe-gold); border-radius: 0; box-shadow: none; background: transparent; }
 .doctrine-workspace .timer-value { font-size: var(--obe-type-title); font-variant-numeric: tabular-nums; }
 .doctrine-layout { display: grid; grid-template-columns: 240px minmax(0,1fr); gap: var(--obe-space-6); align-items: start; }
 .applicant-step-nav { padding: var(--obe-space-4); background: var(--obe-navy); color: var(--obe-paper); border-radius: var(--obe-radius-card); }
@@ -48,13 +48,13 @@
 .applicant-step-nav li button { display: flex; gap: var(--obe-space-3); text-align: left; width: 100%; background: none; color: inherit; border: 0; border-radius: var(--obe-radius-control); font: inherit; font-size: var(--obe-type-body-sm); padding: var(--obe-space-3); min-height: var(--obe-touch-target); cursor: pointer; }
 .applicant-step-nav li button[aria-current] { background: var(--obe-paper); color: var(--obe-navy); font-weight: 800; }
 .applicant-step-nav small { display: block; margin-top: var(--obe-space-1); font-size: var(--obe-type-caption); }
-.applicant-step-nav .complete > span:first-child { color: var(--obe-sage); }
+.applicant-step-nav .complete > span:first-child { color: var(--obe-complete-on-dark); }
 .applicant-step-nav :is(label,select) { display: none; }
 .doctrine-section-content { min-width: 0; }
 .doctrine-section-title { font-size: var(--obe-type-title-sm); color: var(--obe-navy); margin: 0 0 var(--obe-space-5); scroll-margin-top: 280px; }
 .doctrine-section-content .question-title { font-size: var(--obe-type-body-lg); line-height: 1.55; }
 .doctrine-section-content .choice-card { min-height: var(--obe-touch-target); padding: var(--obe-space-4); }
-.doctrine-section-content .choice-card:has(input:checked) { border-color: var(--obe-ok); background: color-mix(in srgb, var(--obe-sage) 10%, var(--obe-paper)); }
+.doctrine-section-content .choice-card:has(input:checked) { border-color: var(--obe-gold-text); background: color-mix(in srgb, var(--obe-gold) 11%, var(--obe-paper)); }
 .doctrine-review-list { margin-bottom: var(--obe-space-6); }
 .doctrine-review-list > details { padding-block: var(--obe-space-3); border-bottom: 1px solid var(--obe-line); }
 .doctrine-review-list summary { display: flex; flex-wrap: wrap; justify-content: space-between; gap: var(--obe-space-2); cursor: pointer; min-height: var(--obe-touch-target); align-items: center; font-weight: 700; }
