@@ -200,7 +200,7 @@ input:focus-visible, select:focus-visible, textarea:focus-visible {
   border-color: var(--obe-sage);
 }
 .errors { background: #fff1f2; border: 1px solid #fecdd3; color: #9f1239; padding: 12px 14px; border-radius: 12px; font-weight: 700; }
-.ok { background: #ecfdf5; border: 1px solid #a7f3d0; color: #065f46; padding: 12px 14px; border-radius: 12px; font-weight: 700; }
+.ok { background: var(--obe-gold-soft); border: 1px solid var(--obe-line-strong); color: var(--obe-navy); padding: 12px 14px; border-radius: 12px; font-weight: 700; }
 .progress { display: flex; gap: 8px; margin: 8px 0 20px; }
 .progress span { height: 8px; flex: 1; border-radius: 99px; background: #e8edf5; }
 .progress span.on { background: var(--obe-navy); }
@@ -444,14 +444,14 @@ input:focus-visible, select:focus-visible, textarea:focus-visible {
 .step-head { display: flex; gap: 10px; align-items: flex-start; }
 .step-head strong { display: block; font-size: var(--obe-type-body); }
 .step-check { width: 22px; font-size: var(--obe-type-body); font-weight: 900; color: #94a3b8; }
-.step-item.complete .step-check { color: #166534; }
+.step-item.complete .step-check { color: var(--obe-navy); }
 .step-item.current .step-check { color: #c8922a; }
 .step-status { display: inline-block; margin-top: 2px; font-size: var(--obe-type-label); font-weight: 800; color: var(--obe-muted); }
-.step-status.complete { color: #166534; }
+.step-status.complete { color: var(--obe-navy); }
 .step-status.current { color: #9a3412; }
 .step-sub { list-style: none; margin: 10px 0 0 32px; padding: 0; display: grid; gap: 6px; }
 .step-sub li { display: grid; grid-template-columns: 18px 1fr auto; gap: 8px; align-items: baseline; font-size: var(--obe-type-body-sm); }
-.step-sub li.complete { color: #166534; }
+.step-sub li.complete { color: var(--obe-navy); }
 .step-sub li.current { color: #9a3412; font-weight: 700; }
 .step-sub li.todo { color: var(--obe-muted); }
 .step-sub em { font-style: normal; font-size: var(--obe-type-label); font-weight: 800; color: var(--obe-muted); }
@@ -465,7 +465,7 @@ input:focus-visible, select:focus-visible, textarea:focus-visible {
   font-weight: 800;
   color: var(--obe-muted);
 }
-.req-mark.complete { color: #166534; }
+.req-mark.complete { color: var(--obe-navy); }
 .req-mark.current { color: #9a3412; }
 .req-mark.todo { color: #94a3b8; }
 .req-pill {
@@ -480,7 +480,7 @@ input:focus-visible, select:focus-visible, textarea:focus-visible {
   background: #f8fafc;
   color: var(--obe-muted);
 }
-.req-pill.complete { background: #ecfdf5; color: #166534; border-color: #a7f3d0; }
+.req-pill.complete { background: var(--obe-gold-soft); color: var(--obe-navy); border-color: var(--obe-line-strong); }
 .req-pill.current { background: #fff7ed; color: #9a3412; border-color: #fed7aa; }
 .req-pill.todo { background: white; }
 .req-row {
@@ -656,7 +656,7 @@ input:focus-visible, select:focus-visible, textarea:focus-visible {
   background: #fffaf5;
   border-color: #fed7aa;
 }
-.journey-stage.complete { background: #f8faf8; }
+.journey-stage.complete { background: var(--obe-paper); }
 .journey-toggle {
   width: 100%;
   display: grid;
@@ -690,7 +690,7 @@ input:focus-visible, select:focus-visible, textarea:focus-visible {
 .journey-item:last-child { border-bottom: 0; }
 .journey-item strong { display: block; font-size: var(--obe-type-body-sm); }
 .journey-item .muted { display: block; font-size: var(--obe-type-label); font-weight: 700; }
-.journey-item.complete strong { color: #166534; }
+.journey-item.complete strong { color: var(--obe-navy); }
 @media (hover: hover) {
   .journey-item.complete .req-actions { opacity: 0.4; }
   .journey-item.complete:hover .req-actions,
@@ -1487,8 +1487,8 @@ button.credential-task-head { cursor: pointer; }
   font-weight: 900;
 }
 .credential-task.complete .credential-task-number {
-  background: #eef8f0;
-  color: #166534;
+  background: var(--obe-gold-soft);
+  color: var(--obe-navy);
 }
 .credential-task.active .credential-task-number {
   background: #fff3d6;
@@ -1520,8 +1520,8 @@ button.credential-task-head { cursor: pointer; }
   line-height: 1.2;
 }
 .credential-task-status.complete {
-  background: #eef8f0;
-  color: #166534;
+  background: var(--obe-gold-soft);
+  color: var(--obe-navy);
 }
 .credential-task-status.active {
   background: #fff3d6;
@@ -1846,8 +1846,8 @@ form .row { gap: var(--obe-space-4); }
   color: var(--obe-muted);
 }
 .inline-status.complete {
-  background: #ecfdf5;
-  color: #166534;
+  background: var(--obe-gold-soft);
+  color: var(--obe-navy);
 }
 .inline-status.attention {
   background: #fff7ed;
@@ -2078,7 +2078,7 @@ form .row { gap: var(--obe-space-4); }
 }
 .credentialing-phase.complete .credentialing-phase-line {
   border-width: 2px;
-  background: #eef8f0;
+  background: var(--obe-gold-soft);
   box-shadow: inset 0 0 0 1px #ffffffaa;
 }
 .credentialing-phase.complete .credentialing-phase-dot {
@@ -2145,7 +2145,7 @@ form .row { gap: var(--obe-space-4); }
 }
 
 .credential-task.complete {
-  background: #f4faf6;
+  background: var(--obe-paper);
   box-shadow: inset 4px 0 0 var(--obe-ok);
 }
 .credential-task.complete .credential-task-number {
@@ -2153,9 +2153,9 @@ form .row { gap: var(--obe-space-4); }
   color: var(--obe-ink);
 }
 .credential-task-status.complete {
-  border: 1px solid #b9dfc8;
-  background: #e8f6ed;
-  color: #166534;
+  border: 1px solid var(--obe-line-strong);
+  background: var(--obe-gold-soft);
+  color: var(--obe-navy);
 }
 
 .credential-task.attention {
@@ -2916,7 +2916,7 @@ form .row { gap: var(--obe-space-4); }
   border-width: 2px;
 }
 .pathway-readiness-card.is-ready {
-  border-color: #b7dfc9;
+  border-color: var(--obe-line-strong);
 }
 .pathway-readiness-card.has-blockers {
   border-color: #e3c171;
@@ -3218,7 +3218,7 @@ form .row { gap: var(--obe-space-4); }
 }
 .applicant-lesson-row.completed .applicant-lesson-icon {
   color: var(--obe-ok);
-  background: #e6f5ec;
+  background: var(--obe-gold-soft);
 }
 .applicant-lesson-row.next .applicant-lesson-icon {
   background: var(--obe-gold-soft);
@@ -3587,7 +3587,7 @@ form .row { gap: var(--obe-space-4); }
   margin: var(--obe-space-3) 0 var(--obe-space-4);
   accent-color: var(--cmcSage);
 }
-.reference-survey-progress > progress::-webkit-progress-bar { background: #e1e8e4; }
+.reference-survey-progress > progress::-webkit-progress-bar { background: #ebe4d7; }
 .reference-survey-progress > progress::-webkit-progress-value { background: var(--cmcSage); border-radius: 99px; }
 .reference-survey-progress > progress::-moz-progress-bar { background: var(--cmcSage); border-radius: 99px; }
 .reference-step-list {
@@ -3754,13 +3754,13 @@ form .row { gap: var(--obe-space-4); }
 .reference-rating-choice:hover > span,
 .reference-unknown-choice:hover > span {
   border-color: var(--cmcSageText);
-  background: #f0f7f3;
+  background: var(--obe-gold-soft);
 }
 .reference-choice input:checked + span,
 .reference-rating-choice input:checked + span,
 .reference-unknown-choice input:checked + span {
   border-color: var(--cmcSageText);
-  background: #d4eae4;
+  background: var(--obe-gold-soft);
   color: var(--cmcSlate2);
   box-shadow: inset 0 0 0 1px var(--cmcSageText);
 }
@@ -4197,3 +4197,26 @@ form .row { gap: var(--obe-space-4); }
 @media (prefers-reduced-motion: reduce) {
   .reference-simple-chevron { transition: none; }
 }
+
+
+/* Readable, quiet staff review of applicants' statements reflections. */
+.staff-statement-reflections > .muted { margin: 0 0 var(--obe-space-4); }
+.staff-statement-reflection {
+  padding: var(--obe-space-3) 0;
+  border-top: 1px solid var(--obe-line);
+}
+.staff-statement-reflection summary {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  gap: var(--obe-space-3);
+  cursor: pointer;
+  color: var(--obe-navy);
+  min-height: var(--obe-touch-target);
+}
+.staff-statement-reflection summary strong { font-size: var(--obe-type-body); }
+.staff-statement-reflection summary span { font-size: var(--obe-type-caption); color: var(--obe-muted); }
+.staff-statement-reflection summary:focus-visible { outline: var(--obe-focus-ring); }
+.staff-statement-reflection .submitted-answer { margin-top: var(--obe-space-3); }
+.staff-statement-reflection .submitted-answer p { white-space: pre-wrap; overflow-wrap: anywhere; }
