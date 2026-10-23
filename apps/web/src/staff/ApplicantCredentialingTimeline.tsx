@@ -461,7 +461,7 @@ export default function ApplicantCredentialingTimeline({
       <Task id="account" number={5} title="Credentialing account invitation & activation" owner="Applicant / regional staff" status={inviteFeedback?.type==="error"?"Email needs attention":intakeStatus(row,"account")} tone={inviteFeedback?.type==="error"?"attention":undefined} open={open.has("account")} onToggle={()=>toggle("account")}>{accountBody}</Task>
     </Phase>
 
-    <Phase id="requirements" collapsed={collapsedPhases.has("requirements")} onToggle={()=>
+    <Phase id="requirements" collapsed={collapsedPhases.has("requirements")} onToggle={()=>togglePhase("requirements")} title="Phase 2 · Applicant requirements" subtitle="Applicant submissions, review decisions, and externally verified requirements.">
       <RequirementGroup id="application" title="Application & documents" subtitle="Forms, payment, files, and education" expanded={expandedGroups.has("application")} onToggle={()=>toggleGroup("application")}>
         <Task id="application" number={8} title="Application for Ministerial Credentials" owner="Applicant"
   status={materials?.applicationStatus==="submitted"?"Submitted · Awaiting review":materials?.applicationStatus==="draft"?"In progress":materialsLoading?"Loading":"Awaiting submission"}
