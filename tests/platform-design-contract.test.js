@@ -27,12 +27,12 @@ test("CMC Pathway is the documented source of truth for cross-platform design", 
   assert.match(entry,/import "\.\/cmc-design-tokens\.css";\s*import "\.\/styles\.css";/);
 });
 
-test("Credentialing matches CMC's exact canonical color and shape tokens", () => {
+test("Credentialing keeps CMC's canonical structure with the owner-approved warm-stone exception", () => {
   const expected = {
     "--cmcInk":"#151616", "--cmcSlate":"#293d48", "--cmcSlate2":"#20323b",
     "--cmcSand":"#fbf0de", "--cmcPaper":"#fffaf1",
     "--cmcEmber":"#ea9f43", "--cmcEmberText":"#935312",
-    "--cmcSage":"#4da79c", "--cmcSageText":"#236f68",
+    "--cmcSage":"#b7a78a", "--cmcSageText":"#51493c",
     "--cmcTextMuted":"#607078",
     "--cmcRadiusControl":"13px", "--cmcRadiusCard":"24px",
     "--cmcRadiusHero":"32px", "--cmcTouchTarget":"44px"
@@ -44,6 +44,8 @@ test("Credentialing matches CMC's exact canonical color and shape tokens", () =>
   assert.match(css,/--obe-gold: var\(--cmcEmber\);/);
   assert.match(css,/--obe-gold-text: var\(--cmcEmberText\);/);
   assert.match(css,/--obe-sage: var\(--cmcSage\);/);
+  assert.doesNotMatch(tokens,/#4da79c|#236f68/i);
+  assert.match(guide,/owner does not want CMC's mint\/teal sage/);
 });
 
 test("Credentialing inherits CMC typography and spacing rather than inventing new scales", () => {
@@ -61,9 +63,9 @@ test("Credentialing inherits CMC typography and spacing rather than inventing ne
   assert.match(css,/font-size: var\(--obe-type-body\);/);
 });
 
-test("CMCs accessible amber/sage rule is enforced for common text-bearing controls", () => {
+test("Accessible ink-on-amber and ink-on-stone are retained in common controls", () => {
   assert.ok(contrast("#151616","#ea9f43") >= 4.5);
-  assert.ok(contrast("#151616","#4da79c") >= 4.5);
+  assert.ok(contrast("#151616","#b7a78a") >= 4.5);
   assert.ok(contrast("#935312","#fbf0de") >= 4.5);
   assert.match(css,/\.btn-primary\s*\{\s*background: var\(--cmcEmber\);\s*color: var\(--cmcInk\);/);
   assert.match(css,/\.btn-primary:not\(:disabled\):is\(:hover, :focus-visible\)/);
