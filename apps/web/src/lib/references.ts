@@ -197,6 +197,13 @@ export async function getStaffReferenceQueue() {
   return (Array.isArray(data) ? data : []) as StaffReferenceRow[];
 }
 
+/** Scoped in SQL to this applicant and the existing reference staff visibility. */
+export async function getStaffApplicantReferences(applicationId: string) {
+  const {data,error}=await requireSupabase().rpc("current_staff_applicant_references",{p_application_id:applicationId});
+  if(error)throw error;
+  return (Array.isArray(data)?data:[]) as StaffReferenceRow[];
+}
+
 export async function getPublicReferenceContext(token: string) {
   const response = await fetch(`/api/reference-public?token=${encodeURIComponent(token)}`);
   const payload = await response.json().catch(() => ({}));

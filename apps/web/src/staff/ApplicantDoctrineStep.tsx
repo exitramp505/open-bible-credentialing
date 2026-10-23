@@ -3,7 +3,7 @@ import {
   createOralDoctrineAttempt,
   finalizeDoctrineGrading,
   getStaffDoctrineAttempt,
-  getStaffDoctrineQueue,
+  getStaffApplicantDoctrineQueue,
   resolveDoctrineRedReview,
   saveDoctrineEssayReview,
   type StaffDoctrineAttempt,
@@ -42,8 +42,8 @@ export default function ApplicantDoctrineStep({applicationId,canResolveRed}:{app
   }
 
   async function load(){
-    const rows=await getStaffDoctrineQueue();
-    const next=rows.find((item)=>item.applicationId===applicationId)||null;
+    const rows=await getStaffApplicantDoctrineQueue(applicationId);
+    const next=rows[0]||null;
     setRow(next);
     if(next?.attemptId) hydrate(await getStaffDoctrineAttempt(next.attemptId));
     else hydrate(null);
@@ -51,9 +51,9 @@ export default function ApplicantDoctrineStep({applicationId,canResolveRed}:{app
 
   useEffect(()=>{let current=true;void (async()=>{
     try{
-      const rows=await getStaffDoctrineQueue();
+      const rows=await getStaffApplicantDoctrineQueue(applicationId);
       if(!current)return;
-      const next=rows.find((item)=>item.applicationId===applicationId)||null;
+      const next=rows[0]||null;
       setRow(next);
       if(next?.attemptId){
         const d=await getStaffDoctrineAttempt(next.attemptId);
@@ -128,15 +128,20 @@ export default function ApplicantDoctrineStep({applicationId,canResolveRed}:{app
     </div>}
 
     {detail&&["awaiting_grading","grading_in_progress"].includes(detail.status)&&<div className="inline-doctrine-essays">
-      <p className="muted">Score each essay 1–7. Alignment is primary, then clear articulation, then completion.</p>
+      <p className="muted">{essays.filter(q=>Boolean(drafts[q.id]?.score)).length} of {essays.length} essays scored · Alignment first, then clarity and completeness.</p>
       {essays.map((q,index)=>{
         const d=drafts[q.id]||{score:null,graderNote:"",doctrinalConcern:false,concernNote:""};
         return <details className="inline-substep" key={q.id}>
           <summary><span><strong>Essay {index+1}</strong> · {q.topicLabel}</span><span className="pill">{d.score?"Score "+d.score:"Needs score"}</span></summary>
           <div className="inline-substep-body">
-            <p><strong>{q.prompt}</strong></p>
-            <div className="packet-note"><p className="prewrap">{q.response?.essayText||"No response"}</p></div>
-            {q.rubric&&<p className="muted"><strong>Rubric:</strong> {q.rubric}</p>}
+            <div className="staff-doctrine-review-content">
+              <div className="staff-doctrine-review-field"><strong>Selected question</strong>
+                <p>{q.options.find(option=>option.key===q.response?.essayOptionKey)?.text||q.prompt}</p></div>
+              <div className="staff-doctrine-review-field"><strong>Applicant response</strong>
+                <p className="prewrap">{q.response?.essayText?.trim()||"No response provided."}</p></div>
+              <div className="staff-doctrine-review-field"><strong>Grading rubric</strong>
+                <p className="prewrap">{q.rubric||"No question-specific rubric is available."}</p></div>
+            </div>
             <label>Score
               <select value={d.score??""} onChange={(e)=>setDrafts((cur)=>({...cur,[q.id]:{...d,score:e.target.value?Number(e.target.value):null}}))}>
                 <option value="">Choose 1–7</option>{[1,2,3,4,5,6,7].map((n)=><option key={n} value={n}>{n}</option>)}

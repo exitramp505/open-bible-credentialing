@@ -203,6 +203,13 @@ export async function getStaffDoctrineQueue() {
   return (Array.isArray(data) ? data : []) as StaffDoctrineQueueRow[];
 }
 
+/** Review-role-scoped single-applicant queue record, no transfer of the full queue. */
+export async function getStaffApplicantDoctrineQueue(applicationId:string) {
+  const {data,error}=await requireSupabase().rpc("current_staff_applicant_doctrine_queue",{p_application_id:applicationId});
+  if(error)throw error;
+  return (Array.isArray(data)?data:[]) as StaffDoctrineQueueRow[];
+}
+
 export async function getStaffDoctrineAttempt(attemptId: string) {
   const client = requireSupabase();
   const { data, error } = await client.rpc("current_staff_doctrine_attempt", { p_attempt_id: attemptId });

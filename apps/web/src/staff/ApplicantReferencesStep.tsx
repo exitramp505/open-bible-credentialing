@@ -1,5 +1,5 @@
 import {useEffect,useState} from "react";
-import {getStaffReferenceQueue,type StaffReferenceRow} from "../lib/references";
+import {getStaffApplicantReferences,type StaffReferenceRow} from "../lib/references";
 import {referenceAttentionReasons,referenceQuestions} from "@shared/reference-review.js";
 import {ResponseField,ResponseSection,StaffResponseView} from "../components/StaffResponseView";
 
@@ -9,11 +9,11 @@ export default function ApplicantReferencesStep({applicationId}:{applicationId:s
   const [loading,setLoading]=useState(true);
   const [error,setError]=useState("");
   async function refresh(){
-    try{const all=await getStaffReferenceQueue();setRows(all.filter(row=>row.applicationId===applicationId));setError("");}
+    try{setRows(await getStaffApplicantReferences(applicationId));setError("");}
     catch(err){setError(err instanceof Error?err.message:"Could not load references.");}
   }
-  useEffect(()=>{let active=true;void getStaffReferenceQueue()
-    .then(all=>{if(active)setRows(all.filter(row=>row.applicationId===applicationId));})
+  useEffect(()=>{let active=true;void getStaffApplicantReferences(applicationId)
+    .then(next=>{if(active)setRows(next);})
     .catch(err=>{if(active)setError(err instanceof Error?err.message:"Could not load references.");})
     .finally(()=>{if(active)setLoading(false);});
     return()=>{active=false;};
