@@ -72,7 +72,7 @@ export default function StaffDivorceRemarriage() {
                 style={{ display: "block", width: "100%", textAlign: "left", padding: "12px 0", borderBottom: "1px solid var(--line, #ddd)" }}
               >
                 <strong>{personName(application)}</strong><br />
-                <span className="muted">{application.displayId}</span><br />
+                
                 {cases.map((item) => (
                   <span key={item.id} style={{ display: "block" }}>
                     {item.subjectType === "applicant" ? "Applicant" : "Spouse"}: {drStatusLabel(item.status)}
@@ -86,7 +86,7 @@ export default function StaffDivorceRemarriage() {
             {selected ? (
               <>
                 <div className="card" style={{ marginBottom: 18 }}>
-                  <p className="eyebrow">{selected.application.displayId}</p>
+                  <p className="eyebrow">Divorce and remarriage review</p>
                   <h2>{personName(selected.application)}</h2>
                   <Link to={`/staff/${selected.application.id}`}>Open full credential file</Link>
                 </div>

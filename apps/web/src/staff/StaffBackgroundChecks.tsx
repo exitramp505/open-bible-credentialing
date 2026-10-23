@@ -39,7 +39,7 @@ export default function StaffBackgroundChecks() {
 
   const visible = useMemo(() => rows.filter((row) => {
     if (!query.trim()) return true;
-    const text = `${row.applicantName} ${row.email} ${row.displayId} ${row.regionName || ""} ${row.status}`.toLowerCase();
+    const text = `${row.applicantName} ${row.email} ${row.regionName || ""} ${row.status}`.toLowerCase();
     return text.includes(query.trim().toLowerCase());
   }), [rows, query]);
 
@@ -53,7 +53,7 @@ export default function StaffBackgroundChecks() {
     {error && <div className="errors">{error}</div>}
     {visible.length === 0 ? <div className="card"><p className="muted">No background checks in this view.</p></div> : <div className="applicant-list">
       {visible.map((row) => <article className="applicant-card" key={row.applicationId}>
-        <div className="applicant-head"><div><Link className="name-link" to={`/staff/background-checks/${row.applicationId}`}>{row.applicantName}</Link><div className="meta">{row.regionName || "Region pending"} · {row.displayId}</div><div className="muted">{row.email}</div></div><div className="progress-num"><span>Background check</span>{pretty(row.status)}</div></div>
+        <div className="applicant-head"><div><Link className="name-link" to={`/staff/background-checks/${row.applicationId}`}>{row.applicantName}</Link><div className="meta">{row.regionName || "Region pending"}</div><div className="muted">{row.email}</div></div><div className="progress-num"><span>Background check</span>{pretty(row.status)}</div></div>
         {row.status === "applicant_reported_complete" && <p className="region-flag">Applicant reported completion — provider report is needed.</p>}
         {row.status === "follow_up_required" && <p className="region-flag">Internal follow-up required.</p>}
         <div className="applicant-foot"><span className="next">{row.requestedAt ? `Requested ${new Date(row.requestedAt).toLocaleDateString()}` : "Not requested"}</span><Link className="btn btn-primary" to={`/staff/background-checks/${row.applicationId}`}>Open</Link></div>

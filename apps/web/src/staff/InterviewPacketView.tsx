@@ -112,7 +112,6 @@ export default function InterviewPacketView() {
 
   const snapshot = packet.snapshot;
   const applicantName = String(snapshot.applicant?.name || "Applicant");
-  const displayId = String(snapshot.applicant?.displayId || "");
 
   return <div className="wrap wide page-shell page-workspace packet-page">
     <div className="packet-actions actions">
@@ -127,7 +126,6 @@ export default function InterviewPacketView() {
         <p className="packet-confidential">{snapshot.confidentiality}</p>
         <h1>Credential Applicant Interview Packet</h1>
         <h2>{applicantName}</h2>
-        <p>{displayId}</p>
         <div className="packet-cover-meta">
           <span>Packet version <strong>{packet.version}</strong></span>
           <span>Built <strong>{new Date(packet.createdAt).toLocaleString([], { dateStyle: "medium", timeStyle: "short" })}</strong></span>
