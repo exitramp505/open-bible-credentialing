@@ -1,4 +1,4 @@
-import { type FormEvent, useEffect, useMemo, useRef, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { useParams } from "react-router-dom";
 import { referenceConcernFlags, referenceTemplate, validateReferenceAnswers, visibleReferenceQuestion } from "@shared/references.js";
 import {
@@ -86,13 +86,14 @@ export default function ReferenceForm() {
     setCurrentSection((previous) => Math.max(previous - 1, 0));
   }
 
-  async function onSubmit(event: FormEvent) {
-    event.preventDefault();
+  // Submit only from an explicit button click. A browser's implicit form submit
+  // must never fire validation merely because the final section was reached.
+  async function submitReference() {
     if (!context || submitting) return;
     const prepared = referenceSubmissionAnswers(templateKey, answers);
+    const firstIncomplete = sections.findIndex((part) => referenceSectionErrors(templateKey, answers, part).length > 0);
     const found = validateReferenceAnswers(templateKey, prepared);
-    if (found.length) {
-      const firstIncomplete = sections.findIndex((part) => referenceSectionErrors(templateKey, answers, part).length);
+    if (firstIncomplete >= 0 || found.length) {
       if (firstIncomplete >= 0) setCurrentSection(firstIncomplete);
       setErrors(firstIncomplete >= 0 ? referenceSectionErrors(templateKey, answers, sections[firstIncomplete]) : found);
       return;
@@ -110,7 +111,7 @@ export default function ReferenceForm() {
     }
   }
 
-  function renderQuestion(question: ReferenceQuestion, number: number) {
+  function renderQuestion(question: ReferenceQuestion) {
     const value = answers[question.key] ?? "";
     const inputId = `reference-question-${question.key}`;
     const questionErrors = errors.filter((item) => item.startsWith(question.label + " "));
@@ -122,7 +123,7 @@ export default function ReferenceForm() {
 
     if (question.type === "rating") return (
       <fieldset className={"reference-question reference-rating" + (questionErrors.length ? " has-error" : "")} key={question.key}>
-        <legend className="reference-question-label">{question.label}</legend>
+        <legend className="reference-question-label">{question.label}<span className="reference-required">Choose one</span></legend>
         <div className="reference-rating-scale" role="radiogroup" aria-label={question.label}>
           {RATINGS.map((number) => (
             <label className="reference-rating-choice" key={number}>
@@ -224,7 +225,7 @@ export default function ReferenceForm() {
       <div className="reference-survey-progress">
         <div className="reference-progress-head">
           <span>Section {index + 1} of {sections.length}</span>
-          <span>{Math.round(((index + 1) / sections.length) * 100)}% through the questionnaire</span>
+          <span>{lastSection ? "Final section · Review and submit" : "Continue when this section is complete"}</span>
         </div>
         <progress max={sections.length} value={index + 1} aria-label="Questionnaire section progress" />
         <ol className="reference-step-list" aria-label="Questionnaire sections">
@@ -238,21 +239,21 @@ export default function ReferenceForm() {
         </ol>
       </div>
 
-      <form className="reference-questionnaire card" noValidate onSubmit={(event) => void onSubmit(event)}>
+      <form className="reference-questionnaire card" noValidate onSubmit={(event) => event.preventDefault()}>
         <header className="reference-stage-heading">
           <p className="eyebrow">Section {index + 1}</p>
           <h2 ref={headingRef} tabIndex={-1}>{section.title}</h2>
           <p>{section.description}</p>
-          {ratingSection && <p className="reference-scale-intro">For each item, select a number from 1 (lower) to 10 (higher), or choose <strong>I haven't observed this</strong>. You can leave a rating unanswered.</p>}
+          {ratingSection && <p className="reference-scale-intro">Choose a rating from 1 (lower) to 10 (higher) for <strong>each item</strong>. If you cannot evaluate it, select <strong>I haven't observed this</strong>.</p>}
         </header>
 
         {errors.length > 0 && <div className="reference-error-summary" role="alert" ref={errorsRef} tabIndex={-1}>
-          <strong>Please complete the highlighted questions.</strong>
-          <ul>{errors.map((message, errorIndex) => <li key={errorIndex}>{message}</li>)}</ul>
+          <strong>{errors.length === 1 ? "One question still needs an answer." : "A few questions still need answers."}</strong>
+          <p>Please complete the highlighted {errors.length === 1 ? "item" : "items"} below to continue.</p>
         </div>}
 
         <div className="reference-question-list">
-          {questions.map((question, questionIndex) => renderQuestion(question, questionIndex))}
+          {questions.map((question) => renderQuestion(question))}
         </div>
 
         {lastSection && <div className="reference-final-note">
@@ -265,7 +266,7 @@ export default function ReferenceForm() {
             <button type="button" className="btn btn-secondary" disabled={submitting} onClick={previousSection}>← Back</button>
           ) : <span className="reference-action-placeholder" />}
           {lastSection ? (
-            <button className="btn btn-primary" type="submit" disabled={submitting}>
+            <button className="btn btn-primary" type="button" onClick={() => void submitReference()} disabled={submitting}>
               {submitting ? "Submitting your reference…" : "Submit confidential reference →"}
             </button>
           ) : (
