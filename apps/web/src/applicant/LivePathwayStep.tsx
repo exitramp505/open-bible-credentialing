@@ -1,3 +1,4 @@
+import { publicPathwayTitle } from "@shared/public-labels.js";
 import ApplicantStepNavigation from "../components/ApplicantStepNavigation";
 import ApplicantPageHeader from "../components/ApplicantPageHeader";
 import {useEffect,useMemo,useRef,useState} from "react";
@@ -155,7 +156,7 @@ export default function LivePathwayStep(){
   if(!pathway||!section||!step||!isNativeLearningStep(step))return <div className="wrap page-shell page-form"><ApplicantPageHeader title={<>Pathway step</>}></ApplicantPageHeader><div className="errors">{error||"This pathway step is not available."}</div><Link className="btn btn-secondary" to="/me">Back to my pathway</Link></div>;
 
   return <div className="wrap page-shell page-form applicant-content-page">
-    <ApplicantPageHeader title={step.title} eyebrow={section.title}>
+    <ApplicantPageHeader title={publicPathwayTitle(step.title)} eyebrow={publicPathwayTitle(section.title)}>
       {step.description&&<p className="lede">{step.description}</p>}
     </ApplicantPageHeader>
 
@@ -163,9 +164,9 @@ export default function LivePathwayStep(){
     {completionNotice&&<div className="ok" role="status">{completionNotice}</div>}
 
     <details className="applicant-lesson-outline">
-      <summary>In this section <span>{section.title}</span></summary>
+      <summary>In this section <span>{publicPathwayTitle(section.title)}</span></summary>
       <ApplicantStepNavigation label="Section lessons" current={section.steps.filter(isNativeLearningStep).findIndex((item) => item.stepKey === stepKey)}
-        items={section.steps.filter(isNativeLearningStep).map((item) => ({ key: item.stepKey, title: item.title, complete: item.complete }))}
+        items={section.steps.filter(isNativeLearningStep).map((item) => ({ key: item.stepKey, title: publicPathwayTitle(item.title), complete: item.complete }))}
         onSelect={(index) => navigate(applicantStepPath(sectionKey, section.steps.filter(isNativeLearningStep)[index].stepKey))} />
     </details>
     <article className="card pathway-content-surface">

@@ -1,3 +1,4 @@
+import { publicPathwayTitle } from "@shared/public-labels.js";
 import ApplicantFeedback from "../components/ApplicantFeedback";
 import { useEffect, useMemo, useState } from "react";
 import { Link, Navigate } from "react-router-dom";
@@ -180,7 +181,7 @@ export default function LiveApplicantHome() {
       <section className="applicant-next-card" aria-labelledby="applicant-next-title">
         <div>
           <p className="eyebrow">Your next step</p>
-          <h2 id="applicant-next-title">{nextAction?.title || "Waiting on us"}</h2>
+          <h2 id="applicant-next-title">{publicPathwayTitle(nextAction?.title || "Waiting on us")}</h2>
           <p>{nextAction?.detail || "You've completed the available steps for now. Your credentialing team will be in touch if anything else is needed."}</p>
         </div>
         {nextAction && <Link className="btn btn-primary applicant-next-action" to={nextAction.href}>{nextAction.action}<span aria-hidden="true"> →</span></Link>}
@@ -197,7 +198,7 @@ export default function LiveApplicantHome() {
           <div className="applicant-learning-list">
             {pathwaySections.map((section) => <section className="card applicant-learning-section" key={section.sectionKey}>
               <div className="applicant-learning-header">
-                <h3>{section.title}</h3>
+                <h3>{publicPathwayTitle(section.title)}</h3>
                 {section.description && <p>{section.description}</p>}
               </div>
               <div className="applicant-lesson-list">
@@ -252,7 +253,7 @@ export default function LiveApplicantHome() {
                   const content = <>
                     <span className="applicant-lesson-icon" aria-hidden="true">{complete?"✓":index+1}</span>
                     <span className="applicant-lesson-name">
-                      <strong>{step.title}</strong>
+                      <strong>{publicPathwayTitle(step.title)}</strong>
                       <small>{workflow?.status||(step.complete?"Completed":isNext?"Up next":"Ready to explore")}</small>
                       {description&&<small className="applicant-lesson-description">{description}</small>}
                     </span>
@@ -277,10 +278,10 @@ export default function LiveApplicantHome() {
                     </div>
                   </details>;
                   return workflow?.blocked
-                    ? <div className={className} key={step.stepKey} aria-label={step.title+": "+workflow.status}>{content}</div>
+                    ? <div className={className} key={step.stepKey} aria-label={publicPathwayTitle(step.title)+": "+workflow.status}>{content}</div>
                     : <Link className={className} key={step.stepKey}
                         to={nativeRoute||applicantStepPath(section.sectionKey,step.stepKey)}
-                        aria-label={action+": "+step.title}>{content}</Link>;
+                        aria-label={action+": "+publicPathwayTitle(step.title)}>{content}</Link>;
                 })}
               </div>
             </section>)}

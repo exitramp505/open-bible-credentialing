@@ -6,8 +6,13 @@ function required(body, key) {
   return value;
 }
 
-export default async (request) => {
+export default async (request, context) => {
   if (request.method !== "POST") return json(405, { error: "POST only" });
+  // Production secrets are intentionally unavailable to preview deployments.
+  // Never grant a preview privileged access to live assessment records.
+  if (context?.deploy?.context && context.deploy.context !== "production") {
+    return json(409, { error: "Doctrinal assessments are available only on the live Credentialing Pathway. Sign in at https://open-bible-credentialing.netlify.app/me/doctrine to continue." });
+  }
   try {
     const { supabase, user } = await requireUser(request);
     const body = await request.json().catch(() => ({}));
@@ -82,6 +87,7 @@ export default async (request) => {
     return json(200, result.data || {});
   } catch (err) {
     if (err instanceof Error && err.message === "AUTH_REQUIRED") return json(401, { error: "Sign in again to continue." });
+    if (err instanceof Error && err.message === "Supabase server configuration is missing.") return json(503, { error: "The assessment is temporarily unavailable. Please contact your regional credentialing office." });
     return json(400, { error: err instanceof Error ? err.message : "Doctrine request failed." });
   }
 };

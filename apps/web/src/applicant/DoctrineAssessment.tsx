@@ -1,4 +1,5 @@
 import { doctrineSections } from "@shared/doctrine-navigation.js";
+import { publicPathwayTitle } from "@shared/public-labels.js";
 import ApplicantStepNavigation from "../components/ApplicantStepNavigation";
 import ApplicantPageHeader from "../components/ApplicantPageHeader";
 import { useEffect, useMemo, useRef, useState } from "react";
@@ -14,6 +15,9 @@ import {
   type DoctrineResponse
 } from "../lib/doctrine";
 import { getLiveAuthSession } from "../lib/liveApplicant";
+
+const LIVE_DOCTRINE_URL = "https://open-bible-credentialing.netlify.app/me/doctrine";
+const previewHost = typeof window !== "undefined" && /^[a-z0-9-]+--open-bible-credentialing\.netlify\.app$/i.test(window.location.hostname);
 
 type AnswerMap = Record<string, DoctrineResponse>;
 
@@ -67,6 +71,7 @@ export default function DoctrineAssessment() {
   }
 
   useEffect(() => {
+    if (previewHost) return;
     let current = true;
     void (async () => {
       try {
@@ -227,6 +232,22 @@ export default function DoctrineAssessment() {
     if (remainingMs <= 0) void expire();
   }, [remainingMs, context?.attempt?.status, context?.attempt?.expiresAt]);
 
+  if (previewHost) return (
+    <div className="wrap page-shell page-form">
+      <ApplicantPageHeader title={<>Doctrine Assessment</>} eyebrow={<>Credentialing pathway · Doctrine</>}>
+        <p className="lede">The timed doctrinal assessment is only available on the live Credentialing Pathway website.</p>
+      </ApplicantPageHeader>
+      <section className="card section-spaced">
+        <h2>Open the live assessment</h2>
+        <p>You're viewing a preview of the site. The assessment cannot be started or submitted from this preview. Open the live site and sign in again to start or continue your assessment.</p>
+        <div className="actions">
+          <a className="btn btn-primary" href={LIVE_DOCTRINE_URL}>Go to live assessment</a>
+          <Link className="btn btn-secondary" to="/me">Return to pathway</Link>
+        </div>
+      </section>
+    </div>
+  );
+
   if (!signedIn) return <Navigate to="/login" replace />;
   if (loading) return <div className="wrap page-shell page-form"><p className="muted">Loading doctrine assessment…</p></div>;
   if (!context) return <div className="wrap page-shell page-form"><h1>Doctrine Assessment</h1><div className="errors">{error || "Your doctrine pathway could not be loaded."}</div></div>;
@@ -234,7 +255,7 @@ export default function DoctrineAssessment() {
   if (!context.attempt || context.attempt.status === "retake_authorized") {
     return (
       <div className="wrap page-shell page-form">
-        <ApplicantPageHeader title={<>4.0 Doctrine Assessment</>} eyebrow={<>Credentialing pathway · Doctrine</>}>
+        <ApplicantPageHeader title={<>Doctrine Assessment</>} eyebrow={<>Credentialing pathway · Doctrine</>}>
           <p className="lede">This assessment verifies doctrinal alignment with Open Bible Churches. It includes 21 objective questions and eight essay responses.</p>
         </ApplicantPageHeader>
         {error && <div className="errors">{error}</div>}
@@ -274,7 +295,7 @@ export default function DoctrineAssessment() {
   return (
     <div className="wrap wide page-shell page-workspace doctrine-workspace">
       <div className="dash-head sticky-work-header">
-        <div><p className="eyebrow">Doctrine · Attempt {context.attempt.attemptNumber}</p><h1>{context.assessment.title}</h1><p className="muted flush-copy">{completion.complete} of {completion.total} items complete · Answers save automatically</p></div>
+        <div><p className="eyebrow">Doctrine · Attempt {context.attempt.attemptNumber}</p><h1>{publicPathwayTitle(context.assessment.title)}</h1><p className="muted flush-copy">{completion.complete} of {completion.total} items complete · Answers save automatically</p></div>
         <div className={(remainingMs < 10 * 60 * 1000 ? "errors" : "card")+" timer-card"}><span className="label">Time remaining</span><div className="timer-value">{formatRemaining(remainingMs)}</div></div>
       </div>
 
