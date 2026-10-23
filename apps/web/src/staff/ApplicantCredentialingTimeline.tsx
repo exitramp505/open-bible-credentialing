@@ -71,12 +71,19 @@ function Phase({id,title,subtitle,children,collapsed,onToggle,complete=false}:{
 }){
   return <section className={"credential-phase"+(collapsed?" phase-collapsed":"")}>
     <div className="credential-phase-head">
-      <span></span>
-      <div><p className="label">{title}{complete&&<span className="credential-phase-done"> · Complete</span>}</p><p className="muted">{subtitle}</p></div>
-      <button type="button" className="credential-phase-toggle" onClick={onToggle}
-        aria-expanded={!collapsed} aria-controls={"credential-phase-"+id}>
-        {collapsed?"Expand phase +":"Collapse phase −"}
-      </button>
+      <span aria-hidden="true"></span>
+      <div>
+        <button type="button" className="credential-phase-toggle" onClick={onToggle}
+          aria-expanded={!collapsed} aria-controls={"credential-phase-"+id}
+          aria-label={(collapsed?"Expand ":"Collapse ")+title}
+          title={collapsed?"Expand phase":"Collapse phase"}>
+          <span className="label">{title}{complete&&<span className="credential-phase-done"> · Complete</span>}</span>
+          <svg className="credential-phase-toggle-icon" aria-hidden="true" width="18" height="18" viewBox="0 0 24 24">
+            <path d="m9 18 6-6-6-6"/>
+          </svg>
+        </button>
+        <p className="muted">{subtitle}</p>
+      </div>
     </div>
     <div id={"credential-phase-"+id} className="credential-phase-tasks" hidden={collapsed}>{children}</div>
   </section>;
@@ -177,7 +184,10 @@ export default function ApplicantCredentialingTimeline({
   const [detail,setDetail]=useState<LiveStaffApplicant|null>(null);
   const [loadingDetail,setLoadingDetail]=useState(true);
   const [open,setOpen]=useState<Set<string>>(()=>new Set(initialStep?[initialStep]:[]));
-  const [collapsedPhases,setCollapsedPhases]=useState<Set<string>>(()=>new Set());
+  const [collapsedPhases,setCollapsedPhases]=useState<Set<string>>(()=>
+    new Set(["active_pathway","awaiting_staff_review","background_check","ready_for_interview","interview_scheduled",
+      "awaiting_regional_board","awaiting_national","approved","credentialed"].includes(row.workflowState)?["entry"]:[])
+  );
   const [busy,setBusy]=useState(false);
   const [error,setError]=useState("");
   const [notice,setNotice]=useState("");
@@ -386,12 +396,6 @@ export default function ApplicantCredentialingTimeline({
   return <AttentionTaskContext.Provider value={attentionTaskId}><div className="credential-timeline">
     {error&&<div className="errors">{error}</div>}
     {notice&&<div className="ok">{notice}</div>}
-    <div className="credential-phase-controls">
-      <button type="button" className="btn btn-secondary" onClick={()=>setCollapsedPhases(new Set(["entry","requirements","interview","regional","national"]))}>Collapse all phases</button>
-      {firstPhaseComplete&&<button type="button" className="btn btn-secondary" onClick={()=>setCollapsedPhases((current)=>new Set(current).add("entry"))}>Collapse completed phases</button>}
-      {collapsedPhases.size>0&&<button type="button" className="btn btn-secondary" onClick={()=>setCollapsedPhases(new Set())}>Expand all phases</button>}
-    </div>
-
     <Phase id="entry" collapsed={collapsedPhases.has("entry")} onToggle={()=>togglePhase("entry")} complete={firstPhaseComplete} title="Phase 1 · Entry & approval" subtitle="Initial inquiry, regional routing, and authorization to enter the credentialing pathway.">
       <Task id="ga" number={1} title="Getting Acquainted submitted" owner="Applicant" status={intakeStatus(row,"submitted")} open={open.has("ga")} onToggle={()=>toggle("ga")}>{gettingAcquaintedBody}</Task>
       <Task id="routing" number={2} title="Regional routing & district assignment" owner="Regional credentialing staff" status={intakeStatus(row,"routing")} open={open.has("routing")} onToggle={()=>toggle("routing")}>{routingBody}</Task>

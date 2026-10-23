@@ -25,6 +25,13 @@ test("admin loads submitted forms and uploads instead of placeholder instruction
   assert.match(timeline,/ApplicantUploadsReview/);
   assert.doesNotMatch(timeline,/External \/ storage verification/);
   assert.match(timeline,/new Set\(initialStep\?\[initialStep\]:\[\]\)/);
-  assert.match(timeline,/Collapse completed phases/);
-  assert.match(timeline,/credential-phase-controls/);
+  assert.match(timeline,/aria-expanded={!collapsed}/);
+  assert.match(timeline,/credential-phase-toggle-icon/);
+  assert.match(timeline,/\["entry"\]:\[\]/);
+  assert.doesNotMatch(timeline,/credential-phase-controls|Collapse phase −|Collapse all phases/);
+  const css=read("apps/web/src/staff/staff-form-review.css");
+  assert.match(css,/\.credential-phase \.credential-phase-head \{/);
+  assert.match(css,/display:inline-flex/);
+  assert.match(css,/\.credential-phase\.phase-collapsed \.credential-phase-toggle-icon/);
+  assert.doesNotMatch(css,/\.credential-phase-toggle \{ flex:0 0 auto/);
 });

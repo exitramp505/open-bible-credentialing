@@ -28,13 +28,59 @@
 @media(max-width:650px) { .staff-response-grid { grid-template-columns:1fr; } .staff-form-review-head,.staff-response-section,.staff-uploads-kind { padding:var(--obe-space-3) var(--obe-space-4); } }
 
 
-/* Staff file phases remain mounted when collapsed to protect draft work. */
-.credential-phase-head { display:flex; align-items:center; gap:var(--obe-space-3); }
-.credential-phase-head>div { flex:1; min-width:0; }
-.credential-phase-toggle { flex:0 0 auto; padding:var(--obe-space-2) var(--obe-space-3); border:1px solid var(--obe-line-strong); border-radius:var(--obe-radius-control); color:var(--obe-navy); font:inherit; font-size:var(--obe-type-body-sm); font-weight:750; background:var(--obe-paper); cursor:pointer; }
-.credential-phase-toggle:hover,.credential-phase-toggle:focus-visible { border-color:var(--obe-gold-text); }
+/* Phase title and chevron form one button in the existing heading line.
+   The disclosure adds no additional row/height, including at narrow widths.
+   Specificity protects the original timeline grid against generic form CSS. */
+.credential-phase .credential-phase-head {
+  display:grid;
+  grid-template-columns:10px minmax(0,1fr);
+  gap:12px;
+  align-items:start;
+}
+.credential-phase .credential-phase-head > div { min-width:0; }
+.credential-phase .credential-phase-toggle {
+  display:inline-flex;
+  align-items:center;
+  flex-wrap:nowrap;
+  gap:7px;
+  max-width:100%;
+  min-height:20px;
+  padding:0;
+  margin:0;
+  border:0;
+  border-radius:4px;
+  background:transparent;
+  color:inherit;
+  font:inherit;
+  text-align:left;
+  cursor:pointer;
+}
+.credential-phase .credential-phase-toggle .label { min-width:0; }
+.credential-phase .credential-phase-toggle-icon {
+  flex:none;
+  width:17px;
+  height:17px;
+  fill:none;
+  stroke:var(--obe-muted);
+  stroke-width:2.5;
+  stroke-linecap:round;
+  stroke-linejoin:round;
+  transform:rotate(90deg);
+  transition:transform 150ms ease, stroke 150ms ease;
+}
+.credential-phase.phase-collapsed .credential-phase-toggle-icon { transform:rotate(0); }
+.credential-phase .credential-phase-toggle:hover .label {
+  text-decoration:underline;
+  text-decoration-color:var(--obe-line-strong);
+  text-underline-offset:3px;
+}
+.credential-phase .credential-phase-toggle:hover .credential-phase-toggle-icon { stroke:var(--obe-navy); }
+.credential-phase .credential-phase-toggle:focus-visible {
+  outline:2px solid var(--obe-navy);
+  outline-offset:4px;
+}
 .credential-phase-tasks[hidden] { display:none !important; }
-.credential-phase-controls { display:flex; gap:var(--obe-space-2); flex-wrap:wrap; margin-bottom:var(--obe-space-4); }
-.credential-phase-controls .btn { min-height:38px; }
 .credential-phase-done { color:var(--obe-complete); }
-@media(max-width:650px) { .credential-phase-head { flex-wrap:wrap; } .credential-phase-toggle { margin-left:auto; } }
+@media(max-width:650px) {
+  .credential-phase .credential-phase-head { grid-template-columns:minmax(0,1fr); }
+}
