@@ -1,7 +1,7 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import fs from "node:fs";
-import { doctrineSections, doctrineAnswerStatus } from "../packages/shared/doctrine-navigation.js";
+import { doctrineSections, doctrineAnswerStatus, doctrineDisplayNumbers } from "../packages/shared/doctrine-navigation.js";
 
 const read = (path) => fs.readFileSync(new URL("../" + path, import.meta.url), "utf8");
 
@@ -57,4 +57,34 @@ test("final review guides blanks, keeps submission possible, and preserves save 
   assert.doesNotMatch(quiz,/className="saved-copy"/);
   assert.match(quiz,/scrollCue/);
   assert.match(quiz,/new Date\(lastSavedAt\)/);
+});
+
+test("visible question numbers are sequential across topics, including the related essays", () => {
+  // The persisted order uses 1..21 for objectives and 22..29 for essays.
+  const questions = Object.freeze([
+    Object.freeze({id:"q1",topicKey:"bible",topicLabel:"Biblical Inspiration",sortOrder:1,questionType:"objective"}),
+    Object.freeze({id:"q2",topicKey:"trinity",topicLabel:"Trinity",sortOrder:2,questionType:"objective"}),
+    Object.freeze({id:"q3",topicKey:"church",topicLabel:"Church",sortOrder:17,questionType:"objective"}),
+    Object.freeze({id:"essay1",topicKey:"bible",topicLabel:"Biblical Inspiration",sortOrder:22,questionType:"essay"}),
+    Object.freeze({id:"essay2",topicKey:"trinity",topicLabel:"Trinity",sortOrder:23,questionType:"essay"})
+  ]);
+  const sections=doctrineSections(questions);
+  const numbers=doctrineDisplayNumbers(sections);
+  assert.deepEqual(sections.flatMap(s=>s.questions.map(q=>numbers.get(q.id))),[1,2,3,4,5]);
+  assert.equal(numbers.get("q1"),1);
+  assert.equal(numbers.get("essay1"),2);
+  assert.equal(numbers.get("q2"),3);
+  assert.equal(numbers.get("essay2"),4);
+  assert.equal(numbers.get("q3"),5);
+  assert.equal(questions[3].sortOrder,22); // database order unchanged
+  assert.equal(questions[3].id,"essay1");
+});
+
+test("question, missing-answer links and final review use matching display numbers", () => {
+  const page=read("apps/web/src/applicant/DoctrineAssessment.tsx");
+  assert.match(page,/doctrineDisplayNumbers\(sections\)/);
+  assert.match(page,/questionNumber\(question\)\}\. \{question\.prompt\}/);
+  assert.match(page,/Question \{questionNumber\(question\)\} · \{question\.topicLabel\}/);
+  assert.match(page,/\{questionNumber\(question\)\}\. \{question\.prompt\}<\/strong>/);
+  assert.doesNotMatch(page, /\{question\.sortOrder\}\. \{question\.prompt\}/);
 });

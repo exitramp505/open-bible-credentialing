@@ -30,3 +30,23 @@ export function doctrineAnswerStatus(question, answer) {
   if (!text) return "needs_response";
   return "answered";
 }
+
+/**
+ * Visual question numbers in candidate-facing topic order.
+ * These MUST NOT change the database's sort_order or the stable question ID.
+ *
+ * @template {{ id: string }} Q
+ * @param {{ questions: Q[] }[]} sections
+ * @returns {Map<string, number>}
+ */
+export function doctrineDisplayNumbers(sections) {
+  const numbers = new Map();
+  let index = 0;
+  for (const section of sections) {
+    for (const question of section.questions) {
+      index += 1;
+      numbers.set(question.id, index);
+    }
+  }
+  return numbers;
+}

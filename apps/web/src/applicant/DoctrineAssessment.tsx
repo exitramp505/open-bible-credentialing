@@ -1,4 +1,4 @@
-import { doctrineSections, doctrineAnswerStatus } from "@shared/doctrine-navigation.js";
+import { doctrineSections, doctrineAnswerStatus, doctrineDisplayNumbers } from "@shared/doctrine-navigation.js";
 import { publicPathwayTitle } from "@shared/public-labels.js";
 import ApplicantStepNavigation from "../components/ApplicantStepNavigation";
 import ApplicantPageHeader from "../components/ApplicantPageHeader";
@@ -114,6 +114,12 @@ export default function DoctrineAssessment() {
   // Navigation only changes the visible slice. Answers, autosave timers and the
   // server-derived deadline stay owned by this mounted assessment component.
   const sections = useMemo(() => doctrineSections(questions), [questions]);
+  // Display numbers follow the visible topic order rather than source sortOrder
+  // (where essays are numbered 22–29). Response keys and server IDs stay intact.
+  const displayNumbers = useMemo(() => doctrineDisplayNumbers(sections), [sections]);
+  function questionNumber(question: DoctrineQuestion) {
+    return displayNumbers.get(question.id) ?? question.sortOrder;
+  }
   const reviewing = sectionIndex >= sections.length;
   const activeSection = sections[sectionIndex];
   function answered(question: DoctrineQuestion) {
@@ -353,7 +359,7 @@ export default function DoctrineAssessment() {
         const isObjective = question.questionType === "objective";
         return <section className="card question-card" key={question.id}>
           <p className="eyebrow">{question.topicLabel}</p>
-          <h3 id={`question-${question.id}`} tabIndex={-1} className="question-title">{question.sortOrder}. {question.prompt}</h3>
+          <h3 id={`question-${question.id}`} tabIndex={-1} className="question-title">{questionNumber(question)}. {question.prompt}</h3>
           {isObjective ? <>
             {!/check all that apply|select (?:one|two|three|four|five|six|seven|eight|[0-9]+)/i.test(question.prompt) &&
               <p className="muted">{question.expectedSelectionCount === 1 ? "Choose one answer." : "Check all that apply."}</p>}
@@ -411,7 +417,7 @@ export default function DoctrineAssessment() {
               const status = doctrineAnswerStatus(question, answers[question.id] || emptyAnswer());
               return <button type="button" className="doctrine-missing-link" key={question.id}
                 onClick={() => moveToSection(index, question.id)}>
-                <span>Question {question.sortOrder} · {question.topicLabel}</span>
+                <span>Question {questionNumber(question)} · {question.topicLabel}</span>
                 <small>{status === "needs_response" ? "Finish essay" : status === "choose_option" ? "Choose essay" : "Not answered"} →</small>
               </button>;
             })}
@@ -426,7 +432,7 @@ export default function DoctrineAssessment() {
               const status = doctrineAnswerStatus(question, answer);
               return <div className={"doctrine-review-answer" + (status !== "answered" ? " needs-attention" : "")} key={question.id}>
                 <div className="doctrine-review-answer-head">
-                  <strong>{question.sortOrder}. {question.prompt}</strong>
+                  <strong>{questionNumber(question)}. {question.prompt}</strong>
                   <button type="button" className="doctrine-edit-link" onClick={() => moveToSection(index, question.id)}>Edit ↗</button>
                 </div>
                 {question.questionType === "essay" && answer.essayOptionKey &&
