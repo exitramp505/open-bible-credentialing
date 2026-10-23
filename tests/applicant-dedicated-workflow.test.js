@@ -26,13 +26,12 @@ test("opening an applicant card navigates to a dedicated applicant file",()=>{
   assert.doesNotMatch(page,/\/staff\?app=/);
 });
 
-test("dedicated applicant file keeps one expandable do-next action",()=>{
+test("dedicated applicant file shows multiple attention items and direct navigation",()=>{
   assert.match(page,/nextApplicantAction/);
-  assert.match(page,/applicant-file-next/);
-  assert.match(page,/<small>Do next<\/small>/);
-  assert.match(page,/nextExpanded/);
+  assert.match(page,/staff-applicant-attention/);
+  assert.match(page,/staffApplicantAttention/);
   assert.match(page,/focusStep/);
-  assert.match(page,/Work on this task|Open next step/);
+  assert.match(page,/focusTask\(item\.step\)/);
 });
 
 test("timeline contains five subtle ordered phases",()=>{
@@ -51,19 +50,20 @@ test("timeline contains five subtle ordered phases",()=>{
   }
 });
 
-test("timeline exposes all 37 credentialing requirements in sequence",()=>{
+test("timeline retains all 37 requirements, but organizes phase-two tasks by purpose",()=>{
   const tasks=[...timeline.matchAll(/<Task id="([^"]+)" number=\{(\d+)\} title="([^"]+)"/g)]
     .map((match)=>({id:match[1],number:Number(match[2]),title:match[3]}));
   assert.equal(tasks.length,37);
-  assert.deepEqual(tasks.map((task)=>task.number),Array.from({length:37},(_,index)=>index+1));
-  assert.deepEqual(tasks.map((task)=>task.id),[
-    "ga","routing","district-review","red-intake","account",
-    "pathways-intro","our-statements","application","fee","uploads","education","references","orientation",
-    "doctrine","regional-orientation","uniquely-you","background","sit","dr",
-    "file-review","packet","committee","committee-composition","schedule","committee-prep","interview","interview-report",
-    "red-final","regional-board","dr-board","post-interview-packet","national-submit",
-    "national-review","national-vote","national-result","applicant-result","credential-issued"
-  ]);
+  assert.deepEqual(tasks.map(task=>task.number).sort((a,b)=>a-b),Array.from({length:37},(_,i)=>i+1));
+  assert.equal(new Set(tasks.map(task=>task.id)).size,37);
+  for(const id of ["application","uploads","fee","education","references","doctrine",
+    "background","sit","dr","pathways-intro","our-statements","orientation","regional-orientation","uniquely-you",
+    "packet","interview","interview-report","national-vote","credential-issued"]){
+      assert.ok(tasks.some(t=>t.id===id),id);
+  }
+  assert.match(timeline,/RequirementGroup id="application"/);
+  assert.match(timeline,/RequirementGroup id="assessment"/);
+  assert.match(timeline,/RequirementGroup id="learning"/);
 });
 
 test("applicant-owned and externally verified requirements stay visible",()=>{
@@ -78,8 +78,8 @@ test("applicant-owned and externally verified requirements stay visible",()=>{
     "Regional / Open Bible East pathway information",
     "Uniquely You profile"
   ]) assert.match(timeline,new RegExp(label.replace(/[.*+?^$\{\}()|[\]\\]/g,"\\$&")));
-  assert.match(timeline,/External \/ manual verification/);
-  assert.match(timeline,/External \/ Pathwright verification/);
+  assert.match(timeline,/externalTask\("education"/);
+  assert.match(timeline,/externalTask\("orientation"/);
 });
 
 test("conditional requirements remain visible instead of disappearing",()=>{

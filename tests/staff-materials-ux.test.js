@@ -27,7 +27,7 @@ test("admin loads submitted forms and uploads instead of placeholder instruction
   assert.match(timeline,/new Set\(initialStep\?\[initialStep\]:\[\]\)/);
   assert.match(timeline,/aria-expanded={!collapsed}/);
   assert.match(timeline,/credential-phase-toggle-icon/);
-  assert.match(timeline,/\["entry"\]:\[\]/);
+  assert.match(timeline,/STAFF_PHASE_KEYS\.filter\(key=>key!==activePhase\)/);
   assert.doesNotMatch(timeline,/credential-phase-controls|Collapse phase −|Collapse all phases/);
   const css=read("apps/web/src/staff/staff-form-review.css");
   assert.match(css,/\.credential-phase \.credential-phase-head \{/);
