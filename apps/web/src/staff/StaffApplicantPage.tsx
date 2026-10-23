@@ -84,7 +84,7 @@ export default function StaffApplicantPage(){
         <Link className="back-link" to="/staff">← Applicants</Link>
         <h1>{row.applicantName}</h1>
         {legal && legal.toLowerCase()!==row.applicantName.toLowerCase()&&<p className="staff-overview-legal muted">Legal name: {legal}</p>}
-        <p className="staff-overview-meta">{[row.credentialTypeName,row.regionName,row.districtName].filter(Boolean).join(" · ")}</p>
+        <p className="staff-overview-meta">{[row.credentialTypeName,row.regionName,row.districtName].filter(Boolean).join(" · ")}{row.pathwayVersionLabel&&<span className="staff-overview-version"> · Pathway {row.pathwayVersionLabel}</span>}</p>
         <div className="staff-overview-contact">
           {row.email&&<a href={"mailto:"+row.email}>{row.email}</a>}
           {details?.phone&&<a href={"tel:"+details.phone.replace(/[^\d+]/g,"")}>{details.phone}</a>}
