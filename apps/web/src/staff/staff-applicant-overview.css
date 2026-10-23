@@ -67,3 +67,28 @@
   .staff-applicant-avatar {display:none;}
   .staff-attention-row {gap:6px 9px;padding:10px;}
 }
+
+
+/* Activity is intentionally collapsed. It supplies a short audit trail without
+ * forcing another full-height card above the applicant's active work. */
+.staff-recent-activity {
+  margin:0 0 14px;
+  border:1px solid var(--obe-line);
+  background:var(--obe-paper);
+  border-radius:10px;
+  overflow:hidden;
+}
+.staff-recent-activity summary {
+  padding:10px 14px;
+  color:var(--obe-navy);
+  font-size:var(--obe-type-body-sm);
+  font-weight:750;
+  cursor:pointer;
+}
+.staff-recent-activity summary:focus-visible { outline:2px solid var(--obe-navy);outline-offset:-3px; }
+.staff-recent-activity summary small { color:var(--obe-muted);font-weight:600;margin-left:7px; }
+.staff-recent-activity ol { margin:0;padding:5px 14px 10px 30px;border-top:1px solid var(--obe-line); }
+.staff-recent-activity li { padding:7px 0;line-height:1.5; }
+.staff-recent-activity li+li { border-top:1px solid var(--obe-line); }
+.staff-recent-activity li>span { color:var(--obe-ink);font-size:var(--obe-type-body-sm); }
+.staff-recent-activity li>time { display:block;color:var(--obe-muted);font-size:var(--obe-type-label); }
