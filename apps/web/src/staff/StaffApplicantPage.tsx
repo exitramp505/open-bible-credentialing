@@ -8,6 +8,7 @@ import {staffApplicantAttention} from "@shared/staff-admin-model.js";
 import ApplicantCredentialingTimeline from "./ApplicantCredentialingTimeline";
 import CredentialingPhaseTrack from "./CredentialingPhaseTrack";
 import ApplicantPortrait from "./ApplicantPortrait";
+import {getStaffExternalVerifications,type StaffExternalVerification} from "../lib/staffExternalVerifications";
 import "./staff-applicant-overview.css";
 
 export default function StaffApplicantPage(){
@@ -18,6 +19,7 @@ export default function StaffApplicantPage(){
   const [row,setRow]=useState<LiveStaffApplicantRow|null|undefined>(undefined);
   const [details,setDetails]=useState<LiveStaffApplicant|null>(null);
   const [references,setReferences]=useState<StaffReferenceRow[]>([]);
+  const [external,setExternal]=useState<StaffExternalVerification[]>([]);
   const [referencesError,setReferencesError]=useState("");
   const [signedIn,setSignedIn]=useState(true);
   const [error,setError]=useState("");
@@ -30,12 +32,14 @@ export default function StaffApplicantPage(){
     setFocusRequest(value=>value+1);
   }
   async function refresh(){
-    const [rows,refs]=await Promise.all([
+    const [rows,refs,verifications]=await Promise.all([
       getStaffApplicantQueue(),
-      getStaffApplicantReferences(id).catch(()=>null)
+      getStaffApplicantReferences(id).catch(()=>null),
+      getStaffExternalVerifications(id).catch(()=>null)
     ]);
     setRow(rows.find(item=>item.applicationId===id)||null);
     if(refs)setReferences(refs);
+    if(verifications)setExternal(verifications);
     // Keep the applicant detail and overview in sync after staff actions.
     try {setDetails(await getStaffApplicant(id));} catch {/* timeline displays errors in its own panel */}
   }
@@ -58,6 +62,7 @@ export default function StaffApplicantPage(){
         void getStaffApplicantReferences(id).then(refs=>{
           if(current){setReferences(refs);setReferencesError("");}
         }).catch(err=>{if(current)setReferencesError(err instanceof Error?err.message:"Reference details unavailable.");});
+        void getStaffExternalVerifications(id).then(records=>{if(current)setExternal(records);}).catch(()=>undefined);
       } catch(err) {
         if(current){setError(err instanceof Error?err.message:"Could not load this credentialing file.");setRow(null);}
       }
@@ -67,7 +72,7 @@ export default function StaffApplicantPage(){
 
   const progress=useMemo(()=>row?credentialingProgress(row):null,[row]);
   const next=useMemo(()=>row?nextApplicantAction(row):null,[row]);
-  const attention=useMemo(()=>row?staffApplicantAttention(row,references,next):[],[row,references,next]);
+  const attention=useMemo(()=>row?staffApplicantAttention(row,references,next,external):[],[row,references,next,external]);
   const visibleAttention=showAllAttention?attention:attention.slice(0,4);
   const attentionLabel=next?actionAttentionLabel(next.attention):null;
 
@@ -135,6 +140,14 @@ export default function StaffApplicantPage(){
         <p className="muted">Review externally tracked requirements in the workflow below; these may still need confirmation.</p>
       </section>}
     {referencesError&&<p className="muted staff-overview-caveat">Confidential reference detail is unavailable for this staff session; other statuses remain visible.</p>}
+    {Boolean(details?.history?.length)&&<details className="staff-recent-activity">
+      <summary>Recent activity <small>{details?.history?.length||0} events</small></summary>
+      <ol>{[...(details?.history||[])].sort((a,b)=>new Date(b.at).getTime()-new Date(a.at).getTime())
+        .slice(0,6).map((event,index)=><li key={event.at+"-"+index}>
+          <span>{prettyWorkflow(event.action).replace(/^Red /,"RED ")}</span>
+          <time dateTime={event.at}>{new Date(event.at).toLocaleString()}</time>
+        </li>)}</ol>
+    </details>}
 
     <ApplicantCredentialingTimeline
       row={row}
