@@ -12,3 +12,11 @@ test("export generates a real PDF Blob rather than invoking browser print",()=>{
   assert.match(source,/embedded\.push\(\{name:label,bytes:/);
   assert.doesNotMatch(source,/window\.print\(/);
 });
+
+test("on-screen frozen packet cover presents the secured applicant photo",()=>{
+  const code=fs.readFileSync(new URL("../apps/web/src/staff/InterviewPacketView.tsx",import.meta.url),"utf8");
+  assert.match(code,/credentialing-uploads/);
+  assert.match(code,/URL\.createObjectURL\(data\)/);
+  assert.match(code,/packet-cover-photo/);
+  assert.match(code,/URL\.revokeObjectURL\(url\)/);
+});

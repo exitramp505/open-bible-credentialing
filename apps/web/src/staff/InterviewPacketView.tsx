@@ -2,6 +2,7 @@ import { useEffect, useState, type ReactNode } from "react";
 import { Link, useParams } from "react-router-dom";
 import {downloadInterviewPacketPdf} from "../lib/interviewPdfExport";
 import {packetPublicFields} from "@shared/interview-pdf-core.js";
+import {requireSupabase} from "../lib/supabase";
 import {
   getStaffInterviewPacket,
   openPacketDocument,
@@ -92,6 +93,7 @@ export default function InterviewPacketView() {
   const [error, setError] = useState("");
   const [exporting,setExporting] = useState(false);
   const [exportStatus,setExportStatus] = useState("");
+  const [coverPhotoUrl,setCoverPhotoUrl] = useState<string|null>(null);
 
   useEffect(() => {
     let current = true;
@@ -101,6 +103,22 @@ export default function InterviewPacketView() {
       .finally(() => { if (current) setLoading(false); });
     return () => { current = false; };
   }, [packetId]);
+
+  useEffect(()=>{
+    if(!packet)return;
+    const photos=packet.snapshot.documents.filter((item)=>item.kind==="photo" && item.storagePath);
+    const photo=photos[photos.length-1];
+    if(!photo)return;
+    let active=true;
+    let url:string|null=null;
+    void requireSupabase().storage.from("credentialing-uploads").download(photo.storagePath)
+      .then(({data,error})=>{
+        if(error||!data||!active)return;
+        url=URL.createObjectURL(data);
+        setCoverPhotoUrl(url);
+      }).catch(()=>undefined);
+    return ()=>{active=false;setCoverPhotoUrl(null);if(url)URL.revokeObjectURL(url);};
+  },[packet]);
 
   async function openDocument(document: PacketDocument) {
     setError("");
@@ -142,6 +160,10 @@ export default function InterviewPacketView() {
     <article className="packet-sheet">
       <header className="packet-cover">
         <img src="/brand/obe-east-wordmark.webp" alt="Open Bible East" />
+        {coverPhotoUrl&&<figure className="packet-cover-photo">
+          <img src={coverPhotoUrl} alt={"Applicant portrait for "+applicantName}/>
+          <figcaption>Applicant photo</figcaption>
+        </figure>}
         <p className="packet-confidential">{snapshot.confidentiality}</p>
         <h1>Credential Applicant Interview Packet</h1>
         <h2>{applicantName}</h2>
