@@ -105,7 +105,18 @@ export function referenceSubmissionAnswers(templateKey,answers){
 }
 
 export function referenceSectionErrors(templateKey,answers,section){
+  // A skipped 1-10 scale item must be an intentional "not observed" choice,
+  // not an accidentally empty answer. Keep the stored/source schema unchanged:
+  // the explicit not-observed choice still becomes an unscored blank on submit.
+  const ratingsToChoose=section.questions
+    .filter(question=>question.type==="rating" && visibleReferenceQuestion(question,answers))
+    .filter(question=>{
+      const value=answers?.[question.key];
+      return value===null || value===undefined || value==="";
+    })
+    .map(question=>`${question.label} needs a rating or "I haven't observed this".`);
   const submitted=referenceSubmissionAnswers(templateKey,answers);
-  const validation=validateReferenceAnswers(templateKey,submitted);
-  return validation.filter(error=>section.questions.some(question=>error.startsWith(question.label+" ")));
+  const validation=validateReferenceAnswers(templateKey,submitted)
+    .filter(error=>section.questions.some(question=>error.startsWith(question.label+" ")));
+  return [...ratingsToChoose,...validation];
 }
