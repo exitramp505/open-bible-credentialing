@@ -19,6 +19,7 @@ import InterviewCommitteePanel from "./InterviewCommitteePanel";
 import InterviewWorkspacePanel from "./InterviewWorkspacePanel";
 import ApplicantNotesPanel from "./ApplicantNotesPanel";
 import ApplicationFeeReviewPanel from "./ApplicationFeeReviewPanel";
+import ApplicantStatementReflectionsPanel from "./ApplicantStatementReflectionsPanel";
 import {getStaffApplicationFeeStatus,type ApplicationFeeStatus} from "../lib/applicationFee";
 
 const AttentionTaskContext=createContext<string|null>(null);
@@ -201,6 +202,8 @@ export default function ApplicantCredentialingTimeline({
   const canSitDecide=roles.has("red");
   const canBackgroundReports=canManage||roles.has("regional_administrator")||roles.has("red");
   const canResolveDoctrineRed=roles.has("national_administrator")||roles.has("credentialing_manager")||roles.has("regional_administrator")||roles.has("red");
+  const canReviewStatements=staff.roles.some(assigned=>assigned.role==="national_administrator"
+    ||(["credentialing_manager","regional_administrator","red"].includes(assigned.role)&&assigned.regionId===row.regionId));
   const canVerifyApplicationFee=staff.roles.some((assigned)=>
     assigned.role==="national_administrator" ||
     (["credentialing_manager","regional_administrator","red"].includes(assigned.role) && assigned.regionId===row.regionId)
@@ -363,7 +366,11 @@ export default function ApplicantCredentialingTimeline({
 
     <Phase title="Phase 2 · Applicant requirements" subtitle="Everything the candidate and regional team must complete before the credential interview can be prepared.">
       <Task id="pathways-intro" number={6} title="Pathways to Credentials introduction" owner="Applicant" status="External / pathway verification" tone="manual" open={open.has("pathways-intro")} onToggle={()=>toggle("pathways-intro")}><p className="muted">The applicant completes the introductory Pathways to Credentials section that explains the credentialing journey and expectations.</p></Task>
-      <Task id="our-statements" number={7} title="Our Statements" owner="Applicant" status="External / pathway verification" tone="manual" open={open.has("our-statements")} onToggle={()=>toggle("our-statements")}><p className="muted">The applicant reviews Open Bible's statements and foundational beliefs before moving into the formal credential application.</p></Task>
+      <Task id="our-statements" number={7} title="Our Statements" owner="Applicant" status="Written reflections" tone="active" open={open.has("our-statements")} onToggle={()=>toggle("our-statements")}>
+        {canReviewStatements
+          ?<ApplicantStatementReflectionsPanel applicationId={row.applicationId}/>
+          :<p className="muted">The credentialing office reviews the applicant's written responses to the readings.</p>}
+      </Task>
       <Task id="application" number={8} title="Application for Ministerial Credentials" owner="Applicant" status={requirementStatus(row,"application")} open={open.has("application")} onToggle={()=>toggle("application")}><p className="muted">The applicant completes the full ministerial credential application in their pathway. Staff normally only needs to review it once submitted.</p></Task>
       <Task id="fee" number={9} title="Application fee" owner="Applicant / credentialing staff"
         status={applicationFee?.status==="verified"?"Complete":applicationFee?.status==="reported"?"Payment reported · verify":applicationFee?.status==="needs_follow_up"?"Follow-up needed":"Awaiting payment"}

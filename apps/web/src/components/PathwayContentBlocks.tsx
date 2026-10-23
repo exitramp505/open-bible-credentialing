@@ -128,11 +128,10 @@ export function PathwayContentBlockView({ block }: { block: PathwayContentBlockL
   }
 
   if (block.blockType === "acknowledgement") {
-    return (
-      <aside className="pathway-content-acknowledgement">
-        <p>{asText(content.text) || "I have reviewed this material."}</p>
-      </aside>
-    );
+    // The meaningful action is the Complete & Continue control at page end.
+    // Introductory filler ("I am ready to begin…") is not a form response;
+    // do not show it as a second, noninteractive card.
+    return null;
   }
 
   return null;

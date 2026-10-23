@@ -5,9 +5,9 @@
 
 **Upstream design authority:** [CMC Pathway STYLE-GUIDE.md](https://github.com/exitramp505/CMC-Pathway/blob/main/STYLE-GUIDE.md) and [CMC token foundation](https://github.com/exitramp505/CMC-Pathway/blob/main/styles/01-design-foundation.css), at CMC reference commit `920c8fce7701d1ba4b74a9d7196e112406ae2d28`.
 
-The shared design language is **warm sand + slate + amber + sage**, with Montserrat. CMC is the source of truth for platform color, type, spacing, control sizes, focus and component behaviors. Credentialing should maintain its own Open Bible East wordmark, information architecture and process-specific layouts; do not copy CMC's page structure just to match visually.
+The shared design language is **warm sand + slate + amber + calm progress accents**, with Montserrat. **Credentialing-specific palette exception (October 23, 2026):** The owner does not want CMC's mint/teal sage anywhere in Credentialing. Credentialing deliberately replaces it with warm stone for success/progress, and uses amber/slate for focus and contrast. CMC Pathway itself is unchanged. CMC is the source of truth for platform color, type, spacing, control sizes, focus and component behaviors. Credentialing should maintain its own Open Bible East wordmark, information architecture and process-specific layouts; do not copy CMC's page structure just to match visually.
 
-Credentialing imports the shared CMC tokens from `apps/web/src/cmc-design-tokens.css`. Existing `--obe-*` names in `styles.css` are semantic aliases of those tokens, so existing views inherit updates. When CMC's canonical tokens change, synchronize that one file and verify `tests/platform-design-contract.test.js` before publishing. This is a manually synchronized token contract, **not** an automatic shared package.
+Credentialing imports the shared CMC tokens from `apps/web/src/cmc-design-tokens.css`. Existing `--obe-*` names in `styles.css` are semantic aliases; the legacy `--obe-sage` name now resolves to **warm stone**, not mint. **Do not sync CMC's mint/teal colors into Credentialing.** Typography, spacing, radii and the remaining colors stay aligned. When CMC's canonical tokens change, synchronize that one file and verify `tests/platform-design-contract.test.js` before publishing. This is a manually synchronized token contract, **not** an automatic shared package.
 
 This document keeps the interface visually coherent as features are added by different developers or AI coding sessions.
 
@@ -88,8 +88,8 @@ Match the canonical CMC palette through `--obe-*` aliases:
 | `--cmcPaper` `#fffaf1` | `--obe-paper` | Cards, forms, reading surfaces |
 | `--cmcEmber` `#ea9f43` | `--obe-gold` | Primary controls, attention borders, accents |
 | `--cmcEmberText` `#935312` | `--obe-gold-text` | Readable amber-toned text on light panels |
-| `--cmcSage` `#4da79c` | `--obe-sage` | Positive/progress fills |
-| `--cmcSageText` `#236f68` | `--obe-ok` | Accessible success text |
+| Credentialing-only `--cmcSage` `#b7a78a` | `--obe-sage` | Warm-stone progress and completion fills; **no mint/teal** |
+| Credentialing-only `--cmcSageText` `#51493c` | `--obe-ok` | Readable completion text |
 | `--cmcTextMuted` `#607078` | `--obe-muted` | Supporting text |
 
 **Primary buttons use ember/amber with dark ink text**, including hover/focus. **Text on bright sage uses ink**, not white. Never use bright amber as tiny text on light cards; use `--obe-gold-text`. Slate is a structural color rather than the default button color. Errors remain red and include textual guidance. Do not add independent palettes inside pathway, staff or form CSS.
@@ -133,9 +133,9 @@ At narrower widths:
 - stack rather than shrink important text; 16px minimum for inputs and reading
 - let status pills move below titles
 - keep buttons and navigation targets at least 44×44px
-- provide a focus-visible 2px sage outline, and a keyboard skip-to-content link
+- provide a focus-visible 2px warm amber outline, and a keyboard skip-to-content link
 - do not make administrative forms rely on hover
-- use dark ink on amber/sage fills to retain readable contrast
+- use dark ink on amber/warm-stone fills to retain readable contrast
 - preserve purpose-built form, packet, and pathway layouts rather than force a CMC page clone
 
 
@@ -264,7 +264,11 @@ reset the server deadline, discard pending answer saves, or change question obje
 The timer, responses, and submission/expiry logic stay in `DoctrineAssessment`.
 The assessment navigation helper only groups the original question objects.
 
-Use amber for the next action, sage plus a text label for completed work, and slate
+Use amber for the next action, warm stone plus a text label for completed work, and slate
 for structure. Uploaded documents use secondary replacement controls; reference
 status, reminder history and replacement controls remain progressively disclosed.
 Do not reintroduce dashboard percentages or a second learning statistics panel.
+
+## Our Statements responses
+
+Each of the five readings in **Our Statements** now asks for a brief applicant reflection and offers an optional question/concern field. Drafts autosave; a substantive response is required before a new completion. These are learning responses, **not** substitutes for the formal affirmations in the ministerial application. Region-scoped credentialing administrators may read the responses in the applicant file; unrelated users may not. Generic noninteractive 'I am ready to begin' acknowledgement cards should not appear in learning pages.

@@ -4,7 +4,7 @@
  *   STYLE-GUIDE.md and styles/01-design-foundation.css
  * CMC reference commit: 920c8fce7701d1ba4b74a9d7196e112406ae2d28
  *
- * This is the token contract, not a copy of CMC's layout styles.
+ * This follows CMC's layout/type contract with an explicit Credentialing-only warm-stone exception for its mint/teal sage accent.
  * When CMC updates the canonical foundation, synchronize these values
  * and run tests/platform-design-contract.test.js.
  */
@@ -17,8 +17,9 @@
   --cmcEmber: #ea9f43;
   --cmcEmberText: #935312;
   --cmcEmberHover: #f1b45f;
-  --cmcSage: #4da79c;
-  --cmcSageText: #236f68;
+  /* Credentialing-only exception: warm stone replaces mint/teal progress. */
+  --cmcSage: #b7a78a;
+  --cmcSageText: #51493c;
   --cmcTextMuted: #607078;
   --cmcBorder: rgba(41,61,72,.16);
   --cmcBorderStrong: rgba(41,61,72,.26);
@@ -27,7 +28,7 @@
   --cmcRadiusCard: 24px;
   --cmcRadiusHero: 32px;
   --cmcTouchTarget: 44px;
-  --cmcFocusRing: 2px solid var(--cmcSage);
+  --cmcFocusRing: 2px solid var(--cmcEmberText);
 
   --cmc-type-micro: 10px;
   --cmc-type-label: 12px;
