@@ -146,7 +146,7 @@ export default function LiveUploads() {
 
   return (
     <div className="wrap page-shell page-form">
-      <ApplicantPageHeader title={<>Upload documents</>} eyebrow={<>{context.displayId} · Uploads</>}>
+      <ApplicantPageHeader title={<>Upload documents</>} eyebrow={<>Credentialing pathway · Uploads</>}>
         <p className="lede">
           Add the documents needed for your credential file. Files are stored privately and are available only to authorized credentialing staff.
         </p>

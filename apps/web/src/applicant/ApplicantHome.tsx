@@ -55,7 +55,7 @@ export default function ApplicantHome() {
 
   return (
     <div className="wrap">
-      <p className="eyebrow">{mine.displayId}</p>
+      <p className="eyebrow">Credentialing pathway</p>
       <h1>Welcome, {session.name}.</h1>
       <p className="lede">
         {STATE_LABELS[mine.workflowState]}. Complete the open items below. Staff will see each one as

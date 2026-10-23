@@ -151,7 +151,7 @@ export default function LiveMinisterialApplication() {
   if (context.applicationFormStatus === "submitted") {
     return (
       <div className="wrap page-shell page-form">
-        <p className="eyebrow">{context.displayId}</p>
+        <p className="eyebrow">Credentialing pathway</p>
         <h1>Application submitted</h1>
         <p className="lede">Your next credentialing section is Uploads.</p>
         <Link className="btn btn-primary" to="/me/uploads">
@@ -164,7 +164,7 @@ export default function LiveMinisterialApplication() {
   if (context.workflowState !== "active_pathway") {
     return (
       <div className="wrap page-shell page-form">
-        <p className="eyebrow">{context.displayId}</p>
+        <p className="eyebrow">Credentialing pathway</p>
         <h1>Your application is not open yet.</h1>
         <p className="muted">This step opens after the RED approves your file and you claim your invitation.</p>
         <Link to="/me">Return to my pathway</Link>
@@ -235,7 +235,7 @@ export default function LiveMinisterialApplication() {
 
   return (
     <div className="wrap page-shell page-form">
-      <ApplicantPageHeader title={<>Application for Ministerial Credentials</>} eyebrow={<>{context.displayId} · Application</>}>
+      <ApplicantPageHeader title={<>Application for Ministerial Credentials</>} eyebrow={<>Credentialing pathway · Application</>}>
         <p className="lede">Complete this application at your own pace. Your answers save automatically as you work.</p>
       </ApplicantPageHeader>
 

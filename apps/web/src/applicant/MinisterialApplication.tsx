@@ -100,7 +100,7 @@ export default function MinisterialApplication() {
   if (requirement?.status === "complete") {
     return (
       <div className="wrap">
-        <p className="eyebrow">{application.displayId}</p>
+        <p className="eyebrow">Credentialing pathway</p>
         <h1>Application submitted</h1>
         <p className="lede">
           Your Application for Ministerial Credentials is complete. Your next pathway section is
@@ -116,7 +116,7 @@ export default function MinisterialApplication() {
   if (application.workflowState !== "active_pathway") {
     return (
       <div className="wrap">
-        <p className="eyebrow">{application.displayId}</p>
+        <p className="eyebrow">Credentialing pathway</p>
         <h1>Your application is not open yet.</h1>
         <p className="muted">This step opens after the RED approves your file and you claim your invitation.</p>
         <Link to="/me">Return to my pathway</Link>
@@ -166,7 +166,7 @@ export default function MinisterialApplication() {
 
   return (
     <div className="wrap">
-      <p className="eyebrow">{application.displayId} · Application</p>
+      <p className="eyebrow">Credentialing pathway · Application</p>
       <h1>Application for Ministerial Credentials</h1>
       <p className="lede">
         Complete this application at your own pace. Your answers save automatically as you work.

@@ -112,7 +112,7 @@ export default function Invite() {
         </ApplicantPageHeader>
         <form className="card auth-card" onSubmit={onLocalSubmit}>
           <p className="muted">
-            {name} · {application.displayId}
+            {name}
             {application.regionCode ? ` · ${regionLabel(application.regionCode)}` : ""}
             {application.credentialType && application.credentialType !== "unassigned"
               ? ` · ${credentialTypeLabel(application.credentialType)}`
