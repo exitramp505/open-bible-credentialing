@@ -63,7 +63,7 @@ export default function StaffHome() {
     return scoped.filter((row) => {
       if (regionFilter !== "all" && row.regionCode !== regionFilter) return false;
       if (query) {
-        const hay = `${row.name} ${row.displayId} ${row.districtName || ""} ${row.regionCode || ""}`.toLowerCase();
+        const hay = `${row.name} ${row.districtName || ""} ${row.regionCode || ""}`.toLowerCase();
         if (!hay.includes(query.toLowerCase())) return false;
       }
       return fileBucket(row.workflowState) === tab;
@@ -135,8 +135,7 @@ export default function StaffHome() {
                   </Link>
                   <div className="meta">
                     {regionLabel(row.regionCode)}
-                    {row.districtName ? ` · ${row.districtName}` : ""} · {credentialTypeLabel(row.credentialType)} ·{" "}
-                    {row.displayId}
+                    {row.districtName ? ` · ${row.districtName}` : ""} · {credentialTypeLabel(row.credentialType)}
                   </div>
                   {row.needsRegion && (
                     <p className="region-flag">

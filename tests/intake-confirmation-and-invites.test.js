@@ -40,8 +40,8 @@ test("applicant confirmation does not expose staff-only warnings, numbers or but
 
 test("the completed intake form starts with applicant contact and never guesses a district", () => {
   const staff = source("apps/web/src/staff/ApplicantCredentialingTimeline.tsx");
-  assert.match(staff, /<h3>Applicant contact<\/h3>/);
-  assert.match(staff, /row\.workflowState==="invited"\?\["ga","account"\]/);
+  assert.match(staff, /<ResponseSection title="Applicant contact">/);
+  assert.match(staff, /new Set\(initialStep\?\[initialStep\]:\[\]\)/);
   assert.match(staff, /setDistrictId\(next\.districtId\|\|""\)/);
   assert.doesNotMatch(staff, /next\.districtOptions\[0\]/);
 });

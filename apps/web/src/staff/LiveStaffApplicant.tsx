@@ -162,7 +162,7 @@ export default function LiveStaffApplicant() {
 
   return <div className="wrap wide">
     <div className="dash-head">
-      <div><p className="eyebrow">{row.displayId} · {row.regionName || "Region pending"}</p><h1>{row.applicantName}</h1><p className="muted">{row.email}{row.phone ? ` · ${row.phone}` : ""}</p></div>
+      <div><p className="eyebrow">{row.regionName || "Region pending"}</p><h1>{row.applicantName}</h1><p className="muted">{row.email}{row.phone ? ` · ${row.phone}` : ""}</p></div>
       <div><Link className="btn btn-secondary" to="/staff">Back to applicants</Link></div>
     </div>
 

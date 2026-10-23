@@ -255,7 +255,7 @@ export default function ApplicantManagementCard({
     <header className="applicant-head">
       <div>
         <h2 className="applicant-card-name">{row.applicantName}</h2>
-        <div className="meta">{row.regionName||"Region not set"}{row.districtCode?" · "+row.districtCode:""}{" · "}{row.credentialTypeName||"Credential type pending"}{" · "}{row.displayId}</div>
+        <div className="meta">{row.regionName||"Region not set"}{row.districtCode?" · "+row.districtCode:""}{" · "}{row.credentialTypeName||"Credential type pending"}</div>
         <div className="muted">{row.email}</div>
         {row.hasOpenException&&<p className="region-flag">Additional regional review required</p>}
       </div>

@@ -457,7 +457,7 @@ export default function StaffApplicant() {
       <header className="manage-id">
         <div>
           <p className="eyebrow">
-            {roleLabel(session)} · {row.displayId}
+            {roleLabel(session)}
           </p>
           <h1>{nameOf(row)}</h1>
           <p className="manage-meta">
