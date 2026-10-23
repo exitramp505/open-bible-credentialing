@@ -31,7 +31,7 @@ test("candidate pages omit internal form numbers in headings, cards and navigati
 test("previews direct applicants to the live site without exposing server credentials", () => {
   const doctrine = read("apps/web/src/applicant/DoctrineAssessment.tsx");
   const backend = read("netlify/functions/doctrine-action.js");
-  assert.match(doctrine, /const previewHost = .*deploy/);
+  assert.match(doctrine, /const previewHost = .*netlify/);
   assert.match(doctrine, /href=\{LIVE_DOCTRINE_URL\}/);
   assert.match(doctrine, /if \(previewHost\) return/);
   assert.match(backend, /context\.deploy\.context !== "production"/);
