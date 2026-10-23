@@ -1,19 +1,32 @@
 /**
- * Presentation-only chunks. Preserve the original question objects, order and keys.
- * @template {{ id: string, questionType: string, sortOrder: number, topicLabel: string }} T
- * @param {T[]} questions
- * @returns {{ key: string, title: string, questions: T[] }[]}
+ * Candidate navigation groups objective questions and the related essay by
+ * their original doctrine topic, without changing question IDs or stored order.
+ * The source assessment may list essays after all objective questions.
  */
 export function doctrineSections(questions) {
   const sections = [];
-  for (const question of questions) {
-    const previous = sections[sections.length - 1];
-    if (question.questionType === "objective" && previous?.questions[0].questionType === "objective" && previous.questions.length < 5) {
-      previous.questions.push(question);
-      previous.title = `Questions ${previous.questions[0].sortOrder}–${question.sortOrder}`;
-    } else {
-      sections.push({ key: question.id, title: question.questionType === "essay" ? `${question.topicLabel} · Essay` : `Question ${question.sortOrder}`, questions: [question] });
+  const byTopic = new Map();
+  for (const question of [...questions].sort((a, b) => a.sortOrder - b.sortOrder)) {
+    const topic = String(question.topicKey || question.topicLabel || question.id).trim().toLowerCase();
+    let section = byTopic.get(topic);
+    if (!section) {
+      section = { key: topic, title: question.topicLabel || "Doctrine topic", questions: [] };
+      byTopic.set(topic, section);
+      sections.push(section);
     }
+    section.questions.push(question);
   }
   return sections;
+}
+
+/** An honest partial answer counts as attempted, not a forced wrong selection. */
+export function doctrineAnswerStatus(question, answer) {
+  if (question.questionType === "objective") {
+    return (answer?.selectedOptionKeys?.length || 0) > 0 ? "answered" : "unanswered";
+  }
+  const text = String(answer?.essayText || "").trim();
+  if (!text && !answer?.essayOptionKey) return "unanswered";
+  if (!answer?.essayOptionKey) return "choose_option";
+  if (!text) return "needs_response";
+  return "answered";
 }

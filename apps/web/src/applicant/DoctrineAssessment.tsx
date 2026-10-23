@@ -1,4 +1,4 @@
-import { doctrineSections } from "@shared/doctrine-navigation.js";
+import { doctrineSections, doctrineAnswerStatus } from "@shared/doctrine-navigation.js";
 import { publicPathwayTitle } from "@shared/public-labels.js";
 import ApplicantStepNavigation from "../components/ApplicantStepNavigation";
 import ApplicantPageHeader from "../components/ApplicantPageHeader";
@@ -26,11 +26,9 @@ function emptyAnswer(): DoctrineResponse {
 }
 
 function formatRemaining(ms: number) {
-  const safe = Math.max(0, Math.floor(ms / 1000));
-  const hours = Math.floor(safe / 3600);
-  const minutes = Math.floor((safe % 3600) / 60);
-  const seconds = safe % 60;
-  return `${hours}:${String(minutes).padStart(2, "0")}:${String(seconds).padStart(2, "0")}`;
+  const minutesLeft = Math.ceil(Math.max(0, ms) / 60000);
+  const hours = Math.floor(minutesLeft / 60);
+  return hours + ":" + String(minutesLeft % 60).padStart(2, "0");
 }
 
 function statusText(status: string, resultCode: string) {
@@ -53,10 +51,17 @@ export default function DoctrineAssessment() {
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
   const [notice, setNotice] = useState("");
+  const [submitConfirm, setSubmitConfirm] = useState(false);
+  const [saveState, setSaveState] = useState<"saved" | "saving" | "error">("saved");
+  const [lastSavedAt, setLastSavedAt] = useState<string | null>(null);
   const [sectionIndex, setSectionIndex] = useState(0);
   const sectionHeading = useRef<HTMLHeadingElement>(null);
   const [now, setNow] = useState(Date.now());
   const saveTimers = useRef<Map<string, ReturnType<typeof setTimeout>>>(new Map());
+  const saveQueue = useRef<Map<string, Promise<void>>>(new Map());
+  const saveVersion = useRef<Map<string, number>>(new Map());
+  const dirtyQuestions = useRef<Set<string>>(new Set());
+  const failedQuestions = useRef<Set<string>>(new Set());
   const preExpiryFlushed = useRef(false);
   const timeoutSubmitted = useRef(false);
 
@@ -112,16 +117,15 @@ export default function DoctrineAssessment() {
   const reviewing = sectionIndex >= sections.length;
   const activeSection = sections[sectionIndex];
   function answered(question: DoctrineQuestion) {
-    const answer = answers[question.id] || emptyAnswer();
-    return question.questionType === "objective"
-      ? answer.selectedOptionKeys.length === (question.expectedSelectionCount || 0)
-      : Boolean(answer.essayOptionKey && answer.essayText.trim());
+    return doctrineAnswerStatus(question, answers[question.id] || emptyAnswer()) === "answered";
   }
-  function moveToSection(index: number) {
+  function moveToSection(index: number, questionId?: string) {
+    setSubmitConfirm(false);
     setSectionIndex(index);
     requestAnimationFrame(() => {
-      sectionHeading.current?.focus();
-      sectionHeading.current?.scrollIntoView({ block: "start" });
+      const target = questionId ? document.getElementById("question-" + questionId) : sectionHeading.current;
+      target?.focus();
+      target?.scrollIntoView({ block: "start" });
     });
   }
   const attemptId = context?.attempt?.id || "";
@@ -129,40 +133,58 @@ export default function DoctrineAssessment() {
   const timeExpired = context?.attempt?.status === "in_progress" && Boolean(context.attempt.expiresAt) && remainingMs <= 0;
 
   const completion = useMemo(() => {
-    let complete = 0;
-    for (const question of questions) {
-      const answer = answers[question.id] || emptyAnswer();
-      if (question.questionType === "objective") {
-        if (answer.selectedOptionKeys.length === (question.expectedSelectionCount || 0)) complete += 1;
-      } else if (answer.essayOptionKey && answer.essayText.trim()) complete += 1;
-    }
-    return { complete, total: questions.length, ready: questions.length > 0 && complete === questions.length };
+    const missing = questions.filter((question) =>
+      doctrineAnswerStatus(question, answers[question.id] || emptyAnswer()) !== "answered"
+    );
+    return { complete: questions.length - missing.length, total: questions.length, missing };
   }, [answers, questions]);
 
-  async function persist(question: DoctrineQuestion, answer: DoctrineResponse) {
+  // Serialize writes for each question so an earlier autosave cannot overwrite
+  // the final answer during submission or a quick option switch.
+  async function persist(question: DoctrineQuestion, answer: DoctrineResponse, version: number) {
+    const id = question.id;
     if (!attemptId) return;
-    try {
+    const previous = saveQueue.current.get(id) || Promise.resolve();
+    const next = previous.catch(() => undefined).then(async () => {
       const savedAt = await saveDoctrineResponse(
-        attemptId,
-        question.id,
-        answer.selectedOptionKeys,
-        answer.essayOptionKey,
-        answer.essayText || null
+        attemptId, id, answer.selectedOptionKeys, answer.essayOptionKey, answer.essayText || null
       );
-      setAnswers((current) => ({ ...current, [question.id]: { ...current[question.id], savedAt } }));
+      if (saveVersion.current.get(id) === version) {
+        dirtyQuestions.current.delete(id);
+        failedQuestions.current.delete(id);
+        setLastSavedAt(savedAt);
+        setAnswers((current) => ({
+          ...current, [id]: { ...(current[id] || emptyAnswer()), savedAt }
+        }));
+      }
+      setSaveState(failedQuestions.current.size ? "error" : dirtyQuestions.current.size ? "saving" : "saved");
+    });
+    saveQueue.current.set(id, next);
+    try {
+      await next;
     } catch (err) {
+      failedQuestions.current.add(id);
+      setSaveState("error");
       setError(err instanceof Error ? err.message : "An answer could not be saved.");
+      throw err;
     }
   }
 
   function updateAnswer(question: DoctrineQuestion, next: DoctrineResponse, delay = 350) {
     if (timeExpired) return;
-    setAnswers((current) => ({ ...current, [question.id]: next }));
+    const version = (saveVersion.current.get(question.id) || 0) + 1;
+    saveVersion.current.set(question.id, version);
+    dirtyQuestions.current.add(question.id);
+    failedQuestions.current.delete(question.id);
+    setSaveState("saving");
+    setSubmitConfirm(false);
+    const latest = { ...next, savedAt: null };
+    setAnswers((current) => ({ ...current, [question.id]: latest }));
     const existing = saveTimers.current.get(question.id);
     if (existing) clearTimeout(existing);
     const timer = setTimeout(() => {
       saveTimers.current.delete(question.id);
-      void persist(question, next);
+      void persist(question, latest, version).catch(() => undefined);
     }, delay);
     saveTimers.current.set(question.id, timer);
   }
@@ -170,7 +192,11 @@ export default function DoctrineAssessment() {
   async function flushAnswers() {
     for (const timer of saveTimers.current.values()) clearTimeout(timer);
     saveTimers.current.clear();
-    await Promise.all(questions.map((question) => persist(question, answers[question.id] || emptyAnswer())));
+    const writes = questions.filter((q) => dirtyQuestions.current.has(q.id)).map((q) =>
+      persist(q, answers[q.id] || emptyAnswer(), saveVersion.current.get(q.id) || 0)
+    );
+    await Promise.all(writes);
+    if (failedQuestions.current.size || dirtyQuestions.current.size) throw new Error("Some answers could not be saved. Please retry.");
   }
 
   async function begin() {
@@ -180,6 +206,14 @@ export default function DoctrineAssessment() {
       await startDoctrineAttempt();
       preExpiryFlushed.current = false;
       timeoutSubmitted.current = false;
+      saveTimers.current.forEach((timer) => clearTimeout(timer));
+      saveTimers.current.clear();
+      saveQueue.current.clear();
+      saveVersion.current.clear();
+      dirtyQuestions.current.clear();
+      failedQuestions.current.clear();
+      setSaveState("saved");
+      setLastSavedAt(null);
       await refresh();
       setNow(Date.now());
     } catch (err) {
@@ -187,21 +221,24 @@ export default function DoctrineAssessment() {
     } finally { setBusy(false); }
   }
 
-  async function submit() {
-    if (!attemptId || busy) return;
-    if (!completion.ready) {
-      setError(`Complete all ${completion.total} assessment items before submitting. ${completion.total - completion.complete} remain.`);
+  async function submit(force = false) {
+    if (!attemptId || busy || timeExpired) return;
+    if (completion.missing.length > 0 && !force) {
+      setSubmitConfirm(true);
       return;
     }
-    setBusy(true); setError("");
+    setBusy(true); setError(""); setSubmitConfirm(false);
+    let sent = false;
     try {
       await flushAnswers();
+      sent = true;
       await submitDoctrineAttempt(attemptId);
       await refresh();
       setNotice("Your doctrine assessment has been submitted for review.");
     } catch (err) {
       setError(err instanceof Error ? err.message : "Could not submit the doctrine assessment.");
-      await refresh().catch(() => undefined);
+      // Do not overwrite an unsaved response with a server snapshot after a save failure.
+      if (sent) await refresh().catch(() => undefined);
     } finally { setBusy(false); }
   }
 
@@ -295,7 +332,7 @@ export default function DoctrineAssessment() {
   return (
     <div className="wrap wide page-shell page-workspace doctrine-workspace">
       <div className="dash-head sticky-work-header">
-        <div><p className="eyebrow">Doctrine · Attempt {context.attempt.attemptNumber}</p><h1>{publicPathwayTitle(context.assessment.title)}</h1><p className="muted flush-copy">{completion.complete} of {completion.total} items complete · Answers save automatically</p></div>
+        <div><p className="eyebrow">Doctrine · Attempt {context.attempt.attemptNumber}</p><h1>{publicPathwayTitle(context.assessment.title)}</h1><p className="muted flush-copy">{completion.complete} of {completion.total} answered</p></div>
         <div className={(remainingMs < 10 * 60 * 1000 ? "errors" : "card")+" timer-card"}><span className="label">Time remaining</span><div className="timer-value">{formatRemaining(remainingMs)}</div></div>
       </div>
 
@@ -303,8 +340,11 @@ export default function DoctrineAssessment() {
       {timeExpired && <div className="errors section-spaced">Time has expired. Your saved answers are being submitted.</div>}
       <details className="applicant-help assessment-instructions"><summary>Assessment instructions</summary><p>{context.assessment.instructions}</p></details>
       <div className="doctrine-layout">
-        <ApplicantStepNavigation label="Assessment sections" current={sectionIndex} onSelect={moveToSection}
-          items={[...sections.map((section) => ({ key: section.key, title: section.title, complete: section.questions.every(answered) })), { key: "review", title: "Final review" }]} />
+        <ApplicantStepNavigation label="Assessment topics" current={sectionIndex} onSelect={moveToSection} scrollCue
+          items={[...sections.map((section) => {
+            const missing = section.questions.filter((question) => !answered(question)).length;
+            return { key: section.key, title: section.title, complete: missing === 0, status: missing ? missing + " to review" : "Complete" };
+          }), { key: "review", title: "Final review", status: completion.missing.length ? completion.missing.length + " to review" : "Ready" }]} />
         <div className="doctrine-section-content">
           <h2 ref={sectionHeading} tabIndex={-1} className="doctrine-section-title">{reviewing ? "Review your assessment" : activeSection?.title}</h2>
 
@@ -313,9 +353,10 @@ export default function DoctrineAssessment() {
         const isObjective = question.questionType === "objective";
         return <section className="card question-card" key={question.id}>
           <p className="eyebrow">{question.topicLabel}</p>
-          <h3 id={`question-${question.id}`} className="question-title">{question.sortOrder}. {question.prompt}</h3>
+          <h3 id={`question-${question.id}`} tabIndex={-1} className="question-title">{question.sortOrder}. {question.prompt}</h3>
           {isObjective ? <>
-            <p className="muted">Select {question.expectedSelectionCount === 1 ? "one answer" : `${question.expectedSelectionCount} answers`}.</p>
+            {!/check all that apply|select (?:one|two|three|four|five|six|seven|eight|[0-9]+)/i.test(question.prompt) &&
+              <p className="muted">{question.expectedSelectionCount === 1 ? "Choose one answer." : "Check all that apply."}</p>}
             <div className="choice-list" role={question.expectedSelectionCount === 1 ? "radiogroup" : "group"} aria-labelledby={`question-${question.id}`}>
               {question.options.map((option) => {
                 const checked = answer.selectedOptionKeys.includes(option.key);
@@ -340,18 +381,18 @@ export default function DoctrineAssessment() {
               })}
             </div>
           </> : <>
-            {question.options.length > 1 && <div className="choice-list essay-choice-list" role="radiogroup" aria-labelledby={`question-${question.id}`}>{question.options.map((option) => <label key={option.key} className="choice-row"><input type="radio" name={`${question.id}-essay`} checked={answer.essayOptionKey === option.key} disabled={timeExpired || busy} onChange={() => updateAnswer(question, { ...answer, essayOptionKey: option.key }, 100)} className="choice-input" /><span><strong>Option {option.key}:</strong> {option.text}</span></label>)}</div>}
+            {question.options.length > 1 && <div className={"choice-list essay-choice-list" + (answer.essayOptionKey ? " has-choice" : "")} role="radiogroup" aria-labelledby={"question-" + question.id}>{question.options.map((option) => <label key={option.key} className={"choice-row essay-option" + (answer.essayOptionKey === option.key ? " selected" : "")}><input type="radio" name={question.id + "-essay"} checked={answer.essayOptionKey === option.key} disabled={timeExpired || busy} onChange={() => updateAnswer(question, { ...answer, essayOptionKey: option.key }, 100)} className="choice-input" /><span><strong>Option {option.key}:</strong> {option.text}</span></label>)}</div>}
             {question.options.length === 1 && <p><strong>{question.options[0].text}</strong></p>}
             <textarea
               aria-labelledby={`question-${question.id}`}
               value={answer.essayText}
-              disabled={timeExpired || busy}
-              placeholder="Write approximately one paragraph."
+              disabled={timeExpired || busy || (question.options.length > 1 && !answer.essayOptionKey)}
+              placeholder={question.options.length > 1 && !answer.essayOptionKey ? "Choose an essay question above to begin." : "Write approximately one paragraph."}
               onChange={(event) => updateAnswer(question, { ...answer, essayOptionKey: answer.essayOptionKey || question.options[0]?.key || null, essayText: event.target.value }, 350)}
               className="essay-response"
             />
           </>}
-          <p className="saved-copy">{answer.savedAt ? `Saved ${new Date(answer.savedAt).toLocaleTimeString()}` : "Not yet saved"}</p>
+          {doctrineAnswerStatus(question, answer) !== "answered" && <p className="doctrine-question-note">You may leave this unanswered and continue.</p>}
         </section>;
       })}
 
@@ -360,24 +401,76 @@ export default function DoctrineAssessment() {
         <button className="btn btn-primary" type="button" onClick={() => moveToSection(sectionIndex + 1)}>{sectionIndex === sections.length - 1 ? "Review answers" : "Next section →"}</button>
       </div>}
       {reviewing && <section className="card doctrine-final-review">
-        <p>Review your responses before submitting. You can return to any section while time remains.</p>
-        <div className="doctrine-review-list">{sections.map((section, index) => <details key={section.key}>
-          <summary>{section.title}<span>{section.questions.every(answered) ? "Complete" : "Needs an answer"}</span></summary>
-          {section.questions.map((question) => {
-            const answer = answers[question.id] || emptyAnswer();
-            return <div className="doctrine-review-answer" key={question.id}><h3>{question.sortOrder}. {question.prompt}</h3>
-              {question.questionType === "essay" && answer.essayOptionKey && <p className="muted">Option {answer.essayOptionKey}: {question.options.find((option) => option.key === answer.essayOptionKey)?.text}</p>}
-              <p>{question.questionType === "essay" ? answer.essayText || "Not answered" : question.options.filter((option) => answer.selectedOptionKeys.includes(option.key)).map((option) => `${option.key}. ${option.text}`).join("; ") || "Not answered"}</p>
-            </div>;
-          })}
-          <button type="button" className="btn btn-secondary" onClick={() => moveToSection(index)}>Review / edit section</button>
-        </details>)}</div>
-        <h2>Submit assessment</h2>
-        <p className="muted">You have completed {completion.complete} of {completion.total} required items. Once submitted, your responses are sealed and cannot be changed.</p>
-        <div className="actions"><button className="btn btn-primary" type="button" disabled={busy || timeExpired || !completion.ready} onClick={() => void submit()}>{busy ? "Submitting…" : "Submit doctrine assessment"}</button><Link className="btn btn-secondary" to="/me">Return to pathway</Link></div>
+        <h2>Final review</h2>
+        <p className="muted">{completion.complete} of {completion.total} answered. You can review anything before submitting.</p>
+        {completion.missing.length > 0 && <div className="doctrine-review-needs-attention">
+          <strong>{completion.missing.length} {completion.missing.length === 1 ? "item" : "items"} to review</strong>
+          <div className="doctrine-missing-list">
+            {completion.missing.map((question) => {
+              const index = sections.findIndex((section) => section.questions.some((item) => item.id === question.id));
+              const status = doctrineAnswerStatus(question, answers[question.id] || emptyAnswer());
+              return <button type="button" className="doctrine-missing-link" key={question.id}
+                onClick={() => moveToSection(index, question.id)}>
+                <span>Question {question.sortOrder} · {question.topicLabel}</span>
+                <small>{status === "needs_response" ? "Finish essay" : status === "choose_option" ? "Choose essay" : "Not answered"} →</small>
+              </button>;
+            })}
+          </div>
+        </div>}
+        <div className="doctrine-review-list">{sections.map((section, index) => {
+          const missing = section.questions.filter((question) => !answered(question)).length;
+          return <details key={section.key}>
+            <summary>{section.title}<span>{missing ? missing + " to review" : "✓ Complete"}</span></summary>
+            {section.questions.map((question) => {
+              const answer = answers[question.id] || emptyAnswer();
+              const status = doctrineAnswerStatus(question, answer);
+              return <div className={"doctrine-review-answer" + (status !== "answered" ? " needs-attention" : "")} key={question.id}>
+                <div className="doctrine-review-answer-head">
+                  <strong>{question.sortOrder}. {question.prompt}</strong>
+                  <button type="button" className="doctrine-edit-link" onClick={() => moveToSection(index, question.id)}>Edit ↗</button>
+                </div>
+                {question.questionType === "essay" && answer.essayOptionKey &&
+                  <p className="muted">Option {answer.essayOptionKey}: {question.options.find((option) => option.key === answer.essayOptionKey)?.text}</p>}
+                <p>{question.questionType === "essay"
+                  ? answer.essayText.trim() || "Not answered"
+                  : question.options.filter((option) => answer.selectedOptionKeys.includes(option.key)).map((option) => option.key + ". " + option.text).join("; ") || "Not answered"}</p>
+              </div>;
+            })}
+            <button type="button" className="btn btn-secondary" onClick={() => moveToSection(index)}>Review this topic</button>
+          </details>;
+        })}</div>
+        <div className="doctrine-submit-panel">
+          <h2>Submit assessment</h2>
+          <p className="muted">Once submitted, answers are sealed and cannot be changed.</p>
+          {submitConfirm && completion.missing.length > 0 && <div className="doctrine-submit-confirm" role="alert">
+            <strong>{completion.missing.length} unanswered</strong>
+            <p>You can return to these questions or submit them blank. Blank answers may affect your result.</p>
+            <div className="actions">
+              <button type="button" className="btn btn-secondary" onClick={() => {
+                const question = completion.missing[0];
+                const index = sections.findIndex((section) => section.questions.some((item) => item.id === question.id));
+                moveToSection(index, question.id);
+              }}>Review unanswered</button>
+              <button type="button" className="btn btn-primary" disabled={busy || timeExpired}
+                onClick={() => void submit(true)}>{busy ? "Submitting…" : "Submit with blanks"}</button>
+              <button type="button" className="btn btn-secondary" onClick={() => setSubmitConfirm(false)}>Cancel</button>
+            </div>
+          </div>}
+          {!submitConfirm && <div className="actions">
+            <button className="btn btn-primary" type="button" disabled={busy || timeExpired} onClick={() => void submit()}>
+              {busy ? "Submitting…" : "Submit doctrine assessment"}
+            </button>
+            <Link className="btn btn-secondary" to="/me">Return to pathway</Link>
+          </div>}
+        </div>
       </section>}
         </div>
       </div>
+      <footer className="doctrine-save-footer" role="status" aria-live="polite">
+        <span>{saveState === "saving" ? "Saving answers…" : saveState === "error" ? "Some answers have not saved" :
+          lastSavedAt ? "✓ Answers saved " + new Date(lastSavedAt).toLocaleTimeString([], { hour: "numeric", minute: "2-digit" }) : "Answers save automatically"}</span>
+        {saveState === "error" && <button className="btn btn-secondary" type="button" onClick={() => void flushAnswers().catch(() => undefined)}>Retry save</button>}
+      </footer>
     </div>
   );
 }
