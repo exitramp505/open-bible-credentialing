@@ -49,7 +49,7 @@ test("Credentialing keeps CMC's structure, replacing mint with neutral stone plu
   assert.match(css,/--obe-complete-border: #b8cbb2;/);
   assert.match(css,/--obe-ok: var\(--obe-complete\);/);
   assert.doesNotMatch(tokens,/#4da79c|#236f68/i);
-  assert.match(guide,/owner does not want CMC's mint\/teal sage/);
+  assert.match(guide,/forest green for genuine completion and success/);
 });
 
 test("Credentialing inherits CMC typography and spacing rather than inventing new scales", () => {
