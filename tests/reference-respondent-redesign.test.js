@@ -82,7 +82,9 @@ test("section validation matches existing backend validation and highlights the 
   const grouped=referenceSections("reference_pastor");
   const errors=referenceSectionErrors("reference_pastor",answers,grouped[0]);
   assert.ok(errors.some(x=>/In what way are you related\? is required/.test(x)));
-  assert.ok(!referenceSectionErrors("reference_pastor",answers,grouped[1]).length);
+  const ratingIssues=referenceSectionErrors("reference_pastor",answers,grouped[1]);
+  assert.equal(ratingIssues.length,9,"unanswered ratings need deliberate choices");
+  assert.match(ratingIssues[0],/needs a rating or "I haven't observed this"/);
   const completed={...answers,relationshipToApplicant:"Uncle"};
   assert.equal(referenceSectionErrors("reference_pastor",completed,grouped[0]).length,0);
 });

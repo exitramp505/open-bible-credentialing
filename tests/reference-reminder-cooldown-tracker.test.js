@@ -86,10 +86,13 @@ test("applicant sees named confirmations, history and next eligibility, not a ge
  assert.match(page,/referenceReminderAvailability\(item\)/);
  assert.match(page,/referenceReminderHistoryForRequest\(reminderHistory,item\.id\)/);
  assert.match(page,/Next reminder available \$\{referenceDate\(availability\.nextAllowedAt\)\}/);
- assert.match(page,/View reminder history \(\{history\.length\}\)/);
+ assert.match(page,/Reminder history \(\{history\.length\}\)/);
  assert.match(page,/\{item\.recipientName\} on \{referenceDate\(event\.sentAt\)\}/);
- assert.match(page,/Your reference progress/);
- assert.match(page,/reference-tracking-list/);
+ assert.match(page,/of 3 received/);
+ assert.match(page,/reference-simple-tracker/);
+ assert.match(page,/reference-simple-item/);
+ assert.doesNotMatch(page,/reference-progress-emblem/);
+ assert.doesNotMatch(page,/<progress max=\{3\}/);
  assert.match(page,/reference-replacement-editor/);
  assert.doesNotMatch(page,/setNotice\("Reminder sent\."\)/);
 });
@@ -106,9 +109,10 @@ test("applicant-side rate limit does not replace server-side enforcement",()=>{
 });
 test("reference tracker uses the CMC theme rather than isolated ad-hoc cards",()=>{
  const css=read("apps/web/src/styles.css");
- assert.match(css,/\.reference-progress-overview\s*\{/);
- assert.match(css,/background: var\(--obe-navy\)/);
- assert.match(css,/\.reference-tracking-list\s*\{/);
+ assert.match(css,/\.reference-simple-overview\s*\{/);
+ assert.match(css,/\.reference-simple-tracker\s*\{/);
+ assert.match(css,/\.reference-simple-summary\s*\{/);
+ assert.doesNotMatch(css,/\.reference-progress-emblem\s*\{/);
  assert.match(css,/\.reference-reminder-log\s*\{/);
  assert.match(css,/@media \(max-width: 700px\)/);
  assert.match(css,/min-height: var\(--obe-touch-target\)/);
