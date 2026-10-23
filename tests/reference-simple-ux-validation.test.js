@@ -40,7 +40,8 @@ test("questionnaire's final recommendation and signature questions require delib
     for(const name of ["Your full name","Initials"]){
       assert.ok(errors.some(e=>e.startsWith(name+" is required")),key+" missing "+name);
     }
-    assert.ok(errors.some(e=>/recommend/i.test(e)&&/is required/.test(e)),key+" missing recommendation");
+    const recommendation=last.questions.find(q=>q.key==="recommendation");
+    assert.ok(recommendation && errors.includes(recommendation.label+" is required."),key+" missing recommendation");
     // Selecting No to restriction concern must be accepted, but blank isn't.
     if(last.questions.some(q=>q.key==="restrictionConcern")){
       assert.ok(errors.some(e=>e.includes("ministry should be restricted or not considered? is required")),key+" missing yes/no");
