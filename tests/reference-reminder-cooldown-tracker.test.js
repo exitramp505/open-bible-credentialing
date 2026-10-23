@@ -86,7 +86,7 @@ test("applicant sees named confirmations, history and next eligibility, not a ge
  assert.match(page,/referenceReminderAvailability\(item\)/);
  assert.match(page,/referenceReminderHistoryForRequest\(reminderHistory,item\.id\)/);
  assert.match(page,/Next reminder available \$\{referenceDate\(availability\.nextAllowedAt\)\}/);
- assert.match(page,/View reminder history \(\{history\.length\}\)/);
+ assert.match(page,/Reminder history \(\{history\.length\}\)/);
  assert.match(page,/\{item\.recipientName\} on \{referenceDate\(event\.sentAt\)\}/);
  assert.match(page,/of 3 received/);
  assert.match(page,/reference-simple-tracker/);
