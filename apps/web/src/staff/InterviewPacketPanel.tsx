@@ -2,6 +2,7 @@ import { useEffect, useMemo, useState } from "react";
 import { Link } from "react-router-dom";
 import {
   buildStaffInterviewPacket,
+  deleteStaffInterviewPacket,
   getStaffInterviewPacketBuilder,
   type InterviewPacketBuilderContext
 } from "../lib/interviewPackets";
@@ -16,6 +17,8 @@ export default function InterviewPacketPanel({ applicationId }: { applicationId:
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
   const [notice, setNotice] = useState("");
+  const [confirmDelete,setConfirmDelete] = useState<string|null>(null);
+  const [deletingPacket,setDeletingPacket] = useState<string|null>(null);
 
   async function refresh() {
     const next = await getStaffInterviewPacketBuilder(applicationId);
@@ -51,6 +54,19 @@ export default function InterviewPacketPanel({ applicationId }: { applicationId:
     } finally {
       setBusy(false);
     }
+  }
+
+  async function deletePacket(packetId:string,version:number) {
+    if(deletingPacket)return;
+    setDeletingPacket(packetId);setError("");setNotice("");
+    try {
+      await deleteStaffInterviewPacket(packetId);
+      setConfirmDelete(null);
+      await refresh();
+      setNotice("Version "+version+" deleted. Applicant records and uploaded files were not changed.");
+    } catch(err) {
+      setError(err instanceof Error?err.message:"Unable to delete this packet version.");
+    } finally {setDeletingPacket(null);}
   }
 
   if (loading) return <section className="card embedded-panel"><p className="muted">Loading interview packet builder…</p></section>;
@@ -92,21 +108,51 @@ export default function InterviewPacketPanel({ applicationId }: { applicationId:
       </button> : <span className="muted">Your role can review packets but cannot create a new packet version.</span>}
     </div>
 
-    {context.history.length > 0 && <div className="panel-section-lg">
-      <p className="label">Packet history</p>
+    <div className="panel-section-lg">
+      <div className="packet-history-intro">
+        <div>
+          <h3>Saved packet versions</h3>
+          <p className="muted">Open the current packet, or review and remove unused versions.</p>
+        </div>
+        <span className="muted packet-history-count">{context.history.length} saved</span>
+      </div>
+      {context.history.length===0?<p className="muted">No packets built yet.</p>:
       <div className="packet-history">
-        {context.history.map((item) => <div className="packet-history-row" key={item.packetId}>
-          <div>
-            <strong>Version {item.version}</strong>
-            <div className="muted supporting-meta">{formatWhen(item.createdAt)}{item.createdBy ? ` · ${item.createdBy}` : ""}</div>
+        {context.history.map((item)=> <div className={"packet-history-row"+(item.status==="frozen"?" current":"")} key={item.packetId}>
+          <div className="packet-history-main">
+            <span className="packet-history-version" aria-label={"Version "+item.version}>{item.version}</span>
+            <div className="packet-history-summary">
+              <strong>Version {item.version}{item.status==="frozen"?" · Current":""}</strong>
+              <p className="muted">{formatWhen(item.createdAt)}{item.createdBy?" · "+item.createdBy:""}</p>
+            </div>
           </div>
           <div className="packet-history-meta">
-            <span className={`pill ${item.ready ? "" : "warn"}`}>{item.ready ? "Ready" : "Review copy"}</span>
-            <span className="pill">{item.status === "frozen" ? "Current" : "Superseded"}</span>
-            <Link className="btn btn-secondary" to={`/staff/${applicationId}/interview-packet/${item.packetId}`}>Open</Link>
+            <span className="packet-history-readiness">{item.ready?"Ready for interview":"Review copy"}</span>
+            <Link className="btn btn-secondary" to={"/staff/"+applicationId+"/interview-packet/"+item.packetId}>Open</Link>
+            {context.canBuild && <button type="button" className="packet-history-delete" disabled={Boolean(deletingPacket)}
+              onClick={()=>setConfirmDelete(confirmDelete===item.packetId?null:item.packetId)}
+              aria-expanded={confirmDelete===item.packetId} aria-label={"Delete version "+item.version}>
+              Delete
+            </button>}
           </div>
+          {confirmDelete===item.packetId&&<div className="packet-delete-confirm" role="group" aria-label={"Confirm deleting version "+item.version}>
+            <div>
+              <strong>Delete version {item.version}?</strong>
+              <p>This permanently removes this saved packet, not the applicant's forms or uploads.
+                {item.status==="frozen"?" The newest remaining version becomes current.":""}
+                {" "}Packets assigned to an interview committee cannot be deleted.</p>
+            </div>
+            <div className="actions">
+              <button type="button" className="btn btn-secondary" disabled={Boolean(deletingPacket)}
+                onClick={()=>setConfirmDelete(null)}>Cancel</button>
+              <button type="button" className="btn packet-delete-action" disabled={Boolean(deletingPacket)}
+                onClick={()=>void deletePacket(item.packetId,item.version)}>
+                {deletingPacket===item.packetId?"Deleting…":"Delete packet"}
+              </button>
+            </div>
+          </div>}
         </div>)}
-      </div>
-    </div>}
+      </div>}
+    </div>
   </section>;
 }

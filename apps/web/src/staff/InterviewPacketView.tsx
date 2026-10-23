@@ -1,5 +1,7 @@
 import { useEffect, useState, type ReactNode } from "react";
 import { Link, useParams } from "react-router-dom";
+import {downloadInterviewPacketPdf} from "../lib/interviewPdfExport";
+import {packetPublicFields} from "@shared/interview-pdf-core.js";
 import {
   getStaffInterviewPacket,
   openPacketDocument,
@@ -88,6 +90,8 @@ export default function InterviewPacketView() {
   const [packet, setPacket] = useState<FrozenInterviewPacket | null>(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
+  const [exporting,setExporting] = useState(false);
+  const [exportStatus,setExportStatus] = useState("");
 
   useEffect(() => {
     let current = true;
@@ -107,6 +111,18 @@ export default function InterviewPacketView() {
     }
   }
 
+  async function downloadPdf() {
+    if(!packet||exporting)return;
+    setExporting(true);setExportStatus("Preparing download…");setError("");
+    try {
+      await downloadInterviewPacketPdf(packet,(status)=>setExportStatus(status));
+      setExportStatus("PDF downloaded.");
+    } catch(err) {
+      setError(err instanceof Error?err.message:"The PDF could not be created.");
+      setExportStatus("");
+    } finally{setExporting(false);}
+  }
+
   if (loading) return <div className="wrap page-shell page-workspace"><p className="muted">Loading frozen interview packet…</p></div>;
   if (!packet) return <div className="wrap page-shell page-narrow"><h1>Interview packet</h1><div className="errors">{error || "Packet not found."}</div><div className="actions"><Link className="btn btn-secondary" to={`/staff/${id}`}>Back to applicant</Link></div></div>;
 
@@ -116,7 +132,10 @@ export default function InterviewPacketView() {
   return <div className="wrap wide page-shell page-workspace packet-page">
     <div className="packet-actions actions">
       <Link className="btn btn-secondary" to={`/staff/${id}`}>Back to applicant</Link>
-      <button className="btn btn-primary" onClick={() => window.print()}>Print / Save as PDF</button>
+      <button type="button" className="btn btn-primary" disabled={exporting} onClick={()=>void downloadPdf()}>
+        {exporting?"Preparing PDF…":"Download PDF"}
+      </button>
+      {exportStatus&&<span className="muted packet-export-status" role="status" aria-live="polite">{exportStatus}</span>}
     </div>
     {error && <div className="errors packet-actions packet-error">{error}</div>}
 
@@ -139,7 +158,10 @@ export default function InterviewPacketView() {
         <Readiness packet={packet} />
       </PacketSection>
 
-      <PacketSection title="Applicant profile"><RenderValue value={snapshot.applicant} /></PacketSection>
+      <PacketSection title="Applicant profile">
+        <dl className="packet-fields">{packetPublicFields(snapshot.applicant).map((field:{label:string;value:string},index:number)=>
+          <div className="packet-field" key={index}><dt>{field.label}</dt><dd>{field.value}</dd></div>)}</dl>
+      </PacketSection>
       <PacketSection title="Getting Acquainted"><RenderValue value={snapshot.gettingAcquainted} /></PacketSection>
       <PacketSection title="Application for Ministerial Credentials"><RenderValue value={snapshot.credentialApplication} /></PacketSection>
 
@@ -150,7 +172,7 @@ export default function InterviewPacketView() {
             <button className="btn btn-secondary packet-doc-button" onClick={() => void openDocument(document)}>Open secure source</button>
           </div>)}
         </div> : <p className="packet-empty">No packet-eligible applicant documents were captured in this version.</p>}
-        <p className="muted packet-print-note">Secure source buttons are available in the staff portal; printed packets list the document names only.</p>
+        <p className="muted packet-print-note">Download PDF includes the applicant photo on the cover and full scanned image uploads in the appendix. Other permitted source formats are embedded as original attachments.</p>
       </PacketSection>
 
       <PacketSection title="References"><References rows={snapshot.references} /></PacketSection>

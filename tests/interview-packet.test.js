@@ -51,11 +51,15 @@ test("packet building is audited and role-scoped", () => {
   assert.match(migration, /current_staff_can_view_application/);
 });
 
-test("staff UI can build frozen versions, open history, and print the packet", () => {
+test("staff UI can build frozen versions, open history, download PDFs, and remove unused versions", () => {
   assert.match(panel, /Build frozen interview packet/);
   assert.match(panel, /Build review packet anyway/);
   assert.match(panel, /Packet history/);
-  assert.match(view, /Print \/ Save as PDF/);
+  assert.match(view, /Download PDF/);
+  assert.match(view, /downloadInterviewPacketPdf/);
+  assert.doesNotMatch(view, /window\.print\(/);
+  assert.match(panel, /deleteStaffInterviewPacket/);
+  assert.match(panel, /packet-delete-confirm/);
   assert.match(view, /openPacketDocument/);
   assert.match(view, /Credential Applicant Interview Packet/);
   assert.match(timeline, /InterviewPacketPanel/);

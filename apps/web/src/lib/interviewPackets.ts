@@ -106,3 +106,13 @@ export async function openPacketDocument(storagePath: string) {
   if (!data?.signedUrl) throw new Error("Could not create a secure document link.");
   window.open(data.signedUrl, "_blank", "noopener,noreferrer");
 }
+
+
+/** Only a regional staff packet builder can delete unused versions.
+ * The database enforces permissions, foreign-key protection and audit logs. */
+export async function deleteStaffInterviewPacket(packetId: string) {
+  const {data,error}=await requireSupabase().rpc("delete_staff_interview_packet",{p_packet_id:packetId});
+  if(error)throw error;
+  if(!data?.deleted)throw new Error("The packet could not be removed.");
+  return data as {deleted:boolean;version:number};
+}
