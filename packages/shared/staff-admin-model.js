@@ -49,7 +49,7 @@ export function requirementGroupForStep(step) {
 }
 
 /** Multiple actionable issues can coexist. Never conflate submitted with verified. */
-export function staffApplicantAttention(row,references=[],primary=null) {
+export function staffApplicantAttention(row,references=[],primary=null,externalVerifications=[]) {
   const items=[];
   const add=(key,step,title,detail,owner="Regional staff")=>{
     if(!items.some(x=>x.key===key))items.push({key,step,title,detail,owner});
@@ -71,6 +71,13 @@ export function staffApplicantAttention(row,references=[],primary=null) {
   if(Number(row.drOpenCount)>0)
     add("dr","dr","Conditional D&R review is open","Handle separately from the credential vote","Authorized regional staff");
   if(row.hasOpenException)add("exception","red-intake","Regional exception is open","Regional review may be required","Regional Executive Director");
+  for(const record of externalVerifications){
+    if(record.status!=="needs_follow_up")continue;
+    const labels={"pathways-intro":"Pathway introduction","education":"Educational requirements","orientation":"New Ministers Orientation",
+      "regional-orientation":"Regional orientation","uniquely-you":"Uniquely You profile"};
+    add("external-"+record.key,record.key,(labels[record.key]||"External requirement")+" needs follow-up",
+      "Staff recorded a follow-up concern","Regional credentialing staff");
+  }
   if(primary&&primary.attention!=="complete"&&primary.attention!=="closed"&&!items.some(x=>x.step===primary.step))
     add("next",primary.step,primary.label,"Current next step",primary.owner);
   return items;
