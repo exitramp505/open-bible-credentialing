@@ -1,0 +1,12 @@
+-- The authenticated candidate calls the Netlify backend. That backend runs
+-- public.server_submit_doctrine_attempt using the Supabase server-only
+-- service_role credential. The RPC authenticates the applicant and enforces
+-- ownership before calling this private SECURITY DEFINER finalizer.
+--
+-- A previous security hardening change revoked EXECUTE on the private
+-- function from PUBLIC, including service_role, causing 403 on submission
+-- even when all 29 responses were saved.
+--
+-- Restore narrowly scoped backend access; do not grant this to
+-- authenticated applicants or anonymous clients.
+grant execute on function app_private.doctrine_finalize_submission(uuid, text) to service_role;

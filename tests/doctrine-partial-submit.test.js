@@ -11,3 +11,10 @@ test("applicants can submit blanks; staff-only oral submissions still require co
   assert.match(migration,/security invoker/);
   assert.match(migration,/revoke execute/);
 });
+
+
+test("private submission finalizer is callable only by the backend service role", () => {
+  const grants=fs.readFileSync(new URL("../supabase/migrations/0075_grant_doctrine_finalize_to_service_role.sql",import.meta.url),"utf8");
+  assert.match(grants,/grant execute on function app_private\.doctrine_finalize_submission\(uuid,\s*text\) to service_role/i);
+  assert.doesNotMatch(grants,/grant execute[^;]* to (?:anon|authenticated)/i);
+});
