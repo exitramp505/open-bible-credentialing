@@ -20,6 +20,8 @@ export type ApplicantReferenceRequest = {
   submittedAt: string | null;
   reminderCount: number;
   lastReminderAt: string | null;
+  reminderReservedAt: string | null;
+  reminderSending: boolean;
 };
 
 export type ApplicantReferenceContext = {
@@ -154,7 +156,23 @@ export async function sendApplicantReferenceRequests(applicationId: string): Pro
   return api("/api/reference-send", { applicationId }) as Promise<ApplicantReferenceSendResult>;
 }
 
-export async function sendApplicantReferenceReminder(requestId: string) {
+export type ApplicantReferenceReminderHistoryEntry = {
+  requestId: string;
+  sentAt: string;
+};
+
+export async function getApplicantReferenceReminderHistory(): Promise<ApplicantReferenceReminderHistoryEntry[]> {
+  const {data,error} = await requireSupabase().rpc("current_applicant_reference_reminder_history");
+  if (error) throw error;
+  return Array.isArray(data) ? data as ApplicantReferenceReminderHistoryEntry[] : [];
+}
+
+export async function sendApplicantReferenceReminder(requestId: string): Promise<{
+  sent: boolean;
+  requestId: string;
+  recipientName: string;
+  nextReminderAfterHours: number;
+}> {
   return api("/api/reference-remind", { requestId });
 }
 
