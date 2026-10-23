@@ -1,6 +1,6 @@
 import ApplicantStepNavigation from "../components/ApplicantStepNavigation";
 import ApplicantPageHeader from "../components/ApplicantPageHeader";
-import {useEffect,useMemo,useState} from "react";
+import {useEffect,useMemo,useRef,useState} from "react";
 import {nextApplicantPathwayAction} from "@shared/pathway-navigation.js";
 import {Link,Navigate,useNavigate,useParams} from "react-router-dom";
 import {
@@ -16,6 +16,8 @@ import {getLiveAuthSession} from "../lib/liveApplicant";
 import {getApplicantDoctrineContext,type ApplicantDoctrineContext} from "../lib/doctrine";
 import PathwayContentBlocks from "../components/PathwayContentBlocks";
 import ApplicantApplicationFee from "./ApplicantApplicationFee";
+import {STATEMENT_REFLECTION_PROMPTS,isStatementReflectionStep,validStatementReflection} from "@shared/statement-reflection-prompts.js";
+import {getApplicantStatementReflection,saveApplicantStatementReflection} from "../lib/statementReflections";
 
 function text(value:unknown){return String(value||"");}
 
@@ -31,8 +33,52 @@ export default function LivePathwayStep(){
   const [doctrine,setDoctrine]=useState<ApplicantDoctrineContext|null>(null);
   const [doctrineReadinessChecked,setDoctrineReadinessChecked]=useState(false);
   const [completionNotice,setCompletionNotice]=useState("");
+  const [reflectionText,setReflectionText]=useState("");
+  const [reflectionQuestions,setReflectionQuestions]=useState("");
+  const [reflectionLoaded,setReflectionLoaded]=useState(false);
+  const [reflectionStatus,setReflectionStatus]=useState<"idle"|"saving"|"saved"|"error">("idle");
+  const [reflectionError,setReflectionError]=useState("");
+  const reflectionQueue=useRef<Promise<void>>(Promise.resolve());
+  const autosaveSequence=useRef(0);
+  const requiresReflection=isStatementReflectionStep(sectionKey,stepKey);
 
   useEffect(()=>{setCompletedNow(false);setCompletionNotice("");},[sectionKey,stepKey]);
+
+  useEffect(()=>{
+    let active=true;
+    autosaveSequence.current+=1;
+    setReflectionLoaded(false);setReflectionText("");setReflectionQuestions("");
+    setReflectionStatus("idle");setReflectionError("");
+    if(!requiresReflection)return()=>{active=false;};
+    void getApplicantStatementReflection(stepKey).then((draft)=>{
+      if(!active)return;
+      setReflectionText(draft.reflection||"");setReflectionQuestions(draft.questions||"");
+      setReflectionLoaded(true);
+      setReflectionStatus("saved");
+    }).catch((err)=>{
+      if(!active)return;
+      setReflectionError(err instanceof Error?err.message:"Could not load your saved response.");
+    });
+    return()=>{active=false;};
+  },[stepKey,requiresReflection]);
+
+  useEffect(()=>{
+    if(!requiresReflection||!reflectionLoaded||busy)return;
+    const current=++autosaveSequence.current;
+    const timer=window.setTimeout(()=>{
+      reflectionQueue.current=reflectionQueue.current.catch(()=>undefined).then(async()=>{
+        if(current===autosaveSequence.current)setReflectionStatus("saving");
+        await saveApplicantStatementReflection(stepKey,reflectionText,reflectionQuestions);
+        if(current===autosaveSequence.current){setReflectionStatus("saved");setReflectionError("");}
+      }).catch(err=>{
+        if(current===autosaveSequence.current){
+          setReflectionStatus("error");
+          setReflectionError(err instanceof Error?err.message:"Automatic saving failed.");
+        }
+      });
+    },800);
+    return()=>window.clearTimeout(timer);
+  },[requiresReflection,reflectionLoaded,stepKey,reflectionText,reflectionQuestions,busy]);
 
   useEffect(()=>{let current=true;void (async()=>{
     try{
@@ -75,11 +121,26 @@ export default function LivePathwayStep(){
     :"Continue to next lesson";
   const buttonLabel=step?.blocks.find((block)=>block.blockType==="acknowledgement")?.content.buttonLabel;
   const manualCompletion=step?canManuallyCompletePathwayStep(step):false;
+  const reflectionPrompt=requiresReflection
+    ? STATEMENT_REFLECTION_PROMPTS[stepKey as keyof typeof STATEMENT_REFLECTION_PROMPTS] : null;
+  const responseReady=!requiresReflection||(reflectionLoaded&&validStatementReflection(reflectionText));
+  const stillNeedsResponse=requiresReflection&&!responseReady;
 
   async function complete(){
     if(!step||!section)return;
-    setBusy(true);setError("");
+    if(requiresReflection&&(!reflectionLoaded||!validStatementReflection(reflectionText))){
+      setReflectionError("Please share a short response to the reading before continuing.");
+      document.getElementById("statement-reflection")?.focus();
+      return;
+    }
+    setBusy(true);setError("");setReflectionError("");
     try{
+      if(requiresReflection){
+        // Finish all in-flight autosaves before writing the final version.
+        await reflectionQueue.current.catch(()=>undefined);
+        await saveApplicantStatementReflection(step.stepKey,reflectionText,reflectionQuestions);
+        setReflectionStatus("saved");
+      }
       await completeApplicantPathwayStep(section.sectionKey,step.stepKey);
       setCompletedNow(true);
       if(next&&canContinue)navigate(next.route);
@@ -109,6 +170,30 @@ export default function LivePathwayStep(){
     </details>
     <article className="card pathway-content-surface">
       <PathwayContentBlocks blocks={step.blocks}/>
+      {requiresReflection&&reflectionPrompt&&<section className="statement-reflection" aria-labelledby="statement-reflection-title">
+        <p className="eyebrow">Your response</p>
+        <h2 id="statement-reflection-title">A moment to reflect</h2>
+        <p className="statement-reflection-intro">Share a thought from what you read. Your credentialing team can read this and follow up if needed.</p>
+        <label htmlFor="statement-reflection">{reflectionPrompt}</label>
+        <textarea id="statement-reflection" rows={4} maxLength={4000}
+          value={reflectionText} disabled={!reflectionLoaded||busy}
+          onChange={event=>{setReflectionText(event.target.value);setReflectionError("");setReflectionStatus("idle");}}
+          placeholder="Write a short reflection in your own words…" aria-required="true"
+          aria-invalid={Boolean(reflectionError&&!responseReady)}/>
+        <label htmlFor="statement-questions">Questions or concerns you'd like to discuss <span className="muted">(optional)</span></label>
+        <textarea id="statement-questions" rows={2} maxLength={2500}
+          value={reflectionQuestions} disabled={!reflectionLoaded||busy}
+          onChange={event=>{setReflectionQuestions(event.target.value);setReflectionStatus("idle");}}
+          placeholder="Leave blank if you don't have any."/>
+        <div className="statement-reflection-meta" role="status" aria-live="polite">
+          {!reflectionLoaded&&!reflectionError?"Loading your response…"
+            :reflectionStatus==="saving"?"Saving…"
+            :reflectionStatus==="saved"?"Saved automatically"
+            :reflectionStatus==="error"?"Automatic save needs attention"
+            :reflectionText||reflectionQuestions?"Saving as you write…":"Your response saves automatically"}
+        </div>
+        {reflectionError&&<p className="statement-reflection-error" role="alert">{reflectionError}</p>}
+      </section>}
       {step.stepKey==="application_fee"&&step.stepType==="payment"
         ? <ApplicantApplicationFee paymentUrl={step.externalUrl}/>
         : step.externalUrl&&<p className="pathway-content-link"><a className="btn btn-secondary" href={step.externalUrl} target="_blank" rel="noreferrer">{pathwayStepActionLabel(step)}</a></p>}
@@ -116,10 +201,11 @@ export default function LivePathwayStep(){
 
     {!(step.stepKey==="application_fee"&&step.stepType==="payment")&&<div className="pathway-content-completion">
       <div className="pathway-next-explanation">
-        {currentComplete
-          ? <span className="inline-status complete">Introduction complete</span>
+        {currentComplete&&!stillNeedsResponse
+          ? <span className="inline-status complete">Completed</span>
           : manualCompletion
-            ? <strong>{next?.route==="/me/application"?"Ready to begin your application?"
+            ? <strong>{requiresReflection?"Your reflection completes this reading."
+              :next?.route==="/me/application"?"Ready to begin your application?"
               :nextIsDoctrine?"Ready for the doctrinal assessment?"
               :"Finished reading this step?"}</strong>
             : <span className="muted">This requirement is confirmed separately by your credentialing team.</span>}
@@ -135,9 +221,9 @@ export default function LivePathwayStep(){
               ? <p className="muted">You'll review the assessment rules and choose when to start the three-hour timer.</p>
               : null}
       </div>
-      {manualCompletion&&!currentComplete
-        ? <button className="btn btn-primary" type="button" disabled={busy} onClick={()=>void complete()}>
-            {busy?"Saving…":next?.route==="/me/application"?"I've read this — start my application"
+      {manualCompletion&&(!currentComplete||stillNeedsResponse)
+        ? <button className="btn btn-primary" type="button" disabled={busy||requiresReflection&&!reflectionLoaded} onClick={()=>void complete()}>
+            {busy?"Saving…":requiresReflection?"Save response & continue":next?.route==="/me/application"?"I've read this — start my application"
               :nextIsDoctrine&&doctrineAccessible?"I've read this — go to assessment"
               :nextIsDoctrine?"Mark preparation complete"
               :text(buttonLabel)||"Mark complete & continue"}
