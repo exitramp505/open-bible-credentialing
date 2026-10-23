@@ -3918,3 +3918,307 @@ form .row { gap: var(--obe-space-4); }
 @media (max-width: 540px) {
   .reference-public-topbar-label { font-size: var(--obe-type-caption); white-space: normal; text-align: right; }
 }
+
+
+/* Applicant references: one focused progress summary and a compact, readable
+   activity list. Follows the shared CMC slate/sand/sage/ember design tokens. */
+.applicant-references-page { max-width: 980px; }
+.reference-page-heading { max-width: 780px; }
+.reference-page-heading h1 { font-size: var(--obe-type-section); }
+.reference-page-heading .lede { font-size: var(--obe-type-body); }
+.reference-page-heading > .muted { line-height: 1.65; }
+.reference-progress-overview {
+  border: 1px solid var(--obe-navy);
+  border-radius: var(--obe-radius-card);
+  background: var(--obe-navy);
+  color: var(--obe-paper);
+  padding: var(--obe-space-5) var(--obe-space-6);
+  margin-bottom: var(--obe-space-5);
+  box-shadow: 0 12px 34px rgba(32,50,59,.1);
+}
+.reference-progress-summary {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: var(--obe-space-4);
+}
+.reference-progress-overview .eyebrow {
+  color: var(--obe-gold);
+  margin: 0 0 var(--obe-space-2);
+}
+.reference-progress-overview h2 {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: var(--obe-space-2);
+  font-size: var(--obe-type-title);
+  line-height: 1.25;
+  margin: 0 0 var(--obe-space-2);
+}
+.reference-progress-overview h2 strong {
+  font-size: var(--obe-type-section);
+  color: #fff;
+  font-weight: 900;
+}
+.reference-progress-overview p {
+  margin: 0;
+  line-height: 1.65;
+  color: var(--obe-paper);
+  font-size: var(--obe-type-body-sm);
+}
+.reference-progress-overview .reference-denomination-progress {
+  margin-top: var(--obe-space-3);
+  padding-top: var(--obe-space-3);
+  border-top: 1px solid rgba(255,255,255,.16);
+}
+.reference-progress-emblem {
+  flex: 0 0 auto;
+  width: 74px;
+  height: 74px;
+  border: 3px solid var(--obe-gold);
+  border-radius: 50%;
+  display: grid;
+  place-items: center;
+  color: var(--obe-paper);
+  font-size: var(--obe-type-body-lg);
+  font-weight: 900;
+}
+.reference-progress-emblem.finished {
+  background: var(--obe-sage);
+  border-color: var(--obe-sage);
+  color: var(--obe-ink);
+}
+.reference-progress-overview progress {
+  display: block;
+  height: 9px;
+  width: 100%;
+  overflow: hidden;
+  margin-top: var(--obe-space-4);
+  border-radius: 99px;
+  border: 0;
+  accent-color: var(--obe-sage);
+}
+.reference-progress-overview progress::-webkit-progress-bar { background: rgba(255,255,255,.22); }
+.reference-progress-overview progress::-webkit-progress-value { background: var(--obe-sage); border-radius: 99px; }
+.reference-progress-overview progress::-moz-progress-bar { background: var(--obe-sage); border-radius: 99px; }
+.reference-tracking-heading {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: var(--obe-space-2) var(--obe-space-4);
+  margin-bottom: var(--obe-space-3);
+}
+.reference-tracking-heading h2 {
+  margin: 0;
+  font-size: var(--obe-type-title-sm);
+  color: var(--obe-navy);
+}
+.reference-tracking-heading p {
+  margin: 0;
+  color: var(--obe-muted);
+  font-size: var(--obe-type-body-sm);
+  line-height: 1.6;
+}
+.reference-tracking-list {
+  border: 1px solid var(--obe-line);
+  border-radius: var(--obe-radius-card);
+  overflow: hidden;
+  background: var(--obe-paper);
+  box-shadow: 0 12px 34px rgba(32,50,59,.05);
+}
+.reference-tracking-item { padding: var(--obe-space-5) var(--obe-space-6); }
+.reference-tracking-item + .reference-tracking-item { border-top: 1px solid var(--obe-line); }
+.reference-tracking-item.completed { background: color-mix(in srgb,var(--obe-sage) 8%,var(--obe-paper)); }
+.reference-tracking-head {
+  display: flex;
+  align-items: center;
+  gap: var(--obe-space-4);
+  min-width: 0;
+}
+.reference-tracking-number {
+  width: 48px;
+  height: 48px;
+  flex: 0 0 48px;
+  display: grid;
+  place-items: center;
+  border-radius: 50%;
+  background: var(--obe-gold-soft);
+  color: var(--obe-navy);
+  border: 1px solid var(--obe-line);
+  font-size: var(--obe-type-body);
+  font-weight: 900;
+}
+.reference-tracking-number.complete {
+  background: var(--obe-sage);
+  color: var(--obe-ink);
+  border-color: var(--obe-sage);
+}
+.reference-tracking-person { flex: 1 1 280px; min-width: 0; }
+.reference-tracking-kind {
+  margin: 0 0 var(--obe-space-1);
+  font-size: var(--obe-type-caption);
+  font-weight: 800;
+  text-transform: uppercase;
+  letter-spacing: .03em;
+  color: var(--obe-muted);
+}
+.reference-tracking-person h3 {
+  margin: 0 0 var(--obe-space-1);
+  font-size: var(--obe-type-body-lg);
+  color: var(--obe-navy);
+  line-height: 1.35;
+}
+.reference-tracking-email {
+  margin: 0;
+  font-size: var(--obe-type-body-sm);
+  color: var(--obe-muted);
+  overflow-wrap: anywhere;
+}
+.reference-tracking-status {
+  flex: 0 0 auto;
+  align-self: center;
+  border-radius: 99px;
+  padding: var(--obe-space-2) var(--obe-space-3);
+  font-size: var(--obe-type-caption);
+  font-weight: 800;
+  border: 1px solid var(--obe-line);
+  color: var(--obe-navy);
+  background: var(--obe-cream);
+  white-space: normal;
+  text-align: center;
+}
+.reference-tracking-status.complete {
+  color: var(--obe-ok);
+  background: color-mix(in srgb,var(--obe-sage) 17%,var(--obe-paper));
+  border-color: color-mix(in srgb,var(--obe-sage) 48%,var(--obe-paper));
+}
+.reference-tracking-status.active {
+  background: color-mix(in srgb,var(--obe-sage) 12%,var(--obe-paper));
+  color: var(--obe-navy);
+}
+.reference-tracking-status.attention {
+  background: var(--obe-gold-soft);
+  color: var(--obe-gold-text);
+}
+.reference-tracking-activity {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: var(--obe-space-2) var(--obe-space-5);
+  margin: var(--obe-space-3) 0 0 64px;
+}
+.reference-tracking-activity p {
+  margin: 0;
+  font-size: var(--obe-type-caption);
+  line-height: 1.6;
+  color: var(--obe-muted);
+}
+.reference-tracking-activity p strong { color: var(--obe-navy); font-weight: 800; }
+.reference-tracking-activity p span { color: var(--obe-ok); font-weight: 900; }
+.reference-tracking-activity .reference-no-reminders { font-style: italic; }
+.reference-tracking-tools {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: var(--obe-space-3) var(--obe-space-4);
+  margin: var(--obe-space-4) 0 0 64px;
+}
+.reference-tracking-tools .btn { min-height: var(--obe-touch-target); }
+.reference-tracking-tools .btn:disabled { opacity: .6; cursor: not-allowed; }
+.reference-replace-action {
+  border: 0;
+  background: none;
+  color: var(--obe-navy);
+  text-decoration: underline;
+  text-underline-offset: 4px;
+  padding: var(--obe-space-3) 0;
+  min-height: var(--obe-touch-target);
+  font: inherit;
+  font-size: var(--obe-type-body-sm);
+  font-weight: 800;
+  cursor: pointer;
+}
+.reference-replace-action:focus-visible { outline: var(--obe-focus-ring); outline-offset: 3px; }
+.reference-reminder-availability {
+  flex: 1 1 240px;
+  font-size: var(--obe-type-body-sm);
+  font-weight: 700;
+  color: var(--obe-gold-text);
+  line-height: 1.55;
+}
+.reference-reminder-success,
+.reference-reminder-error {
+  margin: var(--obe-space-3) 0 0 64px;
+  padding: var(--obe-space-3) var(--obe-space-4);
+  border-radius: var(--obe-radius-control);
+  line-height: 1.55;
+  font-size: var(--obe-type-body-sm);
+  font-weight: 700;
+}
+.reference-reminder-success {
+  color: var(--obe-ok);
+  background: color-mix(in srgb,var(--obe-sage) 15%,var(--obe-paper));
+  border: 1px solid var(--obe-sage);
+}
+.reference-reminder-error {
+  color: #9a2730;
+  background: #fff0f1;
+  border: 1px solid #e3a3a9;
+}
+.reference-reminder-log {
+  margin: var(--obe-space-3) 0 0 64px;
+  font-size: var(--obe-type-body-sm);
+  color: var(--obe-muted);
+}
+.reference-reminder-log summary {
+  display: inline-flex;
+  padding: var(--obe-space-2) 0;
+  min-height: var(--obe-touch-target);
+  align-items: center;
+  font-weight: 800;
+  color: var(--obe-navy);
+  text-decoration: underline;
+  text-underline-offset: 3px;
+  cursor: pointer;
+}
+.reference-reminder-log summary:focus-visible { outline: var(--obe-focus-ring); outline-offset: 3px; }
+.reference-reminder-log ol { margin: var(--obe-space-2) 0 0; padding-left: var(--obe-space-5); }
+.reference-reminder-log li { padding: var(--obe-space-1) 0; line-height: 1.6; }
+.reference-replacement-editor {
+  margin: var(--obe-space-4) 0 0 64px;
+  padding: var(--obe-space-5);
+  border: 1px solid var(--obe-line-strong);
+  border-radius: var(--obe-radius-control);
+  background: var(--obe-cream);
+}
+.reference-replacement-editor h3 { font-size: var(--obe-type-title-sm); color: var(--obe-navy); margin: 0 0 var(--obe-space-2); }
+.reference-replacement-editor > p { line-height: 1.6; }
+.reference-replacement-editor label { display: block; }
+.reference-replacement-editor .actions { display: flex; flex-wrap: wrap; }
+.reference-back-navigation { margin-top: var(--obe-space-4); }
+@media (max-width: 700px) {
+  .reference-progress-overview { padding: var(--obe-space-5); }
+  .reference-tracking-item { padding: var(--obe-space-4); }
+  .reference-tracking-status { align-self: flex-start; }
+  .reference-tracking-head { align-items: flex-start; gap: var(--obe-space-3); flex-wrap: wrap; }
+  .reference-tracking-number { width: 42px; height: 42px; flex-basis: 42px; }
+  .reference-tracking-status { margin-left: 54px; }
+  .reference-tracking-activity,
+  .reference-tracking-tools,
+  .reference-reminder-log,
+  .reference-reminder-success,
+  .reference-reminder-error,
+  .reference-replacement-editor { margin-left: 0; }
+}
+@media (max-width: 440px) {
+  .reference-progress-emblem { width: 60px; height: 60px; }
+  .reference-progress-overview h2 { font-size: var(--obe-type-body-lg); }
+  .reference-progress-overview h2 strong { font-size: var(--obe-type-title); }
+  .reference-tracking-person { flex-basis: calc(100% - 58px); }
+  .reference-tracking-status { margin-left: 0; }
+  .reference-tracking-tools .btn,
+  .reference-tracking-tools .reference-replace-action { width: 100%; justify-content: center; }
+  .reference-tracking-tools { gap: var(--obe-space-2); }
+  .reference-replacement-editor { padding: var(--obe-space-4); }
+}

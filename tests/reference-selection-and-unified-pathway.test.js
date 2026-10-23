@@ -42,7 +42,7 @@ test("Save and send stops if the current reference type selection fails validati
   assert.match(page,/return false/);
   assert.match(page,/replaceApplicantReference/);
   assert.match(page,/validCoreReferenceType\(replacement\.referenceType\)/);
-  assert.match(page,/setReplacement\(blank\(null, item\.referenceType/);
+  assert.match(page,/setReplacement\(blank\(null,\s*item\.referenceType/);
   assert.match(page,/blank\(null, "", "replacement"\)/);
 });
 

@@ -5,8 +5,12 @@ import { CORE_REFERENCE_TYPE_OPTIONS, missingCoreReferenceTypes, validCoreRefere
 import { isCompleteUsPhone } from "@shared/phone.js";
 import PhoneInput from "../components/PhoneInput";
 import {
+  referenceReminderAvailability,referenceReminderHistoryForRequest,referenceStatusDisplay
+} from "@shared/reference-reminder-ui.js";
+import {
   getApplicantReferenceContext,
   getApplicantReferenceDraft,
+  getApplicantReferenceReminderHistory,
   saveApplicantReferenceDraft,
   replaceApplicantReference,
   saveApplicantReferenceContacts,
@@ -14,6 +18,7 @@ import {
   sendApplicantReferenceRequests,
   type ApplicantReferenceContext,
   type ApplicantReferenceRequest,
+  type ApplicantReferenceReminderHistoryEntry,
   type ReferenceContactInput,
   type ReferenceType
 } from "../lib/references";
@@ -37,8 +42,12 @@ function requestToDraft(request: ApplicantReferenceRequest): DraftContact {
   };
 }
 
-function statusLabel(status: ApplicantReferenceRequest["status"]) {
-  return ({ draft: "Draft", queued: "Queued", sent: "Sent", delivered: "Delivered", opened: "Opened", submitted: "Completed", expired: "Expired", replaced: "Replaced", cancelled: "Cancelled", delivery_failed: "Delivery issue" } as Record<string, string>)[status] || status;
+function referenceDate(value: string | null | undefined) {
+  if (!value) return "";
+  const instant = new Date(value);
+  return Number.isNaN(instant.getTime()) ? "" : instant.toLocaleString(undefined, {
+    month:"short",day:"numeric",year:"numeric",hour:"numeric",minute:"2-digit"
+  });
 }
 
 export default function LiveReferences() {
@@ -52,6 +61,9 @@ export default function LiveReferences() {
   const [contacts, setContacts] = useState<DraftContact[]>([]);
   const [errors, setErrors] = useState<string[]>([]);
   const [notice, setNotice] = useState("");
+  const [reminderHistory,setReminderHistory] = useState<ApplicantReferenceReminderHistoryEntry[]>([]);
+  const [reminderFeedback,setReminderFeedback] = useState<{requestId:string;success:boolean;message:string}|null>(null);
+  const [remindingId,setRemindingId] = useState<string|null>(null);
   const [replaceId, setReplaceId] = useState<string | null>(null);
   const [replacement, setReplacement] = useState<DraftContact>(blank(null, "", "replacement"));
   const [draftReady, setDraftReady] = useState(false);
@@ -69,6 +81,8 @@ export default function LiveReferences() {
       setPastorAvailable(next.pastorAvailable);
       setPastorExplanation(next.pastorUnavailableExplanation || "");
       if (next.requests.length) setContacts(next.requests.map(requestToDraft));
+      try { setReminderHistory(await getApplicantReferenceReminderHistory()); }
+      catch { /* Existing lastReminderAt/reminderCount still show basic history. */ }
     }
   }
 
@@ -89,6 +103,12 @@ export default function LiveReferences() {
         const existing = await getApplicantReferenceContext();
         if (!current) return;
         setReferences(existing);
+        if (existing?.referenceSetId && existing.status !== "draft") {
+          try {
+            const past = await getApplicantReferenceReminderHistory();
+            if (current) setReminderHistory(past);
+          } catch { /* Per-contact reminder dates remain visible. */ }
+        }
         const answers = applicant.applicationFormAnswers || {};
         const denom = answers.currentCredential === "yes" || answers.formerCredential === "yes";
         const initial = existing?.referenceSetId && existing.requests.length
@@ -255,13 +275,22 @@ export default function LiveReferences() {
   }
 
   async function remind(requestId: string) {
-    setBusy(true); setErrors([]); setNotice("");
+    if (busy) return;
+    setBusy(true);setRemindingId(requestId);setReminderFeedback(null);
+    setErrors([]);setNotice("");
     try {
-      await sendApplicantReferenceReminder(requestId);
-      await refresh();
-      setNotice("Reminder sent.");
-    } catch (err) { setErrors([err instanceof Error ? err.message : "Could not send reminder."]); }
-    finally { setBusy(false); }
+      const result = await sendApplicantReferenceReminder(requestId);
+      try { await refresh(); }
+      catch { /* Provider accepted the reminder; don't invite repeated sends. */ }
+      setReminderFeedback({
+        requestId,success:true,
+        message:`Reminder email sent to ${result.recipientName}. Another reminder will be available in 48 hours.`
+      });
+    } catch (err) {
+      const message=err instanceof Error ? err.message : "Could not send reminder.";
+      try { await refresh(); } catch { /* Show the backend's message below. */ }
+      setReminderFeedback({requestId,success:false,message});
+    } finally {setBusy(false);setRemindingId(null);}
   }
 
   async function replace() {
@@ -292,14 +321,16 @@ export default function LiveReferences() {
   if (context.applicationFormStatus !== "submitted") return <div className="wrap page-shell page-form"><h1>References</h1><p className="muted">Submit your ministerial credential application before entering references.</p><Link to="/me/application">Return to application</Link></div>;
 
   return (
-    <div className="wrap page-shell page-form">
-      <header className="page-header">
-        <p className="eyebrow">{context.displayId} · References</p>
-        <h1>Ministerial references</h1>
-        <p className="lede">Provide three references. One must be your current pastor. If you do not currently have a pastor, explain why and provide another qualified person instead.</p>
-        <p className="muted">Your references’ answers are confidential. You will see when each request is sent, opened, and completed, but you will not see their responses.</p>
+    <div className="wrap page-shell page-form applicant-references-page">
+      <header className="page-header reference-page-heading">
+        <p className="eyebrow">Credentialing pathway · References</p>
+        <h1>{sent ? "Your references" : "Ministerial references"}</h1>
+        <p className="lede">{sent
+          ? "See who has responded, follow up when appropriate, and keep track of your reminder emails."
+          : "Provide three references, including your current pastor. If you do not currently have a pastor, explain why and provide another qualified person instead."}</p>
+        <p className="muted">Responses are confidential. You can see when a reference was requested or completed, but not what the person wrote.</p>
       </header>
-      {errors.length > 0 && sent && <div className="errors" role="alert">{errors.map((item) => <div key={item}>{item}</div>)}</div>}
+      {errors.length > 0 && sent && !replaceId && <div className="errors" role="alert">{errors.map((item,index) => <div key={index}>{item}</div>)}</div>}
       {notice && <div className="ok"><strong>{notice}</strong></div>}
 
       {!sent ? (
@@ -364,22 +395,103 @@ export default function LiveReferences() {
         </form>
       ) : (
         <>
-          <section className="card">
-            <p className="label">Reference progress</p>
-            <h2>{references?.status === "completed" ? "All required references are complete" : `${references?.submittedCoreCount || 0} of 3 core references complete`}</h2>
-            {denominationRequired && <p className="muted">Denomination reference: {references?.denominationSubmitted ? "Complete" : "Pending"}</p>}
+          <section className="reference-progress-overview" aria-label="Reference completion progress">
+            <div className="reference-progress-summary">
+              <div>
+                <p className="eyebrow">Your reference progress</p>
+                <h2><strong>{references?.submittedCoreCount || 0}</strong><span> of 3 core references received</span></h2>
+                <p>{references?.status === "completed"
+                  ? "Your required references have been received."
+                  : "We’re waiting for the remaining references to respond. You can send a follow-up after two days."}</p>
+                {denominationRequired && <p className="reference-denomination-progress">
+                  Additional denomination verification: <strong>{references?.denominationSubmitted ? "Received" : "Waiting for response"}</strong>
+                </p>}
+              </div>
+              <span className={"reference-progress-emblem" + (references?.status === "completed" ? " finished" : "")} aria-hidden="true">
+                {references?.status === "completed" ? "✓" : `${Math.round(((references?.submittedCoreCount || 0) / 3) * 100)}%`}
+              </span>
+            </div>
+            <progress max={3} value={Math.min(3,references?.submittedCoreCount || 0)}
+              aria-label="Core reference responses received"/>
           </section>
-          {(references?.requests || []).map((item) => (
-            <section className="card section-spaced" key={item.id}>
-              <div className="req-row"><div><strong>{item.recipientName}</strong><br /><span className="muted">{item.isSupplemental ? "Denomination reference" : `Reference ${item.slotNumber}`} · {item.recipientEmail}</span></div><strong>{statusLabel(item.status)}</strong></div>
-              {item.status !== "submitted" && <div className="actions"><button className="btn btn-secondary" type="button" onClick={() => void remind(item.id)} disabled={busy}>Send reminder</button><button className="btn btn-secondary" type="button" onClick={() => { setReplaceId(item.id); setReplacement(blank(null, item.referenceType === "pastor" || item.referenceType === "pastor_substitute" || item.referenceType === "denomination" ? item.referenceType : "", "replacement")); }}>Replace reference</button></div>}
-            </section>
-          ))}
-          <div className="actions"><Link className="btn btn-secondary" to="/me">Back to pathway</Link></div>
+
+          <section className="reference-tracking" aria-labelledby="reference-tracking-heading">
+            <div className="reference-tracking-heading">
+              <h2 id="reference-tracking-heading">Reference requests</h2>
+              <p>Reminders are limited to one per person every 48 hours.</p>
+            </div>
+            <div className="reference-tracking-list">
+              {(references?.requests || []).map((item) => {
+                const status = referenceStatusDisplay(item.status);
+                const availability = referenceReminderAvailability(item);
+                const history = referenceReminderHistoryForRequest(reminderHistory,item.id);
+                const lastSent = history[0]?.sentAt || item.lastReminderAt;
+                const isComplete = item.status === "submitted";
+                const canManage = !["submitted","replaced","cancelled"].includes(item.status);
+                const canRemind = ["sent","delivered","opened","delivery_failed"].includes(item.status);
+                const label = item.isSupplemental ? "Denomination verification"
+                  : item.slotNumber === 1 ? "Pastoral reference"
+                  : `Reference ${item.slotNumber} · ${item.referenceType === "employer" ? "Employer"
+                      : item.referenceType === "denominational_leader" ? "Denominational leader" : "Ministry / individual"}`;
+                const recipientFeedback = reminderFeedback?.requestId === item.id ? reminderFeedback : null;
+                return <article className={"reference-tracking-item" + (isComplete ? " completed" : "")} key={item.id}>
+                  <div className="reference-tracking-head">
+                    <span className={"reference-tracking-number" + (isComplete ? " complete" : "")} aria-hidden="true">
+                      {isComplete ? "✓" : item.isSupplemental ? "D" : item.slotNumber}
+                    </span>
+                    <div className="reference-tracking-person">
+                      <p className="reference-tracking-kind">{label}</p>
+                      <h3>{item.recipientName}</h3>
+                      <p className="reference-tracking-email">{item.recipientEmail}</p>
+                    </div>
+                    <span className={`reference-tracking-status ${status.tone}`}>{status.label}</span>
+                  </div>
+                  <div className="reference-tracking-activity">
+                    {item.sentAt && <p><span aria-hidden="true">↗</span> Invitation sent {referenceDate(item.sentAt)}</p>}
+                    {isComplete && item.submittedAt && <p><span aria-hidden="true">✓</span> Response received {referenceDate(item.submittedAt)}</p>}
+                    {item.reminderCount > 0 && <p><span aria-hidden="true">↗</span> <strong>{item.reminderCount} {item.reminderCount === 1 ? "reminder" : "reminders"} sent</strong>
+                      {lastSent ? ` · Most recent: ${referenceDate(lastSent)}` : ""}</p>}
+                    {canManage && item.reminderCount === 0 && <p className="reference-no-reminders">No reminders sent yet</p>}
+                  </div>
+                  {canManage && <div className="reference-tracking-tools">
+                    {canRemind && <button className="btn btn-secondary" type="button"
+                      disabled={busy || !availability.allowed}
+                      onClick={() => void remind(item.id)}
+                      aria-label={`Send reminder to ${item.recipientName}`}>
+                        {remindingId === item.id ? "Sending…" : "Send reminder"}
+                      </button>}
+                    <button className="reference-replace-action" type="button"
+                      onClick={() => {setReplaceId(item.id);setErrors([]);setReminderFeedback(null);setReplacement(blank(null,
+                        item.referenceType === "pastor" || item.referenceType === "pastor_substitute" || item.referenceType === "denomination" ? item.referenceType : "",
+                        "replacement"));}}
+                      disabled={busy} aria-expanded={replaceId === item.id}>
+                      {replaceId === item.id ? "Editing replacement" : "Replace reference"}
+                    </button>
+                    {canRemind && !availability.allowed && <span className="reference-reminder-availability" role="status">
+                      {availability.reason === "processing" ? "A reminder is being processed."
+                        : availability.reason === "cooldown" && availability.nextAllowedAt
+                          ? `Next reminder available ${referenceDate(availability.nextAllowedAt)}`
+                          : ""}
+                    </span>}
+                  </div>}
+                  {recipientFeedback && <div className={recipientFeedback.success ? "reference-reminder-success" : "reference-reminder-error"}
+                    role="status">{recipientFeedback.message}</div>}
+                  {history.length > 0 && <details className="reference-reminder-log">
+                    <summary>View reminder history ({history.length})</summary>
+                    <ol>{history.map((event,eventIndex) =>
+                      <li key={event.sentAt + eventIndex}>Reminder emailed to {item.recipientName} on {referenceDate(event.sentAt)}</li>)}</ol>
+                  </details>}
+                  {replaceId === item.id && <section className="reference-replacement-editor"><h3>Replace {item.recipientName}</h3><p className="muted">We’ll email the replacement and disable the original invitation link. Previous activity stays on file.</p>{replacement.referenceType !== "pastor" && replacement.referenceType !== "pastor_substitute" && replacement.referenceType !== "denomination" && <><label htmlFor="replacement-reference-type">Reference type</label><select id="replacement-reference-type" value={replacement.referenceType} onChange={(e) => setReplacement((r) => ({ ...r, referenceType: e.target.value as ReferenceType | "" }))} required><option value="">Choose reference type…</option>{CORE_REFERENCE_TYPE_OPTIONS.map((option) => <option key={option.value} value={option.value}>{option.label}</option>)}</select></>}<label>Name</label><input value={replacement.recipientName} onChange={(e) => setReplacement((r) => ({ ...r, recipientName: e.target.value }))} /><label>Email</label><input type="email" value={replacement.recipientEmail} onChange={(e) => setReplacement((r) => ({ ...r, recipientEmail: e.target.value }))} /><label htmlFor="replacement-phone">Phone number</label><PhoneInput id="replacement-phone" value={replacement.recipientPhone || ""} onChange={(value) => setReplacement((r) => ({ ...r, recipientPhone: value }))} required /><label>Relationship / capacity</label><input value={replacement.relationshipCapacity} onChange={(e) => setReplacement((r) => ({ ...r, relationshipCapacity: e.target.value }))} /><label>Organization</label><input value={replacement.organizationName} onChange={(e) => setReplacement((r) => ({ ...r, organizationName: e.target.value }))} />{errors.length > 0 && <div className="errors" role="alert">{errors.map((message,index)=><p key={index}>{message}</p>)}</div>}<div className="actions"><button className="btn btn-primary" type="button" onClick={() => void replace()} disabled={busy}>Replace and send</button><button className="btn btn-secondary" type="button" onClick={() => setReplaceId(null)}>Cancel</button></div></section>}
+                </article>;
+              })}
+            </div>
+          </section>
+          <div className="reference-back-navigation"><Link className="btn btn-secondary" to="/me">← Back to my pathway</Link></div>
         </>
+
       )}
 
-      {replaceId && <section className="card section-spaced"><h2>Replace reference</h2><p className="muted">The old request will remain in the audit history and its link will stop working.</p>{replacement.referenceType !== "pastor" && replacement.referenceType !== "pastor_substitute" && replacement.referenceType !== "denomination" && <><label htmlFor="replacement-reference-type">Reference type</label><select id="replacement-reference-type" value={replacement.referenceType} onChange={(e) => setReplacement((r) => ({ ...r, referenceType: e.target.value as ReferenceType | "" }))} required><option value="">Choose reference type…</option>{CORE_REFERENCE_TYPE_OPTIONS.map((option) => <option key={option.value} value={option.value}>{option.label}</option>)}</select></>}<label>Name</label><input value={replacement.recipientName} onChange={(e) => setReplacement((r) => ({ ...r, recipientName: e.target.value }))} /><label>Email</label><input type="email" value={replacement.recipientEmail} onChange={(e) => setReplacement((r) => ({ ...r, recipientEmail: e.target.value }))} /><label htmlFor="replacement-phone">Phone number</label><PhoneInput id="replacement-phone" value={replacement.recipientPhone || ""} onChange={(value) => setReplacement((r) => ({ ...r, recipientPhone: value }))} required /><label>Relationship / capacity</label><input value={replacement.relationshipCapacity} onChange={(e) => setReplacement((r) => ({ ...r, relationshipCapacity: e.target.value }))} /><label>Organization</label><input value={replacement.organizationName} onChange={(e) => setReplacement((r) => ({ ...r, organizationName: e.target.value }))} /><div className="actions"><button className="btn btn-primary" type="button" onClick={() => void replace()} disabled={busy}>Replace and send</button><button className="btn btn-secondary" type="button" onClick={() => setReplaceId(null)}>Cancel</button></div></section>}
+
     </div>
   );
 }

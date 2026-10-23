@@ -14,11 +14,23 @@ export default async () => {
   for (const item of data || []) {
     try {
       const message = referenceRequestMessage({ applicantName: item.applicantName, recipientName: item.recipientName, referenceType: item.referenceType, url: `${origin}/reference/${item.token}`, reminder: true });
-      const messageId = await sendEmail({ to: item.recipientEmail, ...message, tags: [{ name: "purpose", value: "reference-reminder" }], idempotencyKey: `reference-auto-reminder-${item.requestId}-${Date.now()}` });
-      await supabase.rpc("server_mark_reference_email_result", { p_request_id: item.requestId, p_provider_message_id: messageId, p_success: true, p_error: null, p_is_reminder: true });
+      const messageId = await sendEmail({ to: item.recipientEmail, ...message, tags: [{ name: "purpose", value: "reference-reminder" }], idempotencyKey: `reference-reminder-${item.claimId}` });
+      const { error: logError } = await supabase.rpc("server_mark_reference_email_result", {
+        p_request_id: item.requestId, p_provider_message_id: messageId,
+        p_success: true, p_error: null, p_is_reminder: true
+      });
+      if (logError) throw new Error("Could not finalize reminder delivery");
       sent += 1;
     } catch (err) {
-      await supabase.rpc("server_mark_reference_email_result", { p_request_id: item.requestId, p_provider_message_id: null, p_success: false, p_error: err instanceof Error ? err.message : "Email failed", p_is_reminder: true });
+      // Do not mark a provider-accepted reminder as failed if only its
+      // database finalization failed; keep the reservation as a safety lock.
+      if (!(err instanceof Error && err.message === "Could not finalize reminder delivery")) {
+        await supabase.rpc("server_mark_reference_email_result", {
+          p_request_id: item.requestId, p_provider_message_id: null,
+          p_success: false, p_error: err instanceof Error ? err.message : "Email failed",
+          p_is_reminder: true
+        });
+      }
     }
   }
   return new Response(`Processed ${data?.length || 0}; sent ${sent}`, { status: 200 });
