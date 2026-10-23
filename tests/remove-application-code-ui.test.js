@@ -34,7 +34,7 @@ test("legacy application codes are absent from applicant and staff page views",(
 });
 test("stable internal UUID links are retained for file access and workflow integrity",()=>{
   const source=fs.readFileSync(new URL("../apps/web/src/staff/StaffApplicantPage.tsx",import.meta.url),"utf8");
-  assert.match(source,/row\.applicationId/);
+  assert.match(source,/item\.applicationId===id/);
   const code=fs.readFileSync(new URL("../apps/web/src/lib/staffMaterials.ts",import.meta.url),"utf8");
   assert.match(code,/p_application_id:applicationId/);
 });
