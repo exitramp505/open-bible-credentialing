@@ -43,8 +43,8 @@ test("upload rows offer inline View for safe file types while retaining separate
   const store=read("apps/web/src/lib/staffMaterials.ts");
   assert.match(list,/staffDocumentPreviewKind/);
   assert.match(list,/getStaffUploadPreviewUrl/);
-  assert.match(list,/>View</);
-  assert.match(list,/>Download</);
+  assert.match(list,/Opening…":"View"/);
+  assert.match(list,/Downloading…":"Download"/);
   assert.match(list,/StaffDocumentPreview/);
   assert.match(modal,/<dialog/);
   assert.match(modal,/showModal\(\)/);
