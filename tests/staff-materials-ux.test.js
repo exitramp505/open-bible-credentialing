@@ -35,3 +35,23 @@ test("admin loads submitted forms and uploads instead of placeholder instruction
   assert.match(css,/\.credential-phase\.phase-collapsed \.credential-phase-toggle-icon/);
   assert.doesNotMatch(css,/\.credential-phase-toggle \{ flex:0 0 auto/);
 });
+
+
+test("upload rows offer inline View for safe file types while retaining separate Download",()=>{
+  const list=read("apps/web/src/staff/ApplicantMaterialsStep.tsx");
+  const modal=read("apps/web/src/staff/StaffDocumentPreview.tsx");
+  const store=read("apps/web/src/lib/staffMaterials.ts");
+  assert.match(list,/staffDocumentPreviewKind/);
+  assert.match(list,/getStaffUploadPreviewUrl/);
+  assert.match(list,/>View</);
+  assert.match(list,/>Download</);
+  assert.match(list,/StaffDocumentPreview/);
+  assert.match(modal,/<dialog/);
+  assert.match(modal,/showModal\(\)/);
+  assert.match(modal,/<img/);
+  assert.match(modal,/<iframe/);
+  assert.match(modal,/onClose=\{onClose\}/);
+  assert.match(store,/getStaffUploadDownloadUrl[\s\S]*createSignedUrl\(storagePath,120,\{download:true\}\)/);
+  assert.match(store,/getStaffUploadPreviewUrl[\s\S]*createSignedUrl\(storagePath,120\)/);
+  assert.doesNotMatch(store,/getPublicUrl/);
+});

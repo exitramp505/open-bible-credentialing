@@ -1,7 +1,9 @@
-import {useState} from "react";
+import {useRef,useState} from "react";
 import {MINISTERIAL_APPLICATION_SECTIONS,visibleApplicationField} from "@shared/ministerial-application.js";
 import {ResponseField,ResponseSection,StaffResponseView} from "../components/StaffResponseView";
-import {getStaffUploadDownloadUrl,type StaffApplicantMaterials,type StaffUpload} from "../lib/staffMaterials";
+import {getStaffUploadDownloadUrl,getStaffUploadPreviewUrl,type StaffApplicantMaterials,type StaffUpload} from "../lib/staffMaterials";
+import {staffDocumentPreviewKind} from "@shared/staff-document-preview.js";
+import StaffDocumentPreview from "./StaffDocumentPreview";
 
 type Props = { materials: StaffApplicantMaterials|null; loading:boolean; error:string };
 function stamp(value:string|null) { return value ? new Date(value).toLocaleString() : null; }
@@ -39,14 +41,14 @@ function size(bytes:string|null) {
 }
 export function ApplicantUploadsReview({materials,loading,error}:Props) {
   const [opening,setOpening]=useState("");
+  const [previewLoading,setPreviewLoading]=useState("");
   const [downloadError,setDownloadError]=useState("");
-  if(loading)return <p className="muted">Loading uploaded documents…</p>;
-  if(error)return <p className="errors" role="alert">{error}</p>;
-  if(!materials)return <p className="muted">Document details are unavailable for this staff role.</p>;
+  const [preview,setPreview]=useState<{file:StaffUpload;url:string}|null>(null);
+  const previewRequest=useRef(0);
 
-  async function openFile(file:StaffUpload) {
-    // Open a blank tab on the direct click, before the signed-link lookup, to
-    // avoid Safari blocking the completed download as an asynchronous popup.
+  async function downloadFile(file:StaffUpload) {
+    // Open a tab on the direct click, before the async signature request, to
+    // avoid Safari blocking the download as a popup.
     const popup=window.open("about:blank","_blank");
     setOpening(file.storagePath);setDownloadError("");
     try {
@@ -55,31 +57,77 @@ export function ApplicantUploadsReview({materials,loading,error}:Props) {
       else window.location.assign(signedUrl);
     }catch(e) {
       popup?.close();
-      setDownloadError(e instanceof Error?e.message:"Unable to open this private file.");
+      setDownloadError(e instanceof Error?e.message:"Unable to download this private file.");
     }finally{setOpening("");}
   }
+
+  async function viewFile(file:StaffUpload) {
+    if(staffDocumentPreviewKind(file.fileName)==="unsupported")return;
+    const token=++previewRequest.current;
+    setPreviewLoading(file.storagePath);setDownloadError("");
+    try {
+      const url=await getStaffUploadPreviewUrl(file.storagePath);
+      if(token===previewRequest.current)setPreview({file,url});
+    }catch(e) {
+      if(token===previewRequest.current)setDownloadError(e instanceof Error?e.message:"Unable to preview this private file.");
+    }finally {
+      if(token===previewRequest.current)setPreviewLoading("");
+    }
+  }
+
+  function closePreview() {
+    previewRequest.current++;
+    setPreview(null);
+    setPreviewLoading("");
+  }
+
+  function documentActions(file:StaffUpload) {
+    const available=staffDocumentPreviewKind(file.fileName)!=="unsupported";
+    const busy=Boolean(opening||previewLoading);
+    return <div className="staff-upload-actions">
+      {available&&<button type="button" className="btn btn-secondary staff-upload-view"
+        disabled={busy} onClick={()=>void viewFile(file)}>
+        {previewLoading===file.storagePath?"Opening…":"View"}
+      </button>}
+      <button type="button" className="btn btn-secondary"
+        disabled={busy} onClick={()=>void downloadFile(file)}>
+        {opening===file.storagePath?"Downloading…":"Download"}
+      </button>
+    </div>;
+  }
+  function documentRow(file:StaffUpload) {
+    return <div className="staff-upload-row" key={file.storagePath}>
+      <span>{name(file)}{file.sizeBytes?" · "+size(file.sizeBytes):""}{file.uploadedAt?" · "+stamp(file.uploadedAt):""}</span>
+      {documentActions(file)}
+    </div>;
+  }
+
+  if(loading)return <p className="muted">Loading uploaded documents…</p>;
+  if(error)return <p className="errors" role="alert">{error}</p>;
+  if(!materials)return <p className="muted">Document details are unavailable for this staff role.</p>;
+
   const docs=materials.documents||[];
   const required=KINDS.slice(0,3);
   const done=required.filter((kind)=>docs.some((doc)=>doc.kind===kind.key)).length;
   return <div>
-    <p className="muted">{done} of {required.length} standard document categories uploaded. Files are private and links expire after two minutes.</p>
+    <p className="muted">{done} of {required.length} standard document categories uploaded. Select View to preview images or PDFs without downloading. Files remain private.</p>
     {downloadError&&<div className="errors" role="alert">{downloadError}</div>}
     <StaffResponseView title="Submitted documents" meta={docs.length+" file"+(docs.length===1?"":"s")}>
       {KINDS.filter((kind)=>kind.key!=="immigration"||docs.some((doc)=>doc.kind===kind.key)).map((kind)=>{
         const files=docs.filter((doc)=>doc.kind===kind.key);
         return <section className="staff-uploads-kind" key={kind.key}>
           <h3>{kind.label}</h3>
-          {!files.length?<p className="muted">Not uploaded</p>:files.map((file)=><div className="staff-upload-row" key={file.storagePath}>
-            <span>{name(file)}{file.sizeBytes?" · "+size(file.sizeBytes):""}{file.uploadedAt?" · "+stamp(file.uploadedAt):""}</span>
-            <button type="button" className="btn btn-secondary" disabled={Boolean(opening)} onClick={()=>void openFile(file)}>
-              {opening===file.storagePath?"Opening…":"Download"}
-            </button>
-          </div>)}
+          {!files.length?<p className="muted">Not uploaded</p>:files.map(documentRow)}
         </section>;
       })}
-      {docs.filter((doc)=>!KINDS.some((kind)=>kind.key===doc.kind)).map((file)=><section className="staff-uploads-kind" key={file.storagePath}>
-        <h3>Other documents</h3><div className="staff-upload-row"><span>{name(file)}</span><button type="button" className="btn btn-secondary" onClick={()=>void openFile(file)}>Download</button></div>
-      </section>)}
+      {docs.filter((doc)=>!KINDS.some((kind)=>kind.key===doc.kind)).map((file)=>
+        <section className="staff-uploads-kind" key={file.storagePath}>
+          <h3>Other documents</h3>{documentRow(file)}
+        </section>)}
     </StaffResponseView>
+    {preview&&<StaffDocumentPreview file={preview.file} src={preview.url}
+      label={KINDS.find((kind)=>kind.key===preview.file.kind)?.label||"Uploaded document"}
+      onClose={closePreview} onDownload={()=>void downloadFile(preview.file)}
+      downloading={opening===preview.file.storagePath}/>}
   </div>;
 }

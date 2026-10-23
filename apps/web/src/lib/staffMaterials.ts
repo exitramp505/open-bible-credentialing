@@ -27,3 +27,13 @@ export async function getStaffUploadDownloadUrl(storagePath: string) {
   if(error || !data?.signedUrl) throw error || new Error("This document is not available to your staff role.");
   return data.signedUrl;
 }
+
+
+/** Identical staff/RLS permissions as Download, but without the download flag.
+ * Supabase serves images/PDFs inline; the URL is valid for only 2 minutes. */
+export async function getStaffUploadPreviewUrl(storagePath: string) {
+  const {data,error}=await requireSupabase().storage
+    .from("credentialing-uploads").createSignedUrl(storagePath,120);
+  if(error || !data?.signedUrl) throw error || new Error("This document is not available to your staff role.");
+  return data.signedUrl;
+}
