@@ -464,10 +464,11 @@ export default function ApplicantCredentialingTimeline({
     <Phase id="requirements" collapsed={collapsedPhases.has("requirements")} onToggle={()=>togglePhase("requirements")} title="Phase 2 · Applicant requirements" subtitle="Applicant submissions, review decisions, and externally verified requirements.">
       <RequirementGroup id="application" title="Application & documents" subtitle="Forms, payment, files, and education" expanded={expandedGroups.has("application")} onToggle={()=>toggleGroup("application")}>
         <Task id="application" number={8} title="Application for Ministerial Credentials" owner="Applicant"
-  status={materials?.applicationStatus==="submitted"?"Submitted · Awaiting review":materials?.applicationStatus==="draft"?"In progress":materialsLoading?"Loading":"Awaiting submission"}
+  status={materials?.applicationStatus==="submitted"?(externalEntry("application")?.status==="verified"?"Verified":externalEntry("application")?.status==="needs_follow_up"?"Needs correction":"Submitted · Awaiting review"):materials?.applicationStatus==="draft"?"In progress":materialsLoading?"Loading":"Awaiting submission"}
   open={open.has("application")} onToggle={()=>toggle("application")}>
   <div className="req-row"><button className="link" type="button" onClick={()=>void loadMaterials()}>Refresh application</button></div>
   <ApplicantFormReview materials={materials} loading={materialsLoading} error={materialsError}/>
+  {materials?.applicationStatus==="submitted"&&externalTask("application","Review the submitted ministerial application. Record verification or any corrections required.")}
 </Task>
         <Task id="fee" number={9} title="Application fee" owner="Applicant / credentialing staff"
         status={applicationFee?.status==="verified"?"Verified":applicationFee?.status==="reported"?"Payment reported · verify":applicationFee?.status==="needs_follow_up"?"Follow-up needed":"Awaiting payment"}
@@ -478,10 +479,11 @@ export default function ApplicantCredentialingTimeline({
           :<p className="muted">The applicant may report payment in the pathway. A regional credentialing administrator must verify the actual payment in Open Bible's payment system.</p>}
       </Task>
         <Task id="uploads" number={10} title="Required document uploads" owner="Applicant"
-  status={materialsLoading?"Loading":!materials?"Not received":(["photo","resume","transcripts"].every((key)=>materials.documents.some((item)=>item.kind===key))?"Received · Awaiting review":materials.documents.length+" file(s) received")}
+  status={materialsLoading?"Loading":!materials?"Not received":(["photo","resume","transcripts"].every((key)=>materials.documents.some((item)=>item.kind===key))?(externalEntry("uploads")?.status==="verified"?"Verified":externalEntry("uploads")?.status==="needs_follow_up"?"Needs correction":"Received · Awaiting review"):materials.documents.length+" file(s) received")}
   open={open.has("uploads")} onToggle={()=>toggle("uploads")}>
   <div className="req-row"><button className="link" type="button" onClick={()=>void loadMaterials()}>Refresh uploads</button></div>
   <ApplicantUploadsReview materials={materials} loading={materialsLoading} error={materialsError}/>
+  {Boolean(materials?.documents?.length)&&externalTask("uploads","Review the submitted photo, résumé, and transcripts before marking the documents verified.")}
 </Task>
         <Task id="education" number={11} title="Educational requirements verified" owner="Applicant / credentialing staff" status={externalStatusLabel(externalEntry("education"))} tone={externalEntry("education")?.status==="verified"?"complete":externalEntry("education")?.status==="needs_follow_up"?"attention":"manual"} open={open.has("education")} onToggle={()=>toggle("education")}>{externalTask("education","Check the applicant's transcripts and training records, then record the outcome below.")}</Task>
       </RequirementGroup>
