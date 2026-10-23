@@ -1,13 +1,13 @@
 # Open Bible Credentialing — UI & Design System
 
 **Status:** Credentialing-specific application of the Open Bible/CMC shared design language
-**Last updated:** 2026-10-22
+**Last updated:** 2026-10-23
 
 **Upstream design authority:** [CMC Pathway STYLE-GUIDE.md](https://github.com/exitramp505/CMC-Pathway/blob/main/STYLE-GUIDE.md) and [CMC token foundation](https://github.com/exitramp505/CMC-Pathway/blob/main/styles/01-design-foundation.css), at CMC reference commit `920c8fce7701d1ba4b74a9d7196e112406ae2d28`.
 
-The shared design language is **warm sand + slate + amber + calm progress accents**, with Montserrat. **Credentialing-specific palette exception (October 23, 2026):** The owner does not want CMC's mint/teal sage anywhere in Credentialing. Credentialing deliberately replaces it with warm stone for success/progress, and uses amber/slate for focus and contrast. CMC Pathway itself is unchanged. CMC is the source of truth for platform color, type, spacing, control sizes, focus and component behaviors. Credentialing should maintain its own Open Bible East wordmark, information architecture and process-specific layouts; do not copy CMC's page structure just to match visually.
+The shared design language is **warm sand + slate + amber + calm progress accents**, with Montserrat. **Credentialing-specific palette exception (October 23, 2026):** The owner wants a grounded, **forest green for genuine completion and success**, but does **not** want CMC's mint/teal. Credentialing uses forest green with pale warm-olive surfaces for complete/successful items and neutral warm stone for non-success accents. Amber signals the next action or selection; slate provides structure. CMC Pathway itself is unchanged. CMC is the source of truth for platform color, type, spacing, control sizes, focus and component behaviors. Credentialing should maintain its own Open Bible East wordmark, information architecture and process-specific layouts; do not copy CMC's page structure just to match visually.
 
-Credentialing imports the shared CMC tokens from `apps/web/src/cmc-design-tokens.css`. Existing `--obe-*` names in `styles.css` are semantic aliases; the legacy `--obe-sage` name now resolves to **warm stone**, not mint. **Do not sync CMC's mint/teal colors into Credentialing.** Typography, spacing, radii and the remaining colors stay aligned. When CMC's canonical tokens change, synchronize that one file and verify `tests/platform-design-contract.test.js` before publishing. This is a manually synchronized token contract, **not** an automatic shared package.
+Credentialing imports the shared CMC tokens from `apps/web/src/cmc-design-tokens.css`. Existing `--obe-*` names in `styles.css` are semantic aliases; the legacy `--obe-sage` name resolves to **neutral warm stone**, not mint. Actual completion states use `--obe-complete` (`#356441`), `--obe-complete-soft`, `--obe-complete-border`, and `--obe-complete-on-dark`. `--obe-ok` aliases forest green. **Do not sync CMC's mint/teal colors into Credentialing.** Typography, spacing, radii and the remaining colors stay aligned. When CMC's canonical tokens change, synchronize that one file and verify `tests/platform-design-contract.test.js` before publishing. This is a manually synchronized token contract, **not** an automatic shared package.
 
 This document keeps the interface visually coherent as features are added by different developers or AI coding sessions.
 
@@ -88,11 +88,22 @@ Match the canonical CMC palette through `--obe-*` aliases:
 | `--cmcPaper` `#fffaf1` | `--obe-paper` | Cards, forms, reading surfaces |
 | `--cmcEmber` `#ea9f43` | `--obe-gold` | Primary controls, attention borders, accents |
 | `--cmcEmberText` `#935312` | `--obe-gold-text` | Readable amber-toned text on light panels |
-| Credentialing-only `--cmcSage` `#b7a78a` | `--obe-sage` | Warm-stone progress and completion fills; **no mint/teal** |
-| Credentialing-only `--cmcSageText` `#51493c` | `--obe-ok` | Readable completion text |
+| Credentialing-only `--cmcSage` `#b7a78a` | `--obe-sage` | Warm-stone neutral accent (not the complete/success indicator) |
+| Credentialing-only `--cmcSageText` `#51493c` | no completion alias | Warm-stone ink for non-success treatments |
+| Credentialing-only forest green `#356441` | `--obe-complete`, `--obe-ok` | **Completed and successful only**: checkmarks, badges, finished steps, fulfilled progress |
+| Warm olive-cream `#f0f3e9` | `--obe-complete-soft` | Quiet success notices and completed badge backgrounds |
+| Earthy green border `#b8cbb2` | `--obe-complete-border` | Restrained borders around completed states |
+| Soft fern `#b9d5aa` | `--obe-complete-on-dark` | Completed-step labels on dark slate backgrounds |
 | `--cmcTextMuted` `#607078` | `--obe-muted` | Supporting text |
 
-**Primary buttons use ember/amber with dark ink text**, including hover/focus. **Text on bright sage uses ink**, not white. Never use bright amber as tiny text on light cards; use `--obe-gold-text`. Slate is a structural color rather than the default button color. Errors remain red and include textual guidance. Do not add independent palettes inside pathway, staff or form CSS.
+**Primary buttons use ember/amber with dark ink text**, including hover/focus. Green completed circles use **paper text** on dark forest green; completed labels use dark forest green on light paper/olive-cream (at least 6:1 contrast). Amber, not green, distinguishes selected choices and current steps. Never use bright amber as tiny text on light cards; use `--obe-gold-text`. Slate is a structural color rather than the default button color. Errors remain red and include textual guidance. Do not add independent palettes inside pathway, staff or form CSS.
+
+
+### Success color boundaries
+
+Use green only when something is **done, received, sent successfully, approved, or otherwise confirmed**. Show a word or checkmark as well; never communicate state through color alone. Prefer a small green check/badge or one quiet success banner over a large green card. Use slate for upcoming items and amber for current actions, hover/focus, selected form answers and timed-work indicators. Keep the existing warm stone for non-success decorative accents. **Never introduce mint, teal, aqua or fluorescent greens.** This applies to applicant screens, staff steps, references and notification banners.
+
+Contrast verification for Credentialing: forest green `#356441` on paper `#fffaf1` ≈ **6.6:1**, forest green on soft cream `#f0f3e9` ≈ **6.1:1**, paper on forest green ≈ **6.6:1**, and soft fern `#b9d5aa` on slate `#293d48` ≈ **7.1:1**.
 
 ## Spacing
 
@@ -114,7 +125,7 @@ Status should be understandable without color alone.
 
 Good examples:
 
-- Complete
+- Complete — forest-green check or label plus text; subdued warm-olive background where useful
 - Action required
 - Waiting on applicant
 - Not required
@@ -264,7 +275,7 @@ reset the server deadline, discard pending answer saves, or change question obje
 The timer, responses, and submission/expiry logic stay in `DoctrineAssessment`.
 The assessment navigation helper only groups the original question objects.
 
-Use amber for the next action, warm stone plus a text label for completed work, and slate
+Use amber for the next action, restrained forest green plus a text label for completed work, and slate
 for structure. Uploaded documents use secondary replacement controls; reference
 status, reminder history and replacement controls remain progressively disclosed.
 Do not reintroduce dashboard percentages or a second learning statistics panel.

@@ -27,7 +27,7 @@ test("CMC Pathway is the documented source of truth for cross-platform design", 
   assert.match(entry,/import "\.\/cmc-design-tokens\.css";\s*import "\.\/styles\.css";/);
 });
 
-test("Credentialing keeps CMC's canonical structure with the owner-approved warm-stone exception", () => {
+test("Credentialing keeps CMC's structure, replacing mint with neutral stone plus forest-green success", () => {
   const expected = {
     "--cmcInk":"#151616", "--cmcSlate":"#293d48", "--cmcSlate2":"#20323b",
     "--cmcSand":"#fbf0de", "--cmcPaper":"#fffaf1",
@@ -44,8 +44,12 @@ test("Credentialing keeps CMC's canonical structure with the owner-approved warm
   assert.match(css,/--obe-gold: var\(--cmcEmber\);/);
   assert.match(css,/--obe-gold-text: var\(--cmcEmberText\);/);
   assert.match(css,/--obe-sage: var\(--cmcSage\);/);
+  assert.match(css,/--obe-complete: #356441;/);
+  assert.match(css,/--obe-complete-soft: #f0f3e9;/);
+  assert.match(css,/--obe-complete-border: #b8cbb2;/);
+  assert.match(css,/--obe-ok: var\(--obe-complete\);/);
   assert.doesNotMatch(tokens,/#4da79c|#236f68/i);
-  assert.match(guide,/owner does not want CMC's mint\/teal sage/);
+  assert.match(guide,/forest green for genuine completion and success/);
 });
 
 test("Credentialing inherits CMC typography and spacing rather than inventing new scales", () => {
@@ -63,14 +67,17 @@ test("Credentialing inherits CMC typography and spacing rather than inventing ne
   assert.match(css,/font-size: var\(--obe-type-body\);/);
 });
 
-test("Accessible ink-on-amber and ink-on-stone are retained in common controls", () => {
+test("Amber actions and forest-green completion indicators satisfy text contrast", () => {
   assert.ok(contrast("#151616","#ea9f43") >= 4.5);
   assert.ok(contrast("#151616","#b7a78a") >= 4.5);
+  assert.ok(contrast("#356441","#f0f3e9") >= 4.5);
+  assert.ok(contrast("#fffaf1","#356441") >= 4.5);
+  assert.ok(contrast("#b9d5aa","#293d48") >= 4.5);
   assert.ok(contrast("#935312","#fbf0de") >= 4.5);
   assert.match(css,/\.btn-primary\s*\{\s*background: var\(--cmcEmber\);\s*color: var\(--cmcInk\);/);
   assert.match(css,/\.btn-primary:not\(:disabled\):is\(:hover, :focus-visible\)/);
   assert.match(css,/\.applicant-next-card\s*\{[\s\S]*?background: var\(--cmcSlate\)/);
-  assert.match(css,/\.credential-task\.complete \.credential-task-number\s*\{\s*background: var\(--obe-sage\);\s*color: var\(--obe-ink\);/);
+  assert.match(css,/\.credential-task\.complete \.credential-task-number\s*\{\s*background: var\(--obe-complete\);\s*color: var\(--obe-paper\);/);
   assert.doesNotMatch(css,/\.btn-primary\s*\{[^}]*background: var\(--obe-navy\)/);
 });
 
