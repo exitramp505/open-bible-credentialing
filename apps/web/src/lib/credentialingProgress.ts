@@ -14,7 +14,7 @@ const PHASE_BY_STATE: Record<string, number> = {
   awaiting_district_review: 0,
   awaiting_red_review: 0,
   red_exception_review: 0,
-  invited: 1,
+  invited: 0,
   active_pathway: 1,
   awaiting_staff_review: 1,
   background_check: 1,
