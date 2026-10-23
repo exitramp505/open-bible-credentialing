@@ -22,7 +22,7 @@ function contrast(a,b) {
 test("CMC Pathway is the documented source of truth for cross-platform design", () => {
   assert.match(guide,/CMC Pathway STYLE-GUIDE\.md/);
   assert.match(guide,/shared design language/);
-  assert.match(guide,/warm sand \+ slate \+ amber \+ sage/);
+  assert.match(guide,/warm sand \+ slate \+ amber \+ calm progress accents/);
   assert.match(tokens,/Canonical source: exitramp505\/CMC-Pathway/);
   assert.match(entry,/import "\.\/cmc-design-tokens\.css";\s*import "\.\/styles\.css";/);
 });
