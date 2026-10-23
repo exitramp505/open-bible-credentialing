@@ -54,7 +54,7 @@ test("packet building is audited and role-scoped", () => {
 test("staff UI can build frozen versions, open history, download PDFs, and remove unused versions", () => {
   assert.match(panel, /Build frozen interview packet/);
   assert.match(panel, /Build review packet anyway/);
-  assert.match(panel, /Packet history/);
+  assert.match(panel, /Saved packet versions/);
   assert.match(view, /Download PDF/);
   assert.match(view, /downloadInterviewPacketPdf/);
   assert.doesNotMatch(view, /window\.print\(/);

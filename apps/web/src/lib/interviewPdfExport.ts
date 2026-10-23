@@ -192,11 +192,11 @@ class PacketPainter {
       const short=(e:{label:string;value:string})=>
         e.value.length<76&&!e.value.includes("\n")&&e.label.length<39;
       if(next&&short(entry)&&short(next)){
-        const ctx=this.ctx,yy=this.y;
-        ctx.font=printFont(10.5);
-        const lines1=wrap(ctx,entry.value,238).length,lines2=wrap(ctx,next.value,238).length;
+        this.ctx.font=printFont(10.5);
+        const lines1=wrap(this.ctx,entry.value,238).length,lines2=wrap(this.ctx,next.value,238).length;
         const rowH=32+Math.max(lines1,lines2)*15.8;
         this.ensure(rowH+8);
+        const ctx=this.ctx;
         const start=this.y;
         const draw=(e:{label:string;value:string},x:number)=>{
           ctx.fillStyle=COLORS.muted;ctx.font=printFont(8,true);
@@ -325,7 +325,6 @@ class PacketPainter {
       const ctx=canvas.getContext("2d");
       if(!ctx)continue;
       ctx.save();
-      ctx.scale(2,2);
       ctx.strokeStyle=COLORS.line;ctx.beginPath();ctx.moveTo(46,751);ctx.lineTo(564,751);ctx.stroke();
       fit(ctx,"CONFIDENTIAL · "+this.region,49,763,310,8.2,COLORS.muted);
       fit(ctx,"Version "+this.version+"   ·   Page "+(i+1)+" of "+this.pages.length,414,763,148,8.2,COLORS.muted);
