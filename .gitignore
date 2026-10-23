@@ -8,3 +8,5 @@ apps/web/dist
 .netlify
 *.log
 .supabase
+
+tests/browser/artifacts/

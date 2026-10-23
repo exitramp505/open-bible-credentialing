@@ -82,7 +82,7 @@ export default function App() {
   const isExternalReference = pathname.startsWith("/reference/");
 
   return (
-    <div className="shell">
+    <div className={"shell" + (pathname.startsWith("/me") || pathname.startsWith("/account") || pathname === "/login" || pathname.startsWith("/invite/") ? " applicant-experience" : "")}>
       <a className="skip-link" href="#main-content">Skip to main content</a>
       <header className="topbar">
         {isExternalReference

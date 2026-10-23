@@ -1,3 +1,4 @@
+import ApplicantPageHeader from "../components/ApplicantPageHeader";
 import { FormEvent, useEffect, useState } from "react";
 import { Navigate, useNavigate } from "react-router-dom";
 import { changePassword } from "../lib/accounts";
@@ -80,10 +81,8 @@ export default function ChangePassword() {
 
   return (
     <div className="wrap page-shell page-auth">
-      <header className="page-header">
-        <p className="eyebrow">Security</p>
-        <h1>{import.meta.env.DEV ? "Set your password" : "Create your password"}</h1>
-      </header>
+      <ApplicantPageHeader back={false} title={import.meta.env.DEV ? "Set your password" : "Create your password"} eyebrow={<>Security</>}>
+      </ApplicantPageHeader>
       <form className="card auth-card" onSubmit={(event) => void onSubmit(event)}>
         <p className="muted">
           {import.meta.env.DEV
@@ -94,13 +93,13 @@ export default function ChangePassword() {
 
         {import.meta.env.DEV && (
           <>
-            <label>Current password</label>
-            <input type="password" value={current} onChange={(e) => setCurrent(e.target.value)} autoComplete="current-password" />
+            <label htmlFor="changepassword-field-1">Current password</label>
+            <input id="changepassword-field-1" type="password" value={current} onChange={(e) => setCurrent(e.target.value)} autoComplete="current-password" />
           </>
         )}
 
-        <label>New password</label>
-        <input
+        <label htmlFor="changepassword-field-2">New password</label>
+        <input id="changepassword-field-2"
           type="password"
           value={next}
           onChange={(e) => setNext(e.target.value)}
@@ -110,8 +109,8 @@ export default function ChangePassword() {
 
         {!import.meta.env.DEV && (
           <>
-            <label>Confirm new password</label>
-            <input
+            <label htmlFor="changepassword-field-3">Confirm new password</label>
+            <input id="changepassword-field-3"
               type="password"
               value={confirm}
               onChange={(e) => setConfirm(e.target.value)}

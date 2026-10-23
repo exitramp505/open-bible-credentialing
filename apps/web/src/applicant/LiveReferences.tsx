@@ -1,3 +1,4 @@
+import ApplicantPageHeader from "../components/ApplicantPageHeader";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { Link, Navigate } from "react-router-dom";
 import { getLiveApplicantContext, getLiveAuthSession, type LiveApplicantContext } from "../lib/liveApplicant";
@@ -322,14 +323,12 @@ export default function LiveReferences() {
 
   return (
     <div className="wrap page-shell page-form applicant-references-page">
-      <header className="page-header reference-page-heading">
-        <p className="eyebrow">Credentialing pathway · References</p>
-        <h1>{sent ? "Your references" : "Ministerial references"}</h1>
+      <ApplicantPageHeader title={sent ? "Your references" : "Ministerial references"} eyebrow={<>Credentialing pathway · References</>}>
         <p className="lede">{sent
-          ? "See who has responded, follow up when appropriate, and keep track of your reminder emails."
+          ? "Track responses and follow up when needed."
           : "Provide three references, including your current pastor. If you do not currently have a pastor, explain why and provide another qualified person instead."}</p>
-        <p className="muted">Responses are confidential. You can see when a reference was requested or completed, but not what the person wrote.</p>
-      </header>
+        <details className="applicant-help"><summary>About confidential references</summary><p>Responses are confidential. You can see when a reference was requested or completed, but not what the person wrote. Reminder emails are available every two days.</p></details>
+      </ApplicantPageHeader>
       {errors.length > 0 && sent && !replaceId && <div className="errors" role="alert">{errors.map((item,index) => <div key={index}>{item}</div>)}</div>}
       {notice && <div className="ok"><strong>{notice}</strong></div>}
 
@@ -337,22 +336,22 @@ export default function LiveReferences() {
         <form className="page-section-stack" noValidate onSubmit={(event) => { event.preventDefault(); void sendRequests(); }}>
           <section className="card">
             <p className="label">Pastor reference</p>
-            <label>Do you currently have a pastor?</label>
-            <select value={pastorAvailable === null ? "" : pastorAvailable ? "yes" : "no"} onChange={(e) => e.target.value && changePastor(e.target.value === "yes")} required>
+            <label htmlFor="pastor-available">Do you currently have a pastor?</label>
+            <select id="pastor-available" value={pastorAvailable === null ? "" : pastorAvailable ? "yes" : "no"} onChange={(e) => e.target.value && changePastor(e.target.value === "yes")} required>
               <option value="">Choose…</option><option value="yes">Yes</option><option value="no">No</option>
             </select>
-            {pastorAvailable === false && <><label>Please explain why you do not currently have a pastor.</label><textarea value={pastorExplanation} onChange={(e) => setPastorExplanation(e.target.value)} required /></>}
+            {pastorAvailable === false && <><label htmlFor="pastor-explanation">Please explain why you do not currently have a pastor.</label><textarea id="pastor-explanation" value={pastorExplanation} onChange={(e) => setPastorExplanation(e.target.value)} required /></>}
           </section>
 
           {contacts.filter((item) => item.referenceType !== "denomination").sort((a,b) => (a.slotNumber || 9) - (b.slotNumber || 9)).map((item) => (
             <section className="card" key={item.key}>
               <p className="label">Reference {item.slotNumber}{item.slotNumber === 1 ? pastorAvailable === false ? " · Pastor substitute" : " · Pastor" : ""}</p>
               {item.slotNumber !== 1 && <><label htmlFor={`reference-type-${item.slotNumber}`}>Reference type</label><select id={`reference-type-${item.slotNumber}`} value={item.referenceType} onChange={(e) => updateContact(item.key, "referenceType", e.target.value)} required><option value="">Choose reference type…</option>{CORE_REFERENCE_TYPE_OPTIONS.map((option) => <option key={option.value} value={option.value}>{option.label}</option>)}</select></>}
-              <label>Name</label><input value={item.recipientName} onChange={(e) => updateContact(item.key, "recipientName", e.target.value)} required />
-              <label>Email</label><input type="email" value={item.recipientEmail} onChange={(e) => updateContact(item.key, "recipientEmail", e.target.value)} required />
+              <label htmlFor={`reference-recipientName-${item.key}`}>Name</label><input id={`reference-recipientName-${item.key}`} value={item.recipientName} onChange={(e) => updateContact(item.key, "recipientName", e.target.value)} required />
+              <label htmlFor={`reference-recipientEmail-${item.key}`}>Email</label><input id={`reference-recipientEmail-${item.key}`} type="email" value={item.recipientEmail} onChange={(e) => updateContact(item.key, "recipientEmail", e.target.value)} required />
               <label htmlFor={`reference-phone-${item.key}`}>Phone number</label><PhoneInput id={`reference-phone-${item.key}`} value={item.recipientPhone || ""} onChange={(value) => updateContact(item.key, "recipientPhone", value)} required />
-              <label>Relationship / capacity</label><input value={item.relationshipCapacity} onChange={(e) => updateContact(item.key, "relationshipCapacity", e.target.value)} />
-              <label>Church / organization <span className="muted">(optional)</span></label><input value={item.organizationName} onChange={(e) => updateContact(item.key, "organizationName", e.target.value)} />
+              <label htmlFor={`reference-relationshipCapacity-${item.key}`}>Relationship / capacity</label><input id={`reference-relationshipCapacity-${item.key}`} value={item.relationshipCapacity} onChange={(e) => updateContact(item.key, "relationshipCapacity", e.target.value)} />
+              <label htmlFor={`reference-organizationName-${item.key}`}>Church / organization <span className="muted">(optional)</span></label><input id={`reference-organizationName-${item.key}`} value={item.organizationName} onChange={(e) => updateContact(item.key, "organizationName", e.target.value)} />
             </section>
           ))}
 
@@ -360,9 +359,9 @@ export default function LiveReferences() {
             <section className="card" key={item.key}>
               <p className="label">Additional required reference</p><h2>Denomination / credentialing body</h2>
               <p className="muted">Because you reported current or former credentials with another body, this reference is required in addition to your three core references.</p>
-              <label>Contact name</label><input value={item.recipientName} onChange={(e) => updateContact(item.key, "recipientName", e.target.value)} required />
-              <label>Email</label><input type="email" value={item.recipientEmail} onChange={(e) => updateContact(item.key, "recipientEmail", e.target.value)} required />
-              <label>Organization</label><input value={item.organizationName} onChange={(e) => updateContact(item.key, "organizationName", e.target.value)} required />
+              <label htmlFor={`reference-recipientName-${item.key}`}>Contact name</label><input id={`reference-recipientName-${item.key}`} value={item.recipientName} onChange={(e) => updateContact(item.key, "recipientName", e.target.value)} required />
+              <label htmlFor={`reference-recipientEmail-${item.key}`}>Email</label><input id={`reference-recipientEmail-${item.key}`} type="email" value={item.recipientEmail} onChange={(e) => updateContact(item.key, "recipientEmail", e.target.value)} required />
+              <label htmlFor={`reference-organizationName-${item.key}`}>Organization</label><input id={`reference-organizationName-${item.key}`} value={item.organizationName} onChange={(e) => updateContact(item.key, "organizationName", e.target.value)} required />
               <label htmlFor={`reference-phone-${item.key}`}>Phone number</label><PhoneInput id={`reference-phone-${item.key}`} value={item.recipientPhone || ""} onChange={(value) => updateContact(item.key, "recipientPhone", value)} required />
             </section>
           ))}
@@ -471,7 +470,7 @@ export default function LiveReferences() {
                     <ol>{history.map((event,eventIndex) =>
                       <li key={event.sentAt + eventIndex}>Emailed {item.recipientName} on {referenceDate(event.sentAt)}</li>)}</ol>
                   </details>}
-                  {replaceId === item.id && <section className="reference-replacement-editor"><h3>Replace {item.recipientName}</h3><p className="muted">We’ll email the replacement and disable the original invitation link. Previous activity stays on file.</p>{replacement.referenceType !== "pastor" && replacement.referenceType !== "pastor_substitute" && replacement.referenceType !== "denomination" && <><label htmlFor="replacement-reference-type">Reference type</label><select id="replacement-reference-type" value={replacement.referenceType} onChange={(e) => setReplacement((r) => ({ ...r, referenceType: e.target.value as ReferenceType | "" }))} required><option value="">Choose reference type…</option>{CORE_REFERENCE_TYPE_OPTIONS.map((option) => <option key={option.value} value={option.value}>{option.label}</option>)}</select></>}<label>Name</label><input value={replacement.recipientName} onChange={(e) => setReplacement((r) => ({ ...r, recipientName: e.target.value }))} /><label>Email</label><input type="email" value={replacement.recipientEmail} onChange={(e) => setReplacement((r) => ({ ...r, recipientEmail: e.target.value }))} /><label htmlFor="replacement-phone">Phone number</label><PhoneInput id="replacement-phone" value={replacement.recipientPhone || ""} onChange={(value) => setReplacement((r) => ({ ...r, recipientPhone: value }))} required /><label>Relationship / capacity</label><input value={replacement.relationshipCapacity} onChange={(e) => setReplacement((r) => ({ ...r, relationshipCapacity: e.target.value }))} /><label>Organization</label><input value={replacement.organizationName} onChange={(e) => setReplacement((r) => ({ ...r, organizationName: e.target.value }))} />{errors.length > 0 && <div className="errors" role="alert">{errors.map((message,index)=><p key={index}>{message}</p>)}</div>}<div className="actions"><button className="btn btn-primary" type="button" onClick={() => void replace()} disabled={busy}>Replace and send</button><button className="btn btn-secondary" type="button" onClick={() => setReplaceId(null)}>Cancel</button></div></section>}
+                  {replaceId === item.id && <section className="reference-replacement-editor"><h3>Replace {item.recipientName}</h3><p className="muted">We’ll email the replacement and disable the original invitation link. Previous activity stays on file.</p>{replacement.referenceType !== "pastor" && replacement.referenceType !== "pastor_substitute" && replacement.referenceType !== "denomination" && <><label htmlFor="replacement-reference-type">Reference type</label><select id="replacement-reference-type" value={replacement.referenceType} onChange={(e) => setReplacement((r) => ({ ...r, referenceType: e.target.value as ReferenceType | "" }))} required><option value="">Choose reference type…</option>{CORE_REFERENCE_TYPE_OPTIONS.map((option) => <option key={option.value} value={option.value}>{option.label}</option>)}</select></>}<label htmlFor="replacement-recipientName">Name</label><input id="replacement-recipientName" value={replacement.recipientName} onChange={(e) => setReplacement((r) => ({ ...r, recipientName: e.target.value }))} /><label htmlFor="replacement-recipientEmail">Email</label><input id="replacement-recipientEmail" type="email" value={replacement.recipientEmail} onChange={(e) => setReplacement((r) => ({ ...r, recipientEmail: e.target.value }))} /><label htmlFor="replacement-phone">Phone number</label><PhoneInput id="replacement-phone" value={replacement.recipientPhone || ""} onChange={(value) => setReplacement((r) => ({ ...r, recipientPhone: value }))} required /><label htmlFor="replacement-relationshipCapacity">Relationship / capacity</label><input id="replacement-relationshipCapacity" value={replacement.relationshipCapacity} onChange={(e) => setReplacement((r) => ({ ...r, relationshipCapacity: e.target.value }))} /><label htmlFor="replacement-organizationName">Organization</label><input id="replacement-organizationName" value={replacement.organizationName} onChange={(e) => setReplacement((r) => ({ ...r, organizationName: e.target.value }))} />{errors.length > 0 && <div className="errors" role="alert">{errors.map((message,index)=><p key={index}>{message}</p>)}</div>}<div className="actions"><button className="btn btn-primary" type="button" onClick={() => void replace()} disabled={busy}>Replace and send</button><button className="btn btn-secondary" type="button" onClick={() => setReplaceId(null)}>Cancel</button></div></section>}
                 </div>
               </details>;
             })}

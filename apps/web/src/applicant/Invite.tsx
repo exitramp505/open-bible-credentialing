@@ -1,3 +1,4 @@
+import ApplicantPageHeader from "../components/ApplicantPageHeader";
 import { FormEvent, useEffect, useMemo, useState } from "react";
 import { Link, Navigate, useNavigate, useParams } from "react-router-dom";
 import { inviteStatus } from "@shared/invites.js";
@@ -106,11 +107,9 @@ export default function Invite() {
 
     return (
       <div className="wrap page-shell page-auth">
-        <header className="page-header">
-          <p className="eyebrow">Pathway invitation</p>
-          <h1>Create your account</h1>
+        <ApplicantPageHeader back={false} title={<>Create your account</>} eyebrow={<>Pathway invitation</>}>
           <p className="lede">This account attaches to the Getting Acquainted file you already submitted.</p>
-        </header>
+        </ApplicantPageHeader>
         <form className="card auth-card" onSubmit={onLocalSubmit}>
           <p className="muted">
             {name} · {application.displayId}
@@ -128,12 +127,12 @@ export default function Invite() {
             <div className="errors">This invite has expired. Ask your regional office to send it again.</div>
           )}
           {error && <div className="errors">{error}</div>}
-          <label>Email</label>
-          <input type="email" value={localEmail} readOnly />
+          <label htmlFor="invite-field-1">Email</label>
+          <input id="invite-field-1" type="email" value={localEmail} readOnly />
           {status === "open" && (
             <>
-              <label>Create a password</label>
-              <input
+              <label htmlFor="invite-field-2">Create a password</label>
+              <input id="invite-field-2"
                 type="password"
                 value={password}
                 onChange={(e) => setPassword(e.target.value)}
@@ -141,8 +140,8 @@ export default function Invite() {
                 minLength={8}
                 required
               />
-              <label>Confirm password</label>
-              <input
+              <label htmlFor="invite-field-3">Confirm password</label>
+              <input id="invite-field-3"
                 type="password"
                 value={confirm}
                 onChange={(e) => setConfirm(e.target.value)}
@@ -216,19 +215,17 @@ export default function Invite() {
 
   return (
     <div className="wrap page-shell page-auth">
-      <header className="page-header">
-        <p className="eyebrow">Welcome to your pathway</p>
-        <h1>Create your credentialing account</h1>
+      <ApplicantPageHeader back={false} title={<>Create your credentialing account</>} eyebrow={<>Welcome to your pathway</>}>
         <p className="lede">
           Your Getting Acquainted form is already on file. Create a password to begin your credentialing journey.
         </p>
-      </header>
+      </ApplicantPageHeader>
       <form className="card auth-card" onSubmit={(event) => void createLiveAccount(event)}>
         {(checkingLiveSession || loadingInviteEmail) && <p className="muted">Checking your invitation…</p>}
         {notice && <div className="ok">{notice}</div>}
         {error && <div className="errors">{error}</div>}
-        <label>Email linked to your invitation</label>
-        <input
+        <label htmlFor="invite-field-4">Email linked to your invitation</label>
+        <input id="invite-field-4"
           type="email"
           value={email}
           readOnly={Boolean(invitationEmail)}
@@ -237,8 +234,8 @@ export default function Invite() {
           required
         />
         <p className="muted invite-email-help">We've matched this email to your Getting Acquainted form. To use a different email, please contact your regional credentialing office.</p>
-        <label>Create a password</label>
-        <input
+        <label htmlFor="invite-field-5">Create a password</label>
+        <input id="invite-field-5"
           type="password"
           value={password}
           onChange={(e) => setPassword(e.target.value)}
@@ -246,8 +243,8 @@ export default function Invite() {
           minLength={8}
           required
         />
-        <label>Confirm password</label>
-        <input
+        <label htmlFor="invite-field-6">Confirm password</label>
+        <input id="invite-field-6"
           type="password"
           value={confirm}
           onChange={(e) => setConfirm(e.target.value)}

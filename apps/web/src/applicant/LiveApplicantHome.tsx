@@ -1,3 +1,4 @@
+import ApplicantFeedback from "../components/ApplicantFeedback";
 import { useEffect, useMemo, useState } from "react";
 import { Link, Navigate } from "react-router-dom";
 import {
@@ -137,7 +138,6 @@ export default function LiveApplicantHome() {
   const learningItems = pathwaySections.flatMap((section) =>
     section.learningSteps.map((step) => ({ ...step, sectionKey: section.sectionKey }))
   );
-  const completedLessons = learningItems.filter((step) => step.complete).length;
   const nextLesson = learningItems.find((step) => !step.complete && step.ownerKind === "applicant")
     || learningItems.find((step) => !step.complete);
   const applicationIntroComplete = Boolean(pathway?.sections.some((section) =>
@@ -172,15 +172,15 @@ export default function LiveApplicantHome() {
       <header className="page-header applicant-welcome">
         <p className="eyebrow">My credentialing pathway</p>
         <h1>Welcome, {context.name}.</h1>
-        <p className="lede">We're glad you're here. Your lessons and requirements are all in one place, so you can keep moving forward at your own pace.</p>
+        <p className="lede">Your next step is below. Return anytime to continue your credentialing journey.</p>
       </header>
-      {error && <div className="errors">{error}</div>}
-      {backgroundNotice && <div className="ok">{backgroundNotice}</div>}
+      {error && <ApplicantFeedback error>{error}</ApplicantFeedback>}
+      {backgroundNotice && <ApplicantFeedback>{backgroundNotice}</ApplicantFeedback>}
 
       <section className="applicant-next-card" aria-labelledby="applicant-next-title">
         <div>
           <p className="eyebrow">Your next step</p>
-          <h2 id="applicant-next-title">{nextAction?.title || "You're making progress."}</h2>
+          <h2 id="applicant-next-title">{nextAction?.title || "Waiting on us"}</h2>
           <p>{nextAction?.detail || "You've completed the available steps for now. Your credentialing team will be in touch if anything else is needed."}</p>
         </div>
         {nextAction && <Link className="btn btn-primary applicant-next-action" to={nextAction.href}>{nextAction.action}<span aria-hidden="true"> →</span></Link>}
@@ -193,10 +193,7 @@ export default function LiveApplicantHome() {
               <p className="eyebrow">One journey, step by step</p>
               <h2 id="applicant-learning-heading">Your credentialing pathway</h2>
             </div>
-            {learningItems.length>0&&<span className="applicant-learning-counter">{completedLessons} of {learningItems.length} learning activities completed</span>}
           </div>
-          {learningItems.length>0&&<progress className="applicant-learning-progress"
-            value={completedLessons} max={learningItems.length} aria-label="Learning activities completed"/>}
           <div className="applicant-learning-list">
             {pathwaySections.map((section) => <section className="card applicant-learning-section" key={section.sectionKey}>
               <div className="applicant-learning-header">
