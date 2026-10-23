@@ -5,8 +5,12 @@ import { CORE_REFERENCE_TYPE_OPTIONS, missingCoreReferenceTypes, validCoreRefere
 import { isCompleteUsPhone } from "@shared/phone.js";
 import PhoneInput from "../components/PhoneInput";
 import {
+  referenceReminderAvailability,referenceReminderHistoryForRequest,referenceStatusDisplay
+} from "@shared/reference-reminder-ui.js";
+import {
   getApplicantReferenceContext,
   getApplicantReferenceDraft,
+  getApplicantReferenceReminderHistory,
   saveApplicantReferenceDraft,
   replaceApplicantReference,
   saveApplicantReferenceContacts,
@@ -14,6 +18,7 @@ import {
   sendApplicantReferenceRequests,
   type ApplicantReferenceContext,
   type ApplicantReferenceRequest,
+  type ApplicantReferenceReminderHistoryEntry,
   type ReferenceContactInput,
   type ReferenceType
 } from "../lib/references";
@@ -37,8 +42,12 @@ function requestToDraft(request: ApplicantReferenceRequest): DraftContact {
   };
 }
 
-function statusLabel(status: ApplicantReferenceRequest["status"]) {
-  return ({ draft: "Draft", queued: "Queued", sent: "Sent", delivered: "Delivered", opened: "Opened", submitted: "Completed", expired: "Expired", replaced: "Replaced", cancelled: "Cancelled", delivery_failed: "Delivery issue" } as Record<string, string>)[status] || status;
+function referenceDate(value: string | null | undefined) {
+  if (!value) return "";
+  const instant = new Date(value);
+  return Number.isNaN(instant.getTime()) ? "" : instant.toLocaleString(undefined, {
+    month:"short",day:"numeric",year:"numeric",hour:"numeric",minute:"2-digit"
+  });
 }
 
 export default function LiveReferences() {
@@ -52,6 +61,9 @@ export default function LiveReferences() {
   const [contacts, setContacts] = useState<DraftContact[]>([]);
   const [errors, setErrors] = useState<string[]>([]);
   const [notice, setNotice] = useState("");
+  const [reminderHistory,setReminderHistory] = useState<ApplicantReferenceReminderHistoryEntry[]>([]);
+  const [reminderFeedback,setReminderFeedback] = useState<{requestId:string;success:boolean;message:string}|null>(null);
+  const [remindingId,setRemindingId] = useState<string|null>(null);
   const [replaceId, setReplaceId] = useState<string | null>(null);
   const [replacement, setReplacement] = useState<DraftContact>(blank(null, "", "replacement"));
   const [draftReady, setDraftReady] = useState(false);
@@ -69,6 +81,8 @@ export default function LiveReferences() {
       setPastorAvailable(next.pastorAvailable);
       setPastorExplanation(next.pastorUnavailableExplanation || "");
       if (next.requests.length) setContacts(next.requests.map(requestToDraft));
+      try { setReminderHistory(await getApplicantReferenceReminderHistory()); }
+      catch { /* Existing lastReminderAt/reminderCount still show basic history. */ }
     }
   }
 
@@ -89,6 +103,12 @@ export default function LiveReferences() {
         const existing = await getApplicantReferenceContext();
         if (!current) return;
         setReferences(existing);
+        if (existing?.referenceSetId && existing.status !== "draft") {
+          try {
+            const past = await getApplicantReferenceReminderHistory();
+            if (current) setReminderHistory(past);
+          } catch { /* Per-contact reminder dates remain visible. */ }
+        }
         const answers = applicant.applicationFormAnswers || {};
         const denom = answers.currentCredential === "yes" || answers.formerCredential === "yes";
         const initial = existing?.referenceSetId && existing.requests.length
@@ -255,13 +275,22 @@ export default function LiveReferences() {
   }
 
   async function remind(requestId: string) {
-    setBusy(true); setErrors([]); setNotice("");
+    if (busy) return;
+    setBusy(true);setRemindingId(requestId);setReminderFeedback(null);
+    setErrors([]);setNotice("");
     try {
-      await sendApplicantReferenceReminder(requestId);
-      await refresh();
-      setNotice("Reminder sent.");
-    } catch (err) { setErrors([err instanceof Error ? err.message : "Could not send reminder."]); }
-    finally { setBusy(false); }
+      const result = await sendApplicantReferenceReminder(requestId);
+      try { await refresh(); }
+      catch { /* Provider accepted the reminder; don't invite repeated sends. */ }
+      setReminderFeedback({
+        requestId,success:true,
+        message:`Reminder email sent to ${result.recipientName}. Another reminder will be available in 48 hours.`
+      });
+    } catch (err) {
+      const message=err instanceof Error ? err.message : "Could not send reminder.";
+      try { await refresh(); } catch { /* Show the backend's message below. */ }
+      setReminderFeedback({requestId,success:false,message});
+    } finally {setBusy(false);setRemindingId(null);}
   }
 
   async function replace() {
