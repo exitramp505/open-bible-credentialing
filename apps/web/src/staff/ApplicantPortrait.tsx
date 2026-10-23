@@ -14,7 +14,7 @@ export default function ApplicantPortrait({applicationId,applicantName}:{applica
         const photo=photos[photos.length-1];
         if(!photo)return;
         const {data,error}=await requireSupabase().storage.from("credentialing-uploads").download(photo.storagePath);
-        if(error||!data||!active||!data.type.startsWith("image/"))return;
+        if(error||!data||!active||(!data.type.startsWith("image/")&&!/\.(?:jpe?g|png|webp|gif)$/i.test(photo.fileName)))return;
         url=URL.createObjectURL(data);
         setImageUrl(url);
       } catch { /* Missing photos or lack of storage permission use the initials fallback. */ }
