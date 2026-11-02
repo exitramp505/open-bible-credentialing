@@ -28,10 +28,12 @@ export async function processDRNotifications({limit=12,notificationId=null}={}){
     }catch(err){
       // If the provider already accepted this email, its idempotency key
       // prevents a second delivery when database finalization is retried.
-      await supabase.rpc("server_finish_dr_notification",{
-        p_notification_id:item.id,p_success:false,p_provider_id:null,
-        p_error:err instanceof Error?err.message:"Delivery failed"
-      }).catch(()=>{});
+      try{
+        await supabase.rpc("server_finish_dr_notification",{
+          p_notification_id:item.id,p_success:false,p_provider_id:null,
+          p_error:err instanceof Error?err.message:"Delivery failed"
+        });
+      }catch{}
       outcome.push({id:item.id,sent:false});
     }
   }
