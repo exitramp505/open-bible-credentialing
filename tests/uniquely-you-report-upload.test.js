@@ -71,7 +71,7 @@ test("staff sees the private PDF and submitted reflections, but does not automat
   const timeline=read("apps/web/src/staff/ApplicantCredentialingTimeline.tsx");
   const staff=read("apps/web/src/staff/ApplicantUniquelyYouReview.tsx");
   assert.match(list,/key:"uniquely_you",label:"Uniquely You full report"/);
-  assert.match(list,/const required=KINDS\.slice\(0,3\)/);
+  assert.match(list,/const required=kinds\?KINDS\.filter/);
   assert.match(timeline,/ApplicantUniquelyYouReview applicationId=\{row\.applicationId\}/);
   assert.match(timeline,/View report in Documents/);
   assert.match(timeline,/externalTask\("uniquely-you","Review the uploaded full report and submitted reflection before verifying\."/);
