@@ -72,3 +72,16 @@ test("review decisions use authenticated RPCs and preserve submitted reference d
   assert.doesNotMatch(sql,/update\s+public\.reference_submissions/i);
   assert.doesNotMatch(sql,/update\s+public\.reference_requests/i);
 });
+
+test("save button never silently disables for a missing required review note",()=>{
+  const form=read("apps/web/src/staff/ReferenceAttentionReview.tsx");
+  assert.match(form,/<form noValidate onSubmit=/);
+  assert.match(form,/Review note <span className="reference-review-required">\(required\)<\/span>/);
+  assert.match(form,/setError\(requiredNoteMessage\)/);
+  assert.match(form,/noteInput\.current\?\.focus\(\)/);
+  assert.match(form,/type="submit" disabled=\{busy\}/);
+  assert.doesNotMatch(form,/disabled=\{busy\|\|!disposition\|\|!note\.trim\(\)\}/);
+  assert.match(form,/aria-invalid=\{error===requiredNoteMessage\}/);
+  assert.match(form,/Review decision saved\./);
+  assert.match(form,/Review saved\. Refresh the references/);
+});
