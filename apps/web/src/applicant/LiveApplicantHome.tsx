@@ -248,7 +248,7 @@ export default function LiveApplicantHome() {
                     : sitWaiver?.status==="submitted" ? "Submitted to National Office"
                     : sitWaiver?.status==="national_pending" ? "Awaiting National review"
                     : sitWaiver?.status==="draft" ? "Application in progress"
-                    : sitWaiver?.status?.includes("not_approved") ? "Regional follow-up"
+                    : sitWaiver?.status?.includes("not_approved") ? "National follow-up"
                     : "Check eligibility";
                   const waiverComplete = sitWaiver?.status==="not_applicable"||sitWaiver?.status==="national_approved";
                   const workflow = isBackground
