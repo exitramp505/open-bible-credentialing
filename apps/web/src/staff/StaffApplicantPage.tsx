@@ -134,6 +134,7 @@ export default function StaffApplicantPage(){
     [attention,staff,row,drCases]);
   const waiting=useMemo(()=>row?applicantWaitingItems(row,references,referencesLoaded):[],
     [row,references,referencesLoaded]);
+  const onlyMine=worklists.mine.length>0&&worklists.others.length===0;
   const mine=showAllAttention?worklists.mine:worklists.mine.slice(0,4);
   const others=showAllAttention?worklists.others:worklists.others.slice(0,3);
   const currentRequiresAction=attention.some(item=>canonicalStaffTask(item.step)===activeTask);
@@ -179,7 +180,6 @@ export default function StaffApplicantPage(){
 
     {activeTask?<section className="staff-focus-heading" aria-label="Focused credentialing task">
       <button type="button" className="back-link staff-focus-back" onClick={showOverview}>← Back to applicant overview</button>
-      <p className="muted">One task at a time. The full credentialing record remains available from the overview.</p>
       {taskJustResolved&&<div className="staff-focus-completed" role="status">
         <strong>This item no longer requires attention.</strong>
         <div className="actions">
@@ -190,24 +190,24 @@ export default function StaffApplicantPage(){
       </div>}
     </section>:<>
       {progress&&<section className="applicant-file-progress staff-overview-progress" aria-label={"Credentialing progress: phase "+progress.phaseNumber+" of 5"}>
-        <CredentialingPhaseTrack progress={progress}/>
+        <CredentialingPhaseTrack progress={progress} compact/>
         <div className="applicant-file-progress-copy">
-          <div><strong>{progress.completed?"Credentialing complete":"Current: "+progress.phaseLabel}</strong><span>{progress.completed?"All five stages complete":"Stage "+progress.phaseNumber+" of 5"}</span></div>
+          <div><strong>{progress.completed?"Credentialing complete":"Current phase: "+progress.phaseLabel}</strong></div>
         </div>
       </section>}
 
       {attention.length>0&&<section className="staff-applicant-attention" aria-label="Applicant action queue">
         <div className="staff-applicant-attention-title">
           <div className="staff-applicant-attention-heading">
-            <h2>Tasks requiring attention <span>{attention.length}</span></h2>
+            <h2>{onlyMine?(worklists.mine.length===1?"Your next action":"Your next actions"):"Work to address"}
+              {!onlyMine&&<span>{attention.length}</span>}</h2>
             <button type="button" className="link" disabled={refreshing} onClick={()=>void refresh()}>
               {refreshing?"Refreshing…":"Refresh"}
             </button>
           </div>
-          <p className="muted">Select a task to work on it without opening the entire pathway.</p>
         </div>
         {worklists.mine.length>0&&<div className="staff-attention-section">
-          <h3>Your next actions <span>{worklists.mine.length}</span></h3>
+          {!onlyMine&&<h3>Your next actions <span>{worklists.mine.length}</span></h3>}
           <div className="staff-attention-list">
             {mine.map(item=><button type="button" className="staff-attention-row" key={item.key}
               onClick={()=>focusTask(item.step,true)}>
@@ -243,7 +243,7 @@ export default function StaffApplicantPage(){
       </section>}
       {referencesError&&<p className="muted staff-overview-caveat" role="status">{referencesError} Refresh to retry; other statuses remain visible.</p>}
       {Boolean(details?.history?.length)&&<details className="staff-recent-activity">
-        <summary>Recent activity <small>{details?.history?.length||0} events</small></summary>
+        <summary>Recent activity</summary>
         <ol>{[...(details?.history||[])].sort((a,b)=>new Date(b.at).getTime()-new Date(a.at).getTime())
           .slice(0,6).map((event,index)=><li key={event.at+"-"+index}>
             <span>{prettyWorkflow(event.action).replace(/^Red /,"RED ")}</span>
@@ -255,7 +255,6 @@ export default function StaffApplicantPage(){
           aria-expanded={showFullPathway} aria-controls="staff-full-pathway">
           {showFullPathway?"Hide full credentialing pathway":"View full credentialing pathway"}
         </button>
-        <span className="muted">All five phases, original submissions and history remain available.</span>
       </div>
     </>}
 
