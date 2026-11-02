@@ -326,7 +326,7 @@ export default function ApplicantManagementCard({
 
       <div id={"applicant-"+row.applicationId+"-references"}>
         <Step stepKey="references" label="References" status={stepStatus(row,"references")} attention={next.step==="references"} open={openSteps.has("references")} onToggle={()=>void openStep("references")}>
-          <ApplicantReferencesStep applicationId={row.applicationId}/>
+          <ApplicantReferencesStep applicationId={row.applicationId} canReview={canManage||canRed||roles.has("regional_administrator")||roles.has("district_director")}/>
         </Step>
       </div>
 
