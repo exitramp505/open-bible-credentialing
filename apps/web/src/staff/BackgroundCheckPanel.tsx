@@ -62,6 +62,7 @@ export default function BackgroundCheckPanel({ applicationId,onChanged }: { appl
       setFile(null);
       setNotice("Background check report uploaded securely. Review it, then complete the requirement or mark follow-up required.");
       await refresh();
+      await onChanged?.();
     } catch (err) { setError(err instanceof Error ? err.message : "Could not upload report."); }
     finally { setBusy(false); }
   }
