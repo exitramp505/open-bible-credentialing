@@ -50,7 +50,7 @@ function doctrineStatus(context: ApplicantDoctrineContext | null) {
   if (attempt.status === "referred_to_red") return "Regional review";
   if (attempt.status === "retake_authorized") return "Retake authorized";
   if (attempt.status === "completed" && ["met_requirement", "resolved_after_red"].includes(attempt.resultCode)) return "Complete";
-  if (attempt.status === "completed") return "Regional follow-up";
+  if (attempt.status === "completed") return "National review pending";
   return attempt.status.replaceAll("_", " ");
 }
 
@@ -245,8 +245,8 @@ export default function LiveApplicantHome() {
                   const sitStatus = !applicationComplete ? "Available after application submission"
                     : sitWaiver?.status==="not_applicable" ? "Not applicable"
                     : sitWaiver?.status==="national_approved" ? "Approved"
-                    : sitWaiver?.status==="submitted" ? "Submitted for regional review"
-                    : sitWaiver?.status==="national_pending" ? "Awaiting national review"
+                    : sitWaiver?.status==="submitted" ? "Submitted to National Office"
+                    : sitWaiver?.status==="national_pending" ? "Awaiting National review"
                     : sitWaiver?.status==="draft" ? "Application in progress"
                     : sitWaiver?.status?.includes("not_approved") ? "Regional follow-up"
                     : "Check eligibility";
