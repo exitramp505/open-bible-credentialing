@@ -45,8 +45,9 @@ test("both staff reference pages share one decision form and refresh after save"
   for(const ui of [detail,queue]){
     assert.match(ui,/ReferenceAttentionReview/);
     assert.match(ui,/referenceAttentionState/);
-    assert.match(ui,/onSaved=\{refresh\}/);
   }
+  assert.match(detail,/onSaved=\{refreshParent\}/);
+  assert.match(queue,/onSaved=\{refresh\}/);
   assert.match(detail,/canReview=\{canReview\}/);
   const form=read("apps/web/src/staff/ReferenceAttentionReview.tsx");
   assert.match(form,/Needs follow-up/);

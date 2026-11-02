@@ -5,7 +5,7 @@ const read=p=>fs.readFileSync(new URL("../"+p,import.meta.url),"utf8");
 
 test("staff applicant overview shows a compact multi-issue summary with direct task links",()=>{
   const file=read("apps/web/src/staff/StaffApplicantPage.tsx");
-  assert.match(file,/staffApplicantAttention\(row,references,next,external\)/);
+  assert.match(file,/staffApplicantAttention\(row,references,next,external,\{drCases\}\)/);
   assert.match(file,/getStaffApplicantReferences\(id\)/);
   assert.match(file,/staff-applicant-attention/);
   assert.match(file,/focusTask\(item\.step\)/);

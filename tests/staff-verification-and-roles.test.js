@@ -46,9 +46,10 @@ test("staff confidential panels still honor role boundaries",()=>{
 test("verified and follow-up statuses surface without exposing internal application codes",()=>{
   const top=read("apps/web/src/staff/StaffApplicantPage.tsx");
   const model=read("packages/shared/staff-admin-model.js");
-  assert.match(top,/staffApplicantAttention\(row,references,next,external\)/);
+  assert.match(top,/staffApplicantAttention\(row,references,next,external,\{drCases\}\)/);
   assert.match(top,/staff-recent-activity/);
   assert.match(model,/record\.status!=="needs_follow_up"/);
-  assert.match(model,/"application":"Ministerial application","uploads":"Applicant uploads"/);
+  assert.match(model,/"application":"Ministerial application"/);
+  assert.match(model,/"uploads":"Applicant uploads"/);
   assert.doesNotMatch(top,/displayId|display_id/);
 });

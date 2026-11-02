@@ -15,7 +15,7 @@ function Field({ label, value }: { label: string; value: unknown }) {
   return <div className="file-block"><p className="label">{label}</p><p className="prewrap">{rendered}</p></div>;
 }
 
-export default function SitWaiverPanel({ applicationId, canDecide }: { applicationId: string; canDecide: boolean }) {
+export default function SitWaiverPanel({ applicationId, canDecide,onChanged }: { applicationId: string; canDecide: boolean;onChanged?:()=>Promise<void>|void }) {
   const [context, setContext] = useState<SitWaiverContext | null>(null);
   const [loading, setLoading] = useState(true);
   const [busy, setBusy] = useState(false);
@@ -47,6 +47,7 @@ export default function SitWaiverPanel({ applicationId, canDecide }: { applicati
       setContext(next); setNote("");
       setNotice(action === "red_approve" ? "Regional approval recorded. The waiver is now pending National review." : "Regional decision recorded.");
       await refresh();
+      await onChanged?.();
     } catch (err) {
       setError(err instanceof Error ? err.message : "Could not update the SIT Waiver.");
     } finally { setBusy(false); }

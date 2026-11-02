@@ -12,7 +12,7 @@ function pretty(value: string | null | undefined) {
   return String(value || "Not requested").replaceAll("_", " ").replace(/\b\w/g, (letter) => letter.toUpperCase());
 }
 
-export default function BackgroundCheckPanel({ applicationId }: { applicationId: string }) {
+export default function BackgroundCheckPanel({ applicationId,onChanged }: { applicationId: string;onChanged?:()=>Promise<void>|void }) {
   const [context, setContext] = useState<StaffBackgroundCheckContext | null>(null);
   const [loading, setLoading] = useState(true);
   const [busy, setBusy] = useState(false);
@@ -48,6 +48,7 @@ export default function BackgroundCheckPanel({ applicationId }: { applicationId:
       setNote(""); setExternalReferenceId("");
       setNotice(action === "mark_requested" ? "Background check marked as requested. The applicant can now see the action item." : action === "complete" ? "Background check requirement completed." : action === "follow_up_required" ? "Background check moved to follow-up required." : "A replacement background-check case is ready.");
       await refresh();
+      await onChanged?.();
     } catch (err) { setError(err instanceof Error ? err.message : "Could not update background check."); }
     finally { setBusy(false); }
   }
@@ -61,6 +62,7 @@ export default function BackgroundCheckPanel({ applicationId }: { applicationId:
       setFile(null);
       setNotice("Background check report uploaded securely. Review it, then complete the requirement or mark follow-up required.");
       await refresh();
+      await onChanged?.();
     } catch (err) { setError(err instanceof Error ? err.message : "Could not upload report."); }
     finally { setBusy(false); }
   }

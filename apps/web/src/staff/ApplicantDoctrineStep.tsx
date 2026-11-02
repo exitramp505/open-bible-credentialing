@@ -16,7 +16,7 @@ type Draft={score:number|null;graderNote:string;doctrinalConcern:boolean;concern
 
 function pretty(value:string){return value.replaceAll("_"," ").replace(/\\b\\w/g,(m)=>m.toUpperCase());}
 
-export default function ApplicantDoctrineStep({applicationId,canResolveRed}:{applicationId:string;canResolveRed:boolean}) {
+export default function ApplicantDoctrineStep({applicationId,canResolveRed,onChanged}:{applicationId:string;canResolveRed:boolean;onChanged?:()=>Promise<void>|void}) {
   const [row,setRow]=useState<StaffDoctrineQueueRow|null>(null);
   const [detail,setDetail]=useState<StaffDoctrineAttempt|null>(null);
   const [drafts,setDrafts]=useState<Record<string,Draft>>({});
@@ -82,7 +82,7 @@ export default function ApplicantDoctrineStep({applicationId,canResolveRed}:{app
 
   async function createOral(){
     setBusy("oral");setError("");setNotice("");
-    try{await createOralDoctrineAttempt(applicationId);await load();setNotice("Oral / accommodated doctrine attempt opened.");}
+    try{await createOralDoctrineAttempt(applicationId);await load();await onChanged?.();setNotice("Oral / accommodated doctrine attempt opened.");}
     catch(err){setError(err instanceof Error?err.message:"Could not open oral attempt.");}
     finally{setBusy("");}
   }
@@ -100,6 +100,7 @@ export default function ApplicantDoctrineStep({applicationId,canResolveRed}:{app
       await autosave.current?.flushAll();
       const result=await finalizeDoctrineGrading(detail.attemptId);
       await load();
+      await onChanged?.();
       setNotice(result.status==="completed"?"Doctrine grading finalized. Requirement complete.":"Doctrine grading finalized and referred for RED review.");
     }catch(err){setError(err instanceof Error?err.message:"Could not save all essay reviews and finalize grading. Your edits remain available to retry.");}
     finally{setBusy("");}
@@ -113,6 +114,7 @@ export default function ApplicantDoctrineStep({applicationId,canResolveRed}:{app
       await resolveDoctrineRedReview(detail.attemptId,redOutcome,redNotes);
       setRedNotes("");
       await load();
+      await onChanged?.();
       setNotice("RED doctrine decision recorded.");
     }catch(err){setError(err instanceof Error?err.message:"Could not record RED decision.");}
     finally{setBusy("");}

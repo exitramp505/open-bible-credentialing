@@ -33,9 +33,9 @@ test("one candidate may need grading, flagged reference review and reference fol
   const row={doctrineStatus:"awaiting_grading",backgroundStatus:"not_requested",sitWaiverStatus:"not_applicable",drOpenCount:0,hasOpenException:false};
   const refs=[{status:"submitted",flags:{recommendationConcern:true}},{status:"submitted",flags:{restrictionConcern:true}},{status:"sent",flags:null}];
   const actions=staffApplicantAttention(row,refs,{label:"Grade doctrinal assessment",step:"doctrine",attention:"staff",owner:"Doctrine reviewer"});
-  assert.deepEqual(actions.map(x=>x.key),["doctrine","reference-flags","reference-pending"]);
-  assert.equal(actions[1].title,"2 references need attention");
-  assert.equal(actions[2].title,"1 reference is outstanding");
+  assert.deepEqual(actions.map(x=>x.key),["doctrine","reference-flags"]);
+  assert.equal(actions[1].title,"2 references need review");
+  // A sent reference is waiting on its recipient, not an urgent staff issue.
 });
 
 test("no confidential reference flags are inferred if this staff role receives no reference responses",()=>{
