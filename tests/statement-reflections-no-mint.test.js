@@ -95,7 +95,7 @@ test("Credentialing bans mint/teal while reserving forest green for completed st
  assert.match(css,/\.ok \{ background: var\(--obe-complete-soft\);/);
  assert.match(css,/\.inline-status\.complete \{\s*background: var\(--obe-complete-soft\);\s*color: var\(--obe-complete\);/);
  assert.match(css,/\.reference-simple-indicator\.completed \{[\s\S]*?background: var\(--obe-complete\);/);
- assert.match(css,/\.reference-reminder-success \{ color: var\(--obe-complete\);/);
+ assert.match(css,/\.reference-reminder-success \{\s*color: var\(--obe-complete\);/);
  assert.match(css,/\.credentialing-phase\.complete \.credentialing-phase-dot \{\s*background: var\(--obe-complete\);/);
  assert.match(read("apps/web/src/applicant/applicant-experience.css"),/\.applicant-step-nav \.complete > span:first-child \{ color: var\(--obe-complete-on-dark\); \}/);
  assert.match(read("apps/web/src/applicant/applicant-experience.css"),/\.doctrine-section-content \.choice-card:has\(input:checked\) \{ border-color: var\(--obe-gold-text\);/);
