@@ -136,6 +136,8 @@ begin
 
  select jsonb_build_object(
  'applicationId',v_application,'actorId',v_actor,'canManage',v_admin,'canRed',v_red,
+ 'canBoard',(app_private.user_is_national_admin() or app_private.user_has_role('red',v_region)
+    or app_private.user_has_role('credentialing_manager',v_region)),
  'assignees',case when v_admin then (
   select coalesce(jsonb_agg(jsonb_build_object('id',u.id,'name',coalesce(nullif(u.display_name,''),u.email),'email',u.email)
     order by coalesce(nullif(u.display_name,''),u.email)),'[]'::jsonb)
