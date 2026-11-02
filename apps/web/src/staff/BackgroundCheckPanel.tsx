@@ -86,19 +86,8 @@ export default function BackgroundCheckPanel({ applicationId,onChanged }: { appl
   const canUpload = Boolean(current && !["complete","cancelled"].includes(status));
   const isComplete=status==="complete";
 
-  return <section className="card embedded-panel">
-    {!isComplete&&<p className="eyebrow">Background Check</p>}
-    {isComplete?<p className="muted staff-background-complete">Requirement complete. The confidential report remains available to authorized reviewers.</p>:
-    <div className="dash-head">
-      <div><h2 className="panel-title">{pretty(status)}</h2><p className="muted">The third-party provider performs the check; this platform tracks the request, applicant completion, report, review, and final requirement status.</p></div>
-      <div className="progress-num"><span>Region</span>{context.regionName || "—"}</div>
-    </div>}
-    {error && <div className="errors panel-notice">{error}</div>}
-    {notice && <div className="ok panel-notice">{notice}</div>}
-
-    {!isComplete&&!context.provider.enabled && <div className="errors panel-notice">Background checks are not configured for this region. <Link to="/settings?section=background">Open Region Settings</Link> to add the provider and portal URL.</div>}
-
-    {!isComplete&&<div className="file-panel">
+  const applicantProviderDetails=(
+    <div className="file-panel">
       <section>
         <h3>Applicant</h3>
         <div className="req-row"><span>Name</span><strong>{context.applicantName}</strong></div>
@@ -113,7 +102,25 @@ export default function BackgroundCheckPanel({ applicationId,onChanged }: { appl
         <div className="req-row"><span>Provider</span><strong>{context.provider.providerName || "Not configured"}</strong></div>
         {context.provider.adminUrl && <div className="actions"><a className="btn btn-primary" href={context.provider.adminUrl} target="_blank" rel="noreferrer">Open provider website</a></div>}
       </section>
+    </div>
+  );
+
+  return <section className="card embedded-panel">
+    {!isComplete&&<p className="eyebrow">Background Check</p>}
+    {isComplete?<p className="muted staff-background-complete">Requirement complete. The confidential report remains available to authorized reviewers.</p>:
+    <div className="dash-head">
+      <div><h2 className="panel-title">{pretty(status)}</h2><p className="muted">The third-party provider performs the check; this platform tracks the request, applicant completion, report, review, and final requirement status.</p></div>
+      <div className="progress-num"><span>Region</span>{context.regionName || "—"}</div>
     </div>}
+    {error && <div className="errors panel-notice">{error}</div>}
+    {notice && <div className="ok panel-notice">{notice}</div>}
+
+    {!isComplete&&!context.provider.enabled && <div className="errors panel-notice">Background checks are not configured for this region. <Link to="/settings?section=background">Open Region Settings</Link> to add the provider and portal URL.</div>}
+
+    {isComplete?<details className="panel-section staff-background-details">
+      <summary>Provider and applicant details</summary>
+      {applicantProviderDetails}
+    </details>:applicantProviderDetails}
 
     {status === "not_requested" && <div className="panel-section">
       <p className="muted">Enter the applicant on the regional provider site, send the provider request, then mark it sent here.</p>
