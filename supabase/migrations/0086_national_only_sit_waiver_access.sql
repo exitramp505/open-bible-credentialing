@@ -46,7 +46,7 @@ begin
     'email',v_person.email
   );
 end;
-$function$
+$function$;
 
 
 CREATE OR REPLACE FUNCTION app_private.current_staff_applicant_queue()
@@ -114,7 +114,7 @@ begin
 
   return v_result;
 end;
-$function$
+$function$;
 
 
 create or replace function app_private.staff_sit_waiver_action(
