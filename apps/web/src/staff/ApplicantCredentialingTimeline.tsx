@@ -1,5 +1,7 @@
 import {createContext,useContext,useEffect,useMemo,useRef,useState,type ReactNode} from "react";
 import {adminPhaseIndex,adminTaskStatusTone,requirementGroupForStep,STAFF_PHASE_KEYS} from "@shared/staff-admin-model.js";
+import {canonicalStaffTask,staffTaskPhase,referencesReviewStatus} from "@shared/staff-task-focus.js";
+import type {StaffReferenceRow} from "../lib/references";
 import {getStaffExternalVerifications,type StaffExternalVerification} from "../lib/staffExternalVerifications";
 import StaffExternalRequirement,{externalStatusLabel} from "./StaffExternalRequirement";
 import {
@@ -32,6 +34,13 @@ import {ApplicantFormReview,ApplicantUploadsReview} from "./ApplicantMaterialsSt
 import {ResponseField,ResponseSection,StaffResponseView} from "../components/StaffResponseView";
 
 const AttentionTaskContext=createContext<string|null>(null);
+const FocusedStaffTaskContext=createContext<string|null>(null);
+// These entries are contextual milestones, not stand-alone submission forms.
+const INFORMATION_ONLY_TASKS=new Set([
+  "file-review","committee-composition","committee-prep",
+  "red-final","regional-board","post-interview-packet","national-submit",
+  "national-review","national-vote","national-result","applicant-result","credential-issued"
+]);
 
 type TaskStatusTone="complete"|"attention"|"active"|"waiting"|"manual"|"not-required";
 type TaskProps={
@@ -47,17 +56,28 @@ type TaskProps={
 };
 
 function Task({id,number,title,owner,status,tone,onToggle,open,children}:TaskProps){
+  const focused=useContext(FocusedStaffTaskContext);
+  if(focused&&focused!==id)return null;
   const attentionTask=useContext(AttentionTaskContext);
-  const resolved=attentionTask===id?"attention":tone||adminTaskStatusTone(status);
+  const milestone=INFORMATION_ONLY_TASKS.has(id);
+  const isDone=adminTaskStatusTone(status)==="complete";
+  const shownStatus=milestone&&!isDone?"Milestone":status;
+  const resolved=attentionTask===id&&!milestone?"attention":tone||adminTaskStatusTone(shownStatus);
   const expandable=Boolean(children);
-  return <section id={"task-"+id} className={"credential-task "+resolved+(open?" open":"")}>
-    <button type="button" className="credential-task-head" onClick={expandable?onToggle:undefined} aria-expanded={expandable?open:undefined}>
-      <span className="credential-task-number" aria-hidden="true">{resolved==="complete"?"✓":"·"}</span>
+  const expanded=Boolean(open||focused===id);
+  return <section id={"task-"+id} className={"credential-task "+resolved+(expanded?" open":"")+(focused===id?" focused-task":"")}>
+    <button type="button" className="credential-task-head"
+      onClick={expandable&&!focused?onToggle:undefined}
+      aria-expanded={expandable?expanded:undefined}>
+      <span className="credential-task-number" aria-hidden="true">{resolved==="complete"?"✓":milestone?"i":"·"}</span>
       <span className="credential-task-copy"><strong>{title}</strong><small>{owner}</small></span>
-      <span className={"credential-task-status "+resolved}>{status}</span>
-      {expandable&&<span className="credential-task-chevron">{open?"−":"+"}</span>}
+      <span className={"credential-task-status "+resolved}>{shownStatus}</span>
+      {expandable&&!focused&&<span className="credential-task-chevron">{expanded?"−":"+"}</span>}
     </button>
-    {expandable&&open&&<div className="credential-task-body">{children}</div>}
+    {expandable&&expanded&&<div className="credential-task-body">
+      {milestone&&<p className="muted staff-milestone-note">For reference only. This milestone has no submission control in this section.</p>}
+      {children}
+    </div>}
   </section>;
 }
 
@@ -65,6 +85,9 @@ function Task({id,number,title,owner,status,tone,onToggle,open,children}:TaskPro
 function RequirementGroup({id,title,subtitle,expanded,onToggle,children}:{
   id:string;title:string;subtitle:string;expanded:boolean;onToggle:()=>void;children:ReactNode
 }) {
+  const focused=useContext(FocusedStaffTaskContext);
+  if(focused&&requirementGroupForStep(focused)!==id)return null;
+  if(focused)return <>{children}</>;
   return <section className={"staff-requirement-group"+(expanded?" expanded":"")}>
     <button type="button" className="staff-requirement-group-toggle" onClick={onToggle}
       aria-expanded={expanded} aria-controls={"requirement-group-"+id}>
@@ -78,6 +101,11 @@ function RequirementGroup({id,title,subtitle,expanded,onToggle,children}:{
 function Phase({id,title,subtitle,children,collapsed,onToggle,complete=false}:{
   id:string;title:string;subtitle:string;children:ReactNode;collapsed:boolean;onToggle:()=>void;complete?:boolean;
 }){
+  const focused=useContext(FocusedStaffTaskContext);
+  if(focused&&staffTaskPhase(focused)!==id)return null;
+  if(focused)return <section className="credential-phase focused-phase">
+    <div className="credential-phase-tasks">{children}</div>
+  </section>;
   return <section className={"credential-phase"+(collapsed?" phase-collapsed":"")}>
     <div className="credential-phase-head">
       <span aria-hidden="true"></span>
