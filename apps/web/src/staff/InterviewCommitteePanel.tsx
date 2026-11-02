@@ -38,7 +38,7 @@ function qualifications(member: StaffCommitteeContext["members"][number]) {
   return items;
 }
 
-export default function InterviewCommitteePanel({ applicationId }: { applicationId: string }) {
+export default function InterviewCommitteePanel({ applicationId,onChanged }: { applicationId: string;onChanged?:()=>void|Promise<void> }) {
   const [context, setContext] = useState<StaffCommitteeContext | null>(null);
   const [leader, setLeader] = useState<CommitteeMemberInput>(EMPTY_LEADER);
   const [loading, setLoading] = useState(true);
@@ -46,6 +46,11 @@ export default function InterviewCommitteePanel({ applicationId }: { application
   const [error, setError] = useState("");
   const [notice, setNotice] = useState("");
   const [access, setAccess] = useState<CommitteeAccess | null>(null);
+  async function refreshParent(){
+    // The saved result is already authoritative locally; a parent refresh
+    // failure must never be reported as a failed committee action.
+    try{await onChanged?.();}catch{}
+  }
 
   async function refresh() {
     setContext(await getStaffInterviewCommittee(applicationId));
@@ -74,6 +79,7 @@ export default function InterviewCommitteePanel({ applicationId }: { application
       setAccess(result.leaderAccess);
       setNotice("Interview leader assigned. Copy the private setup link below and send it only to the leader.");
       setLeader(EMPTY_LEADER);
+      void refreshParent();
     } catch (err) {
       setError(err instanceof Error ? err.message : "Could not create the interview committee.");
     } finally { setBusy(""); }
@@ -86,6 +92,7 @@ export default function InterviewCommitteePanel({ applicationId }: { application
       setAccess(next);
       setNotice(next.isLeader ? "A new leader setup link was issued; the prior link is revoked." : "A new participant packet link was issued; any prior link for this participant is revoked.");
       await refresh();
+      void refreshParent();
     } catch (err) { setError(err instanceof Error ? err.message : "Could not issue committee access."); }
     finally { setBusy(""); }
   }
@@ -95,6 +102,7 @@ export default function InterviewCommitteePanel({ applicationId }: { application
     try {
       setContext(await revokeStaffCommitteeAccess(applicationId, memberId));
       setNotice("Committee access revoked.");
+      void refreshParent();
     } catch (err) { setError(err instanceof Error ? err.message : "Could not revoke committee access."); }
     finally { setBusy(""); }
   }
@@ -104,6 +112,7 @@ export default function InterviewCommitteePanel({ applicationId }: { application
     try {
       setContext(await refreshStaffInterviewCommitteePacket(applicationId));
       setNotice("Committee moved to the current interview packet. Participant links must be issued again after the roster is reconfirmed.");
+      void refreshParent();
     } catch (err) { setError(err instanceof Error ? err.message : "Could not refresh the committee packet."); }
     finally { setBusy(""); }
   }
@@ -113,6 +122,7 @@ export default function InterviewCommitteePanel({ applicationId }: { application
     try {
       setContext(await markStaffCommitteeReady(applicationId));
       setNotice("Committee roster is ready. Participant packet links can now be issued.");
+      void refreshParent();
     } catch (err) { setError(err instanceof Error ? err.message : "Committee requirements are not yet satisfied."); }
     finally { setBusy(""); }
   }
@@ -123,6 +133,7 @@ export default function InterviewCommitteePanel({ applicationId }: { application
     try {
       setContext(await cancelStaffCommittee(applicationId, "Cancelled during committee setup"));
       setNotice("Interview committee cancelled and access revoked.");
+      void refreshParent();
     } catch (err) { setError(err instanceof Error ? err.message : "Could not cancel the committee."); }
     finally { setBusy(""); }
   }
