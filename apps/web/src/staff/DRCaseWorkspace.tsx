@@ -66,7 +66,7 @@ export default function DRCaseWorkspace({item,context,mode,onChanged}:{
     save:next=>saveDRDraft(item.id,next.payload,next.marriages),
     onStatus:(state,message)=>{setSaveState(state);setSaveMessage(message||"");}
   }),[item.id]);
-  useEffect(()=>()=>saver.destroy(),[saver]);
+  useEffect(()=>()=>{if(saver.dirty())void saver.flush().catch(()=>{});saver.destroy();},[saver]);
   useEffect(()=>{setAssignee(item.assignedId||"");},[item.assignedId]);
 
   function updatePayload(key:keyof DRPayload,value:string){
@@ -88,6 +88,14 @@ export default function DRCaseWorkspace({item,context,mode,onChanged}:{
     setBusy(name);setError("");setNotice("");
     try{await action();await onChanged();setNotice(message);}
     catch(err){setError(err instanceof Error?err.message:"Could not complete this action.");}
+    finally{setBusy("");}
+  }
+  async function resendToRED(){
+    setBusy("reminder");setError("");setNotice("");
+    try{
+      const result=await remindDRRed(item.id);
+      setNotice(result.message);
+    }catch(err){setError(err instanceof Error?err.message:"Could not notify the RED.");}
     finally{setBusy("");}
   }
   async function submitInterview(){
@@ -119,9 +127,7 @@ export default function DRCaseWorkspace({item,context,mode,onChanged}:{
     {mode==="interview"&&<>
       {open&&canManage&&<div className="dr-admin-tools">
         <button type="button" className="btn btn-secondary" disabled={!!busy||!item.ownerRedId}
-          onClick={()=>void runAction("reminder",async()=>{
-            const result=await remindDRRed(item.id);setNotice(result.message);
-          },"Reminder sent to the RED.")}>Resend to RED</button>
+          onClick={()=>void resendToRED()}>Resend to RED</button>
         <details className="dr-reassign"><summary>Reassign interviewer</summary>
           <div className="dr-assign-controls">
             <label>Existing staff account
@@ -195,9 +201,9 @@ export default function DRCaseWorkspace({item,context,mode,onChanged}:{
             <small className={saveState==="error"?"dr-save-error":"muted"} role="status">
               {saveState==="saving"?"Saving…":saveState==="pending"?"Unsaved changes…":saveState==="error"?"Save failed: "+saveMessage:"Saved"}
             </small>
-            {canEdit&&<><button type="button" className="btn btn-secondary" disabled={!!busy}
-              onClick={()=>void saver.flush().catch(e=>setError(e instanceof Error?e.message:"Save failed"))}>Save now</button>
-              <button type="button" className="btn btn-primary" disabled={!!busy||saveState==="error"}
+            {canEdit&&<>{saveState==="error"&&<button type="button" className="btn btn-secondary"
+              onClick={()=>void saver.flush().catch(e=>setError(e instanceof Error?e.message:"Save failed"))}>Retry save</button>}
+              <button type="button" className="btn btn-primary" disabled={!!busy||saveState==="error"
                 onClick={()=>void submitInterview()}>{busy==="interview"?"Submitting…":"Complete interview"}</button></>}
           </div>
         </div>}
