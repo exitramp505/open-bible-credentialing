@@ -13,8 +13,9 @@ export default function ApplicationFeeReviewPanel({applicationId,onChanged}:Prop
   const [note,setNote]=useState("");
   const [error,setError]=useState("");
   const [notice,setNotice]=useState("");
+  const [showEditor,setShowEditor]=useState(false);
   useEffect(()=>{
-    let active=true;setLoading(true);
+    let active=true;setLoading(true);setShowEditor(false);
     void getStaffApplicationFeeStatus(applicationId)
       .then((value)=>{if(active)setFee(value);})
       .catch((e)=>{if(active)setError(e instanceof Error?e.message:"Could not load payment status.");})
@@ -27,14 +28,15 @@ export default function ApplicationFeeReviewPanel({applicationId,onChanged}:Prop
     setBusy(true);setError("");setNotice("");
     try{
       const next=await reviewStaffApplicationFee(applicationId,action,note);
-      setFee(next);setChecked(false);setNote("");
+      setFee(next);setChecked(false);setNote("");setShowEditor(false);
       setNotice(action==="verify"?"Fee verified. The applicant's payment requirement is complete.":"Follow-up requested. The applicant can see your note.");
       await onChanged?.();
     }catch(e){setError(e instanceof Error?e.message:"Could not update payment status.");}
     finally{setBusy(false);}
   }
+  const completed=fee?.status==="verified";
   return <div className="application-fee-review">
-    <p className="muted">This platform does not process or automatically reconcile payments. Check the actual payment record for the applicant in Open Bible's regional payment system before verifying.</p>
+    {(!completed||showEditor)&&<p className="muted">This platform does not process or automatically reconcile payments. Check the actual payment record for the applicant in Open Bible's regional payment system before verifying.</p>}
     {loading&&<p>Loading payment report…</p>}
     {error&&<div className="errors" role="alert">{error}</div>}
     {notice&&<div className="ok" role="status">{notice}</div>}
@@ -43,21 +45,29 @@ export default function ApplicationFeeReviewPanel({applicationId,onChanged}:Prop
       {fee.reportedAt&&<p className="muted">Reported: {new Date(fee.reportedAt).toLocaleString()}</p>}
       {fee.verifiedAt&&<p className="muted">Verified: {new Date(fee.verifiedAt).toLocaleString()}</p>}
       {fee.staffNote&&<p className="muted">Previous note: {fee.staffNote}</p>}
-      <label className="application-fee-note">Staff note
-        <textarea value={note} onChange={(e)=>setNote(e.target.value)} maxLength={1500} placeholder="Optional for verification; required if requesting follow-up"/>
-      </label>
-      <label className="choice-row application-fee-checkbox">
-        <input type="checkbox" checked={checked} onChange={(event)=>setChecked(event.target.checked)}/>
-        <span>I checked the payment record and confirmed this applicant's $100 fee was received.</span>
-      </label>
-      <div className="actions">
-        <button type="button" className="btn btn-primary" disabled={!checked||busy||fee.status==="verified"} onClick={()=>void act("verify")}>
-          {busy?"Saving…":"Verify paid and complete requirement"}
-        </button>
-        <button type="button" className="btn btn-secondary" disabled={busy||!note.trim()} onClick={()=>void act("needs_follow_up")}>
-          Request payment follow-up
-        </button>
-      </div>
+      {completed&&!showEditor?
+        <button type="button" className="btn btn-secondary staff-review-change"
+          onClick={()=>setShowEditor(true)}>Change payment review</button>:
+        <>
+          <label className="application-fee-note">Staff note
+            <textarea value={note} onChange={(e)=>setNote(e.target.value)} maxLength={1500}
+              placeholder="Optional for verification; required if requesting follow-up"/>
+          </label>
+          {!completed&&<label className="choice-row application-fee-checkbox">
+            <input type="checkbox" checked={checked} onChange={(event)=>setChecked(event.target.checked)}/>
+            <span>I checked the payment record and confirmed this applicant's $100 fee was received.</span>
+          </label>}
+          <div className="actions">
+            {!completed&&<button type="button" className="btn btn-primary" disabled={!checked||busy}
+              onClick={()=>void act("verify")}>
+              {busy?"Saving…":"Verify paid and complete requirement"}
+            </button>}
+            <button type="button" className="btn btn-secondary" disabled={busy||!note.trim()}
+              onClick={()=>void act("needs_follow_up")}>Request payment follow-up</button>
+            {completed&&<button type="button" className="btn btn-secondary" disabled={busy}
+              onClick={()=>{setShowEditor(false);setNote("");}}>Cancel</button>}
+          </div>
+        </>}
     </>}
   </div>;
 }

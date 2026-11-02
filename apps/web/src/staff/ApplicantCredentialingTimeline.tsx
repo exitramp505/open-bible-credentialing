@@ -528,8 +528,13 @@ export default function ApplicantCredentialingTimeline({
   status={materials?.applicationStatus==="submitted"?(externalEntry("application")?.status==="verified"?"Verified":externalEntry("application")?.status==="needs_follow_up"?"Needs correction":"Submitted · Awaiting review"):materials?.applicationStatus==="draft"?"In progress":materialsLoading?"Loading":"Awaiting submission"}
   open={open.has("application")} onToggle={()=>toggle("application")}>
   <div className="req-row"><button className="link" type="button" onClick={()=>void loadMaterials()}>Refresh application</button></div>
-  <ApplicantFormReview materials={materials} loading={materialsLoading} error={materialsError}/>
   {materials?.applicationStatus==="submitted"&&externalTask("application","Review the submitted ministerial application. Record verification or any corrections required.")}
+  {materials?.applicationStatus==="submitted"?
+    <details className="staff-review-evidence">
+      <summary>View complete submitted application</summary>
+      <ApplicantFormReview materials={materials} loading={materialsLoading} error={materialsError}/>
+    </details>:
+    <ApplicantFormReview materials={materials} loading={materialsLoading} error={materialsError}/>}
 </Task>
         <Task id="fee" number={9} title="Application fee" owner="Applicant / credentialing staff"
         status={applicationFee?.status==="verified"?"Verified":applicationFee?.status==="reported"?"Payment reported · verify":applicationFee?.status==="needs_follow_up"?"Follow-up needed":"Awaiting payment"}

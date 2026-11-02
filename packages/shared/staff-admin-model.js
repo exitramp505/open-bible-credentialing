@@ -21,7 +21,8 @@ export function adminTaskStatusTone(status) {
   if(value==="not required"||value==="not applicable"||value==="none"||value==="no active case")return "not-required";
   if(value==="complete"||value==="completed"||value==="verified"||value==="credentialed"||
     value==="frozen"||value==="approved"||value==="approved / recorded"||
-    value==="regional handoff complete"||value==="result recorded"||value==="submitted to national")return "complete";
+    value==="regional handoff complete"||value==="result recorded"||value==="submitted to national"||
+    value==="received & reviewed")return "complete";
   if(value==="incomplete"||value==="not started"||value==="waiting"||value==="awaiting submission"||
     value==="awaiting payment"||value==="not requested"||value==="pending"||value==="loading")return "waiting";
   if(value.startsWith("action required")||value.startsWith("action may be required")||
