@@ -272,3 +272,132 @@
   .staff-applicant-file .staff-applicant-overview-identity .back-link {margin-top:0;}
   .staff-applicant-file .staff-overview-progress {padding:10px;}
 }
+
+
+/* The full pathway is a series of quiet surfaces, not headings on the
+   dotted page background. Scope to this admin timeline, never the
+   five-step progress tracker or single-task focused workspace. */
+.credential-timeline > .credential-phase:not(.focused-phase) {
+  background:#fff;
+  border:1px solid var(--obe-line);
+  border-radius:12px;
+  padding:14px 16px;
+  margin:0 0 12px;
+  box-shadow:0 1px 3px rgba(20,40,50,.035);
+}
+.credential-timeline > .credential-phase:not(.focused-phase)::before {
+  display:none;
+}
+.credential-timeline > .credential-phase.staff-phase-complete {
+  border-left:3px solid var(--obe-ok);
+}
+.credential-timeline > .credential-phase.staff-phase-current {
+  border-left:3px solid var(--obe-gold);
+}
+.credential-timeline > .credential-phase .credential-phase-head {
+  grid-template-columns:24px minmax(0,1fr);
+  gap:10px;
+  margin:0;
+  align-items:start;
+}
+.credential-timeline > .credential-phase .credential-phase-head > .staff-phase-marker {
+  display:grid;
+  place-items:center;
+  width:23px;
+  height:23px;
+  margin:1px 0 0;
+  border:2px solid var(--obe-muted);
+  border-radius:50%;
+  background:white;
+  box-shadow:none;
+  color:var(--obe-navy);
+  font-size:14px;
+  font-weight:900;
+  line-height:1;
+}
+.credential-timeline > .credential-phase .credential-phase-head > .staff-phase-marker.complete {
+  border-color:var(--obe-ok);
+  background:var(--obe-ok);
+  color:#fff;
+}
+.credential-timeline > .credential-phase .credential-phase-head > .staff-phase-marker.current {
+  border-color:var(--obe-gold);
+  background:var(--obe-gold-soft);
+  color:var(--obe-navy);
+  font-size:25px;
+}
+.credential-timeline > .credential-phase .credential-phase-toggle {
+  flex-wrap:wrap;
+  gap:5px 9px;
+  min-height:24px;
+}
+.credential-timeline > .credential-phase .staff-phase-state {
+  display:inline-flex;
+  align-items:center;
+  font-size:var(--obe-type-label);
+  font-weight:750;
+  letter-spacing:0;
+  text-transform:none;
+  line-height:1.35;
+}
+.credential-timeline > .credential-phase .staff-phase-state.complete {color:var(--obe-ok);}
+.credential-timeline > .credential-phase .staff-phase-state.current {color:#92611f;}
+.credential-timeline > .credential-phase .credential-phase-head .muted {
+  margin:2px 0 0;
+}
+.credential-timeline > .credential-phase:not(.focused-phase) > .credential-phase-tasks {
+  margin:12px 0 0 34px;
+  max-width:calc(100% - 34px);
+  border-radius:10px;
+}
+.credential-timeline > .credential-phase:not(.focused-phase) > .credential-phase-tasks[hidden] {
+  display:none!important;
+}
+.staff-requirement-group-toggle .staff-requirement-title {
+  flex:1;
+  min-width:0;
+}
+.staff-requirement-group-toggle .staff-requirement-meta {
+  display:inline-flex;
+  align-items:center;
+  gap:12px;
+  flex:none;
+}
+.staff-requirement-status {
+  display:inline-flex;
+  align-items:center;
+  gap:5px;
+  border-radius:999px;
+  padding:4px 9px;
+  border:1px solid var(--obe-line);
+  background:#fff;
+  font-size:var(--obe-type-label);
+  font-weight:750;
+  line-height:1.2;
+  white-space:nowrap;
+}
+.staff-requirement-status.complete {
+  border-color:var(--obe-complete-border);
+  background:var(--obe-complete-soft);
+  color:var(--obe-complete);
+}
+.staff-requirement-status.current {
+  border-color:#edcf97;
+  background:var(--obe-gold-soft);
+  color:#92611f;
+}
+@media(max-width:650px) {
+  .credential-timeline > .credential-phase:not(.focused-phase) {
+    padding:11px 12px;
+  }
+  .credential-timeline > .credential-phase .credential-phase-head {
+    grid-template-columns:23px minmax(0,1fr);
+    gap:9px;
+  }
+  .credential-timeline > .credential-phase:not(.focused-phase) > .credential-phase-tasks {
+    margin:10px 0 0;
+    max-width:100%;
+  }
+  .staff-requirement-group-toggle .staff-requirement-meta {gap:7px;}
+  .staff-requirement-status {padding:3px 7px;}
+}
