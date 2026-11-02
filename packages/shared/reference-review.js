@@ -32,3 +32,15 @@ export function referenceAttentionReasons(flags={},answers={}) {
   }
   return reasons;
 }
+
+/** A submitted reference can be complete while its staff review is still open. */
+export function referenceAttentionState(row) {
+  const flagged=referenceAttentionReasons(row.flags||{},row.answers||{}).length>0;
+  const submitted=row.status==="submitted";
+  if(!flagged)return {flagged:false,needsAction:false,label:submitted?"Complete":String(row.status||"Pending").replaceAll("_"," ")};
+  if(row.review?.disposition==="reviewed_no_follow_up")
+    return {flagged:true,needsAction:false,label:"Reviewed"};
+  if(row.review?.disposition==="follow_up_required")
+    return {flagged:true,needsAction:true,label:"Follow-up needed"};
+  return {flagged:true,needsAction:true,label:submitted?"Complete · Needs review":"Needs review"};
+}
