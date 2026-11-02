@@ -20,13 +20,16 @@ test("Uniquely You uses the verified current online profile destination",()=>{
   assert.match(sql,/credentialing team confirms this external requirement after your results are received/);
 });
 
-test("Life Benefit Plan uses the current credentialing form and keeps sensitive data out of the regional file",()=>{
-  const sql=read("supabase/migrations/0064_verified_external_pathway_destinations.sql");
+test("Life Benefit Plan now has a secure in-app National form",()=>{
+  const sql=read("supabase/migrations/0088_replace_jotform_beneficiary_pathway_link.sql");
+  const routes=read("packages/shared/pathway-navigation.js");
   assert.match(sql,/step_key='life_beneficiary'/);
-  assert.match(sql,/step_type='form'/);
-  assert.match(sql,/https:\/\/form\.jotform\.com\/240046031179145/);
-  assert.match(sql,/Sensitive beneficiary identification information is handled there/);
-  assert.match(sql,/Do not upload a copy of the completed form or beneficiary identification numbers into your regional credentialing file/);
+  assert.match(sql,/'externalUrl'/);
+  assert.match(sql,/'nativeRoute','\/me\/beneficiary'/);
+  assert.match(routes,/stepKey==="life_beneficiary"/);
+  assert.match(routes,/"\/me\/beneficiary"/);
+  assert.match(read("apps/web/src/App.tsx"),/LiveLifeBenefit/);
+  assert.match(read("apps/web/src/applicant/LivePathwayStep.tsx"),/jotform\\.com/);
 });
 
 test("external forms and assessments cannot self-complete through the learning page",()=>{
