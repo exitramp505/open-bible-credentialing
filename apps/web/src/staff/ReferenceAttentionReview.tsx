@@ -22,7 +22,7 @@ export default function ReferenceAttentionReview({
   const [notice,setNotice]=useState("");
   // Preview deploys can display live confidential records. They must not write
   // decisions into production; the live credentialing site is the write surface.
-  const isPreview=window.location.hostname.startsWith("deploy-preview-")||/--open-bible-credentialing\\.netlify\\.app$/.test(window.location.hostname);
+  const isPreview=window.location.hostname.startsWith("deploy-preview-")||window.location.hostname.includes("--open-bible-credentialing.netlify.app");
   const canRecord=canReview&&!isPreview;
 
   useEffect(()=>{
