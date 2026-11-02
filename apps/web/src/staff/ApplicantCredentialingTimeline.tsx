@@ -17,6 +17,7 @@ import ApplicantReferencesStep from "./ApplicantReferencesStep";
 import ApplicantDoctrineStep from "./ApplicantDoctrineStep";
 import BackgroundCheckPanel from "./BackgroundCheckPanel";
 import SitWaiverPanel from "./SitWaiverPanel";
+import NationalBeneficiaryPanel from "./NationalBeneficiaryPanel";
 import InterviewPacketPanel from "./InterviewPacketPanel";
 import InterviewCommitteePanel from "./InterviewCommitteePanel";
 import InterviewWorkspacePanel from "./InterviewWorkspacePanel";
@@ -232,7 +233,7 @@ export default function ApplicantCredentialingTimeline({
   const canManage=roles.has("national_administrator")||roles.has("credentialing_manager");
   const canDistrict=canManage||roles.has("district_director");
   const canRed=canManage||roles.has("red")||roles.has("national_administrator");
-  const canSitDecide=roles.has("red");
+  const canNationalPrivateForms=roles.has("national_administrator")||roles.has("national_credentialing_committee_admin");
   const canBackgroundReports=canManage||roles.has("regional_administrator")||roles.has("red");
   const canVerifyExternal=canManage||canDistrict||canRed||roles.has("regional_administrator");
   const canResolveDoctrineRed=roles.has("national_administrator")||roles.has("credentialing_manager")||roles.has("regional_administrator")||roles.has("red");
@@ -308,10 +309,10 @@ export default function ApplicantCredentialingTimeline({
       requestAnimationFrame(()=>requestAnimationFrame(()=>document.getElementById("task-notes")?.scrollIntoView({behavior:"smooth",block:"start"})));
       return;
     }
-    const group=requirementGroupForStep(id);
+    const group=["sit","life-beneficiary"].includes(id)?null:requirementGroupForStep(id);
     if(group)setExpandedGroups(current=>new Set(current).add(group));
     const phase1=["ga","routing","district-review","red-intake","account"];
-    const phase2=["application","uploads","education","references","doctrine","background","fee","our-statements","sit","dr","orientation","pathways-intro","regional-orientation","uniquely-you"];
+    const phase2=["application","uploads","education","references","doctrine","background","fee","our-statements","dr","orientation","pathways-intro","regional-orientation","uniquely-you"];
     const phase3=["file-review","packet","committee","committee-composition","schedule","committee-prep","interview","interview-report"];
     const phase4=["red-final","regional-board","dr-board","post-interview-packet","national-submit"];
     const phase=phase1.includes(id)?"entry":phase2.includes(id)?"requirements":phase3.includes(id)?"interview":phase4.includes(id)?"regional":"national";
@@ -493,7 +494,6 @@ export default function ApplicantCredentialingTimeline({
         <Task id="references" number={12} title="Ministerial references" owner="Applicant / references" status={requirementStatus(row,"references")} open={open.has("references")} onToggle={()=>toggle("references")}>{isNationalCommitteeAdmin?<p className="muted">Completed during the regional credentialing process.</p>:<ApplicantReferencesStep applicationId={row.applicationId} applicantEmail={row.email} canReview={canManage||canDistrict||canRed||roles.has("regional_administrator")} focusReviewRequest={focusStep==="references"?focusRequest||0:initialStep==="references"?1:0} onChanged={refreshDetail}/>}</Task>
         <Task id="doctrine" number={14} title="Doctrinal Assessment" owner="Applicant / doctrinal reviewer" status={requirementStatus(row,"doctrine")} open={open.has("doctrine")} onToggle={()=>toggle("doctrine")}>{isNationalCommitteeAdmin?<p className="muted">Completed during the regional credentialing process.</p>:<ApplicantDoctrineStep applicationId={row.applicationId} canResolveRed={canResolveDoctrineRed} onChanged={refreshDetail}/>}</Task>
         <Task id="background" number={17} title="Background check" owner="Applicant / regional credentialing staff" status={requirementStatus(row,"background")} open={open.has("background")} onToggle={()=>toggle("background")}>{isNationalCommitteeAdmin?<p className="muted">Completed during regional credentialing. Protected reports remain restricted.</p>:canBackgroundReports?<BackgroundCheckPanel applicationId={row.applicationId} onChanged={refreshDetail}/>:<p className="muted">Protected reports are restricted to authorized regional credentialing staff.</p>}</Task>
-        <Task id="sit" number={18} title="Secular Income Tithe waiver" owner="Applicant / RED / National, if applicable" status={requirementStatus(row,"sit")} open={open.has("sit")} onToggle={()=>toggle("sit")}>{isNationalCommitteeAdmin?<p className="muted">The waiver decision remains a separate requirement when applicable.</p>:<SitWaiverPanel applicationId={row.applicationId} canDecide={canSitDecide} onChanged={refreshDetail}/>}</Task>
         <Task id="dr" number={19} title="Divorce & Remarriage review" owner="Assigned interviewer / RED" status={requirementStatus(row,"dr")} tone={row.drOpenCount>0?"attention":"not-required"} open={open.has("dr")} onToggle={()=>toggle("dr")}>{isNationalCommitteeAdmin?<p className="muted">This confidential review is handled by the regional credentialing team.</p>:<DRReviewPanel applicationId={row.applicationId} onChanged={refreshDetail}/>}</Task>
       </RequirementGroup>
       <RequirementGroup id="learning" title="Learning & orientation" subtitle="Written reflections, orientation, pathway content, and profile" expanded={expandedGroups.has("learning")} onToggle={()=>toggleGroup("learning")}>
@@ -545,6 +545,16 @@ export default function ApplicantCredentialingTimeline({
       <Task id="national-result" number={35} title="Record National Committee result" owner="National Credentialing Committee Admin" status={boardStatus(row,"result")} open={open.has("national-result")} onToggle={()=>toggle("national-result")}><p className="muted">The National admin records the official result so the credentialing file and applicant-facing pathway share the same outcome.</p></Task>
       <Task id="applicant-result" number={36} title="Applicant result displayed / communicated" owner="System / credentialing staff" status={boardStatus(row,"result")} open={open.has("applicant-result")} onToggle={()=>toggle("applicant-result")}><p className="muted">Once the National result is recorded, the applicant should see the outcome in their own pathway instead of waiting on a separate manual status update.</p></Task>
       <Task id="credential-issued" number={37} title="Credential issued & file completed" owner="National / credentialing administration" status={boardStatus(row,"issue")} open={open.has("credential-issued")} onToggle={()=>toggle("credential-issued")}><p className="muted">Credential issuance closes the active credentialing workflow and moves the file to completed status.</p></Task>
+      {canNationalPrivateForms&&<>
+        <Task id="sit" number={38} title="SIT Waiver — National Office" owner="National Office only"
+          status="Confidential" tone="manual" open={open.has("sit")} onToggle={()=>toggle("sit")}>
+          <SitWaiverPanel applicationId={row.applicationId} canDecide={true} onChanged={refreshDetail}/>
+        </Task>
+        <Task id="life-beneficiary" number={39} title="Life Benefit Plan — National Office" owner="National Office only"
+          status="Confidential" tone="manual" open={open.has("life-beneficiary")} onToggle={()=>toggle("life-beneficiary")}>
+          <NationalBeneficiaryPanel applicationId={row.applicationId}/>
+        </Task>
+      </>}
     </Phase>
 
 
