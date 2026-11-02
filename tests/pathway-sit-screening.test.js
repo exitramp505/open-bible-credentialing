@@ -34,5 +34,5 @@ test("native SIT page owns applicability screening",()=>{
   assert.match(page,/ministryOtherThanLeadPastor/);
   assert.match(page,/attendsAffiliatedOpenBibleChurch/);
   assert.match(page,/A SIT Waiver does not apply/);
-  assert.match(page,/The waiver application only applies when all three conditions are met/);
+  assert.match(page,/only National Office accounts can access your answers/);
 });
