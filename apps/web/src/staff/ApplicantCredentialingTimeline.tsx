@@ -358,9 +358,9 @@ export default function ApplicantCredentialingTimeline({
   const feeTaskStatus=applicationFee?.status==="verified"?"Verified":
     applicationFee?.status==="reported"?"Payment reported · verify":
     applicationFee?.status==="needs_follow_up"?"Follow-up needed":"Awaiting payment";
-  const filesReceived=Boolean(materials&&["photo","resume","transcripts"].every(
-    kind=>materials.documents.some(document=>document.kind===kind)
-  ));
+  const filesReceived=Boolean(materials)&&["photo","resume","transcripts"].every(
+    kind=>(materials?.documents||[]).some(document=>document.kind===kind)
+  );
   const uploadsTaskStatus=materialsLoading?"Loading":!materials?"Not received":
     filesReceived?(externalEntry("uploads")?.status==="verified"?"Verified":
       externalEntry("uploads")?.status==="needs_follow_up"?"Needs correction":"Received · Awaiting review"):
