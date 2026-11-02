@@ -34,7 +34,7 @@ export type DRCase={
   boardActions:Array<{result:string;meetingDate:string;yesVotes:number;noVotes:number;eligibleVoters:number;notes:string;at:string}>;
 };
 export type DRContext={
-  applicationId:string;actorId:string;canManage:boolean;canRed:boolean;
+  applicationId:string;actorId:string;canManage:boolean;canRed:boolean;canBoard:boolean;
   assignees:Array<{id:string;name:string;email:string}>;cases:DRCase[];
 };
 
