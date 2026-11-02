@@ -50,7 +50,7 @@ function doctrineStatus(context: ApplicantDoctrineContext | null) {
   if (attempt.status === "referred_to_red") return "Regional review";
   if (attempt.status === "retake_authorized") return "Retake authorized";
   if (attempt.status === "completed" && ["met_requirement", "resolved_after_red"].includes(attempt.resultCode)) return "Complete";
-  if (attempt.status === "completed") return "National review pending";
+  if (attempt.status === "completed") return "Regional follow-up";
   return attempt.status.replaceAll("_", " ");
 }
 
