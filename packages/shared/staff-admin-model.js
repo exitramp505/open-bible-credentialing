@@ -21,9 +21,11 @@ export function adminPhaseVisualState(phaseKey,workflowState,entryRequirementsCo
 /** A collapsed requirement group is green only if every tracked requirement
  * has an explicit completed/waived outcome. Missing data stays incomplete. */
 export function adminRequirementGroupVisualState(statusTones,phaseAlreadyComplete=false){
-  if(phaseAlreadyComplete)return "complete";
-  if(!Array.isArray(statusTones)||!statusTones.length)return "upcoming";
+  if(!Array.isArray(statusTones)||!statusTones.length)return phaseAlreadyComplete?"complete":"upcoming";
   const satisfied=tone=>tone==="complete"||tone==="not-required";
+  // Do not keep a green section badge after a reviewer reopens a requirement.
+  if(phaseAlreadyComplete&&!statusTones.some(tone=>tone==="attention"||tone==="active"))
+    return "complete";
   if(statusTones.every(satisfied))return "complete";
   if(statusTones.some(tone=>satisfied(tone)||tone==="attention"||tone==="active"))
     return "current";
