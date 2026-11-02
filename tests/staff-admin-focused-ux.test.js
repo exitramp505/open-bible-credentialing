@@ -63,3 +63,23 @@ test("no additional database permissions, access grants, or packet data changes 
   assert.match(original,/canNationalPrivateForms/);
   assert.doesNotMatch(read("packages/shared/staff-task-focus.js"),/from\(["']@supabase|create policy|grant execute|permission override/i);
 });
+
+test("direct focused links cannot expose National-only forms to regional roles",()=>{
+  assert.match(page,/nationalOnlyTask&&!canViewNationalPrivate/);
+  assert.match(page,/National Office access required/);
+  assert.match(page,/assignment\.regionId/);
+  assert.match(page,/assignment\.districtId/);
+});
+test("focused task headings are not inert buttons and stale deep links have a fallback",()=>{
+  assert.match(timeline,/focused===id\?/);
+  assert.match(timeline,/role="heading" aria-level=\{3\}/);
+  assert.match(page,/task&&\(task==="notes"\|\|staffTaskPhase\(task\)\)/);
+  assert.match(page,/if\(task!=="notes"&&!staffTaskPhase\(task\)\)/);
+});
+
+test("switching applicants or shared task links resets the focused workspace",()=>{
+  assert.match(page,/\},\[id,initialStep\]\);/);
+  assert.match(page,/setActiveTask\(available\)/);
+  assert.match(page,/setAttentionOrigin\(null\)/);
+  assert.match(page,/setShowFullPathway\(false\)/);
+});

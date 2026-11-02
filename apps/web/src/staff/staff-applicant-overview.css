@@ -173,3 +173,10 @@
   .staff-applicant-attention .staff-attention-owner {font-size:var(--obe-type-label);}
   .staff-waiting-row {display:grid;gap:2px;}
 }
+
+.staff-focus-restricted{
+  border:1px solid var(--obe-line-strong);border-radius:12px;
+  padding:18px;background:var(--obe-paper);
+}
+.staff-focus-restricted strong{color:var(--obe-navy);}
+.staff-focus-restricted p{margin:8px 0 14px;}

@@ -65,15 +65,17 @@ function Task({id,number,title,owner,status,tone,onToggle,open,children}:TaskPro
   const resolved=attentionTask===id&&!milestone?"attention":tone||adminTaskStatusTone(shownStatus);
   const expandable=Boolean(children);
   const expanded=Boolean(open||focused===id);
+  const heading=<>
+    <span className="credential-task-number" aria-hidden="true">{resolved==="complete"?"✓":milestone?"i":"·"}</span>
+    <span className="credential-task-copy"><strong>{title}</strong><small>{owner}</small></span>
+    <span className={"credential-task-status "+resolved}>{shownStatus}</span>
+    {expandable&&!focused&&<span className="credential-task-chevron">{expanded?"−":"+"}</span>}
+  </>;
   return <section id={"task-"+id} className={"credential-task "+resolved+(expanded?" open":"")+(focused===id?" focused-task":"")}>
-    <button type="button" className="credential-task-head"
-      onClick={expandable&&!focused?onToggle:undefined}
-      aria-expanded={expandable?expanded:undefined}>
-      <span className="credential-task-number" aria-hidden="true">{resolved==="complete"?"✓":milestone?"i":"·"}</span>
-      <span className="credential-task-copy"><strong>{title}</strong><small>{owner}</small></span>
-      <span className={"credential-task-status "+resolved}>{shownStatus}</span>
-      {expandable&&!focused&&<span className="credential-task-chevron">{expanded?"−":"+"}</span>}
-    </button>
+    {focused===id?
+      <div role="heading" aria-level={3} className="credential-task-head">{heading}</div>:
+      <button type="button" className="credential-task-head" onClick={expandable?onToggle:undefined}
+        aria-expanded={expandable?expanded:undefined}>{heading}</button>}
     {expandable&&expanded&&<div className="credential-task-body">
       {milestone&&<p className="muted staff-milestone-note">For reference only. This milestone has no submission control in this section.</p>}
       {children}
