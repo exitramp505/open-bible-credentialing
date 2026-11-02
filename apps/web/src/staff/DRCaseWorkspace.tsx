@@ -211,7 +211,7 @@ export default function DRCaseWorkspace({item,context,mode,onChanged}:{
             </small>
             {canEdit&&<>{saveState==="error"&&<button type="button" className="btn btn-secondary"
               onClick={()=>void saver.flush().catch(e=>setError(e instanceof Error?e.message:"Save failed"))}>Retry save</button>}
-              <button type="button" className="btn btn-primary" disabled={!!busy||saveState==="error"
+              <button type="button" className="btn btn-primary" disabled={!!busy||saveState==="error"}
                 onClick={()=>void submitInterview()}>{busy==="interview"?"Submitting…":"Complete interview"}</button></>}
           </div>
         </div>}
