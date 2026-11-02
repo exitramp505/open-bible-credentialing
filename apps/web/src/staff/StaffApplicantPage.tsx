@@ -13,6 +13,15 @@ import ApplicantPortrait from "./ApplicantPortrait";
 import {getStaffExternalVerifications,type StaffExternalVerification} from "../lib/staffExternalVerifications";
 import "./staff-applicant-overview.css";
 
+// Presentation labels for the high-volume audit events shown in the screenshot.
+// The underlying immutable event actions and details remain unchanged.
+function staffActivityLabel(action:string){
+  const label=String(action||"").toLowerCase().replaceAll(/[^a-z0-9]+/g,"_");
+  if(label==="reference_attention_review_recorded")return "Reference review saved";
+  if(label==="external_requirement_verified")return "Requirement verified";
+  return prettyWorkflow(action).replace(/^Red /,"RED ");
+}
+
 export default function StaffApplicantPage(){
   const {id=""}=useParams();
   const [params]=useSearchParams();
@@ -246,7 +255,7 @@ export default function StaffApplicantPage(){
         <summary>Recent activity</summary>
         <ol>{[...(details?.history||[])].sort((a,b)=>new Date(b.at).getTime()-new Date(a.at).getTime())
           .slice(0,6).map((event,index)=><li key={event.at+"-"+index}>
-            <span>{prettyWorkflow(event.action).replace(/^Red /,"RED ")}</span>
+            <span>{staffActivityLabel(event.action)}</span>
             <time dateTime={event.at}>{new Date(event.at).toLocaleString()}</time>
           </li>)}</ol>
       </details>}
