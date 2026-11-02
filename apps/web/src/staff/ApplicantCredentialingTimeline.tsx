@@ -57,8 +57,8 @@ type TaskProps={
 
 function Task({id,number,title,owner,status,tone,onToggle,open,children}:TaskProps){
   const focused=useContext(FocusedStaffTaskContext);
-  if(focused&&focused!==id)return null;
   const attentionTask=useContext(AttentionTaskContext);
+  if(focused&&focused!==id)return null;
   const milestone=INFORMATION_ONLY_TASKS.has(id);
   const isDone=adminTaskStatusTone(status)==="complete";
   const shownStatus=milestone&&!isDone?"Milestone":status;
@@ -96,6 +96,17 @@ function RequirementGroup({id,title,subtitle,expanded,onToggle,children}:{
     </button>
     <div className="staff-requirement-group-content" id={"requirement-group-"+id} hidden={!expanded}>{children}</div>
   </section>;
+}
+
+/** Reference-only milestones remain available in the full record, but do
+ * not compete with working packet, committee and interview controls. */
+function MilestoneGroup({title,children}:{title:string;children:ReactNode}){
+  const focused=useContext(FocusedStaffTaskContext);
+  if(focused)return <>{children}</>;
+  return <details className="staff-milestone-group">
+    <summary>{title} <small>View milestones</small></summary>
+    {children}
+  </details>;
 }
 
 function Phase({id,title,subtitle,children,collapsed,onToggle,complete=false}:{
@@ -151,13 +162,14 @@ function requirementStatus(row:LiveStaffApplicantRow,key:"application"|"referenc
     return prettyWorkflow(row.doctrineStatus||"Not started");
   }
   if(key==="background"){
-    if(["report_received","follow_up_required","applicant_reported_complete","under_review"].includes(row.backgroundStatus||""))return "Action required · "+prettyWorkflow(row.backgroundStatus);
+    if(["report_received","follow_up_required"].includes(row.backgroundStatus||""))return "Action required · "+prettyWorkflow(row.backgroundStatus);
+    if(["applicant_reported_complete","under_review"].includes(row.backgroundStatus||""))return "Waiting for provider report";
     return prettyWorkflow(row.backgroundStatus||"Not requested");
   }
   if(key==="sit"){
     if(!row.sitWaiverStatus)return "Not started / may not apply";
     if(row.sitWaiverStatus==="not_applicable")return "Not required";
-    if(row.sitWaiverStatus==="submitted")return "Action required · Submitted";
+    if(row.sitWaiverStatus==="submitted")return "Awaiting National Office review";
     return prettyWorkflow(row.sitWaiverStatus);
   }
   if(key==="dr")return row.drOpenCount>0?row.drOpenCount+" open":"Not required";
@@ -572,14 +584,16 @@ export default function ApplicantCredentialingTimeline({
         </Phase>
 
     <Phase id="interview" collapsed={collapsedPhases.has("interview")} onToggle={()=>togglePhase("interview")} title="Phase 3 · Interview readiness" subtitle="The regional team confirms the file is complete, compiles the packet, and prepares the credential interview.">
-      <Task id="file-review" number={20} title="Credential file readiness review" owner="Regional credentialing staff" status={interviewStatus(row,"file")} open={open.has("file-review")} onToggle={()=>toggle("file-review")}><p className="muted">Confirm application, fee, uploads, education, references, doctrine, orientation, profiler, background check, and any conditional reviews are ready before the interview packet is released.</p></Task>
       <Task id="packet" number={21} title="Compile & freeze pre-interview packet" owner="Regional credentialing staff" status={interviewStatus(row,"packet")} open={open.has("packet")} onToggle={()=>toggle("packet")}>{isNationalCommitteeAdmin?<p className="muted">The regional interview packet was prepared before the file reached National.</p>:<InterviewPacketPanel applicationId={row.applicationId} onChanged={refreshDetail}/>}</Task>
       <Task id="committee" number={22} title="Assign interview leader & build committee" owner="Regional credentialing staff / interview leader" status={interviewStatus(row,"committee")} open={open.has("committee")} onToggle={()=>toggle("committee")}>{isNationalCommitteeAdmin?<p className="muted">The regional interview committee completed this stage.</p>:<InterviewCommitteePanel applicationId={row.applicationId}/>}</Task>
+      <Task id="interview" number={26} title="Credential interview" owner="Applicant / interview committee" status={interviewStatus(row,"interview")} open={open.has("interview")} onToggle={()=>toggle("interview")}>{isNationalCommitteeAdmin?<p className="muted">Completed as the final regional interview step.</p>:<InterviewWorkspacePanel applicationId={row.applicationId}/>}</Task>
+      <MilestoneGroup title="Interview readiness and follow-up">
+      <Task id="file-review" number={20} title="Credential file readiness review" owner="Regional credentialing staff" status={interviewStatus(row,"file")} open={open.has("file-review")} onToggle={()=>toggle("file-review")}><p className="muted">Confirm application, fee, uploads, education, references, doctrine, orientation, profiler, background check, and any conditional reviews are ready before the interview packet is released.</p></Task>
       <Task id="committee-composition" number={23} title="Confirm committee composition" owner="Interview leader" status={row.committeeStatus==="ready"||["in_progress","completed"].includes(row.committeeStatus||"")?"Complete":row.committeeStatus==="draft"?"Action required":"Waiting"} open={open.has("committee-composition")} onToggle={()=>toggle("committee-composition")}><p className="muted">Current standard: at least two Regional Board members, at least one Open Bible credentialed minister from the applicant's church/local area, at least three distinct members, and exactly one leader.</p></Task>
       <Task id="schedule" number={24} title="Schedule credential interview" owner="Interview leader / applicant" status={interviewStatus(row,"schedule")} open={open.has("schedule")} onToggle={()=>toggle("schedule")}><div className="staff-task-workspace-handoff"><p className="muted">Scheduling, applicant preparation, and interview records are handled in one workspace.</p><button className="btn btn-secondary" type="button" onClick={()=>openAndFocusStep("interview")}>Open interview workspace</button></div></Task>
       <Task id="committee-prep" number={25} title="Committee resource kit, pre-meeting & question assignments" owner="Interview committee" status={["in_progress","discussion_complete","completed"].includes(row.interviewStatus||"")?"Complete":row.interviewStatus==="scheduled"?"Action required":"Waiting"} open={open.has("committee-prep")} onToggle={()=>toggle("committee-prep")}><p className="muted">Committee reviews the confidential packet and Resource Kit, meets 20–30 minutes beforehand, aligns on concerns, and assigns questions before meeting with the applicant.</p></Task>
-      <Task id="interview" number={26} title="Credential interview" owner="Applicant / interview committee" status={interviewStatus(row,"interview")} open={open.has("interview")} onToggle={()=>toggle("interview")}>{isNationalCommitteeAdmin?<p className="muted">Completed as the final regional interview step.</p>:<InterviewWorkspacePanel applicationId={row.applicationId}/>}</Task>
       <Task id="interview-report" number={27} title="Official Credential Applicant Interview Report" owner="Designated committee member" status={interviewStatus(row,"report")} open={open.has("interview-report")} onToggle={()=>toggle("interview-report")}><div className="staff-task-workspace-handoff"><p className="muted">One designated member records the official interview findings. Use the shared interview workspace to prepare the handoff.</p><button className="btn btn-secondary" type="button" onClick={()=>openAndFocusStep("interview")}>Open interview workspace</button></div></Task>
+      </MilestoneGroup>
     </Phase>
 
     <Phase id="regional" collapsed={collapsedPhases.has("regional")} onToggle={()=>togglePhase("regional")} title="Phase 4 · Regional decision" subtitle="The interview recommendation becomes an official Regional Board action and the completed file is prepared for National.">
