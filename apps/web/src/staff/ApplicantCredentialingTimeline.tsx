@@ -209,13 +209,16 @@ function boardStatus(row:LiveStaffApplicantRow,key:"red"|"credential"|"dr"|"pack
 }
 
 export default function ApplicantCredentialingTimeline({
-  row,staff,initialStep,focusStep,focusRequest,onChanged
+  row,staff,initialStep,focusStep,focusRequest,focusedTask,references,referencesAvailable,onChanged
 }:{
   row:LiveStaffApplicantRow;
   staff:LiveStaffContext;
   initialStep?:string|null;
   focusStep?:string|null;
   focusRequest?:number;
+  focusedTask?:string|null;
+  references?:StaffReferenceRow[];
+  referencesAvailable?:boolean;
   onChanged?:()=>void|Promise<void>;
 }){
   const [detail,setDetail]=useState<LiveStaffApplicant|null>(null);
@@ -241,6 +244,7 @@ export default function ApplicantCredentialingTimeline({
     new Set([requirementGroupForStep(nextApplicantAction(row).step)||"application"])
   );
   const [notesOpen,setNotesOpen]=useState(false);
+  useEffect(()=>{if(focusedTask==="notes")setNotesOpen(true);},[focusedTask]);
   const [busy,setBusy]=useState(false);
   const [error,setError]=useState("");
   const [notice,setNotice]=useState("");
@@ -328,7 +332,7 @@ export default function ApplicantCredentialingTimeline({
   }
 
   function openAndFocusStep(step:string){
-    const requestedId=taskIdForStep(step);
+    const requestedId=canonicalStaffTask(taskIdForStep(step));
     // There is only one interview workspace; scheduling and report shortcuts
     // should open that workspace rather than duplicate its forms.
     const id=["schedule","interview-report"].includes(requestedId)?"interview":requestedId;
@@ -343,7 +347,7 @@ export default function ApplicantCredentialingTimeline({
     const phase2=["application","uploads","education","references","doctrine","background","fee","our-statements","dr","orientation","pathways-intro","regional-orientation","uniquely-you"];
     const phase3=["file-review","packet","committee","committee-composition","schedule","committee-prep","interview","interview-report"];
     const phase4=["red-final","regional-board","dr-board","post-interview-packet","national-submit"];
-    const phase=phase1.includes(id)?"entry":phase2.includes(id)?"requirements":phase3.includes(id)?"interview":phase4.includes(id)?"regional":"national";
+    const phase=staffTaskPhase(id)||"national";
     setCollapsedPhases((current)=>{const next=new Set(current);next.delete(phase);return next;});
     setOpen((current)=>new Set(current).add(id));
     requestAnimationFrame(()=>requestAnimationFrame(()=>document.getElementById("task-"+id)?.scrollIntoView({behavior:"smooth",block:"center"})));
@@ -472,18 +476,18 @@ export default function ApplicantCredentialingTimeline({
     </div>}
   </div>;
 
-  return <AttentionTaskContext.Provider value={attentionTaskId}><div className="credential-timeline">
+  return <AttentionTaskContext.Provider value={attentionTaskId}><FocusedStaffTaskContext.Provider value={focusedTask||null}><div className={"credential-timeline"+(focusedTask?" focused-timeline":"")}>
     {error&&<div className="errors">{error}</div>}
     {notice&&<div className="ok">{notice}</div>}
     {externalError&&<p className="muted staff-external-error" role="status">External verification status could not be loaded. Other applicant records remain available.</p>}
-    <section className="staff-file-notes-shortcut" id="task-notes">
+    {(!focusedTask||focusedTask==="notes")&&<section className="staff-file-notes-shortcut" id="task-notes">
       <button className="staff-file-notes-toggle" type="button" aria-expanded={notesOpen}
         onClick={()=>setNotesOpen(current=>!current)}>
         <span><strong>Staff notes</strong> <small>{noteCount} recorded</small></span>
         <span aria-hidden="true">{notesOpen?"⌄":"›"}</span>
       </button>
       {notesOpen&&<div className="staff-file-notes-body"><ApplicantNotesPanel applicationId={row.applicationId} onCountChange={setNoteCount}/></div>}
-    </section>
+    </section>}
     <Phase id="entry" collapsed={collapsedPhases.has("entry")} onToggle={()=>togglePhase("entry")} complete={firstPhaseComplete} title="Phase 1 · Entry & approval" subtitle="Initial inquiry, regional routing, and authorization to enter the credentialing pathway.">
       <Task id="ga" number={1} title="Getting Acquainted submitted" owner="Applicant" status={intakeStatus(row,"submitted")} open={open.has("ga")} onToggle={()=>toggle("ga")}>{gettingAcquaintedBody}</Task>
       <Task id="routing" number={2} title="Regional routing & district assignment" owner="Regional credentialing staff" status={intakeStatus(row,"routing")} open={open.has("routing")} onToggle={()=>toggle("routing")}>{routingBody}</Task>
@@ -519,7 +523,7 @@ export default function ApplicantCredentialingTimeline({
         <Task id="education" number={11} title="Educational requirements verified" owner="Applicant / credentialing staff" status={externalStatusLabel(externalEntry("education"))} tone={externalEntry("education")?.status==="verified"?"complete":externalEntry("education")?.status==="needs_follow_up"?"attention":"manual"} open={open.has("education")} onToggle={()=>toggle("education")}>{externalTask("education","Check the applicant's transcripts and training records, then record the outcome below.")}</Task>
       </RequirementGroup>
       <RequirementGroup id="assessment" title="Assessments & reviews" subtitle="References, doctrine, background, and conditional decisions" expanded={expandedGroups.has("assessment")} onToggle={()=>toggleGroup("assessment")}>
-        <Task id="references" number={12} title="Ministerial references" owner="Applicant / references" status={requirementStatus(row,"references")} open={open.has("references")} onToggle={()=>toggle("references")}>{isNationalCommitteeAdmin?<p className="muted">Completed during the regional credentialing process.</p>:<ApplicantReferencesStep applicationId={row.applicationId} applicantEmail={row.email} canReview={canManage||canDistrict||canRed||roles.has("regional_administrator")} focusReviewRequest={focusStep==="references"?focusRequest||0:initialStep==="references"?1:0} onChanged={refreshDetail}/>}</Task>
+        <Task id="references" number={12} title="Ministerial references" owner="Applicant / references" status={referencesReviewStatus(references||[],Boolean(referencesAvailable),requirementStatus(row,"references"))} open={open.has("references")} onToggle={()=>toggle("references")}>{isNationalCommitteeAdmin?<p className="muted">Completed during the regional credentialing process.</p>:<ApplicantReferencesStep applicationId={row.applicationId} applicantEmail={row.email} canReview={canManage||canDistrict||canRed||roles.has("regional_administrator")} focusReviewRequest={focusedTask==="references"?focusRequest||1:focusStep==="references"?focusRequest||0:initialStep==="references"?1:0} onChanged={refreshDetail}/>}</Task>
         <Task id="doctrine" number={14} title="Doctrinal Assessment" owner="Applicant / doctrinal reviewer" status={requirementStatus(row,"doctrine")} open={open.has("doctrine")} onToggle={()=>toggle("doctrine")}>{isNationalCommitteeAdmin?<p className="muted">Completed during the regional credentialing process.</p>:<ApplicantDoctrineStep applicationId={row.applicationId} canResolveRed={canResolveDoctrineRed} onChanged={refreshDetail}/>}</Task>
         <Task id="background" number={17} title="Background check" owner="Applicant / regional credentialing staff" status={requirementStatus(row,"background")} open={open.has("background")} onToggle={()=>toggle("background")}>{isNationalCommitteeAdmin?<p className="muted">Completed during regional credentialing. Protected reports remain restricted.</p>:canBackgroundReports?<BackgroundCheckPanel applicationId={row.applicationId} onChanged={refreshDetail}/>:<p className="muted">Protected reports are restricted to authorized regional credentialing staff.</p>}</Task>
         <Task id="dr" number={19} title="Divorce & Remarriage review" owner="Assigned interviewer / RED" status={requirementStatus(row,"dr")} tone={row.drOpenCount>0?"attention":"not-required"} open={open.has("dr")} onToggle={()=>toggle("dr")}>{isNationalCommitteeAdmin?<p className="muted">This confidential review is handled by the regional credentialing team.</p>:<DRReviewPanel applicationId={row.applicationId} onChanged={refreshDetail}/>}</Task>
@@ -586,5 +590,5 @@ export default function ApplicantCredentialingTimeline({
     </Phase>
 
 
-  </div></AttentionTaskContext.Provider>;
+  </div></FocusedStaffTaskContext.Provider></AttentionTaskContext.Provider>;
 }
