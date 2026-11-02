@@ -11,7 +11,7 @@ function formatWhen(value: string) {
   return new Date(value).toLocaleString([], { dateStyle: "medium", timeStyle: "short" });
 }
 
-export default function InterviewPacketPanel({ applicationId }: { applicationId: string }) {
+export default function InterviewPacketPanel({ applicationId,onChanged }: { applicationId: string;onChanged?:()=>Promise<void>|void }) {
   const [context, setContext] = useState<InterviewPacketBuilderContext | null>(null);
   const [loading, setLoading] = useState(true);
   const [busy, setBusy] = useState(false);
@@ -49,6 +49,7 @@ export default function InterviewPacketPanel({ applicationId }: { applicationId:
       const packet = await buildStaffInterviewPacket(applicationId);
       setNotice(`Interview packet v${packet.version} built and frozen.`);
       await refresh();
+      await onChanged?.();
     } catch (err) {
       setError(err instanceof Error ? err.message : "Could not build the interview packet.");
     } finally {
@@ -63,6 +64,7 @@ export default function InterviewPacketPanel({ applicationId }: { applicationId:
       await deleteStaffInterviewPacket(packetId);
       setConfirmDelete(null);
       await refresh();
+      await onChanged?.();
       setNotice("Version "+version+" deleted. Applicant records and uploaded files were not changed.");
     } catch(err) {
       setError(err instanceof Error?err.message:"Unable to delete this packet version.");
