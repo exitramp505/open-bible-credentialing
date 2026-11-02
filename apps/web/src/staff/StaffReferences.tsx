@@ -2,7 +2,8 @@ import { useEffect, useMemo, useState } from "react";
 import { Navigate } from "react-router-dom";
 import { getLiveAuthSession } from "../lib/liveApplicant";
 import { getLiveStaffContext, getStaffReferenceQueue, type LiveStaffContext, type StaffReferenceRow } from "../lib/references";
-import {referenceAttentionReasons,referenceQuestions} from "@shared/reference-review.js";
+import {referenceAttentionReasons,referenceAttentionState,referenceQuestions} from "@shared/reference-review.js";
+import ReferenceAttentionReview from "./ReferenceAttentionReview";
 import {ResponseField,ResponseSection,StaffResponseView} from "../components/StaffResponseView";
 
 export default function StaffReferences() {
@@ -39,7 +40,8 @@ export default function StaffReferences() {
 
   const selected = useMemo(() => rows.find((row) => row.requestId === selectedId) || null, [rows, selectedId]);
   const completed = rows.filter((row) => row.status === "submitted").length;
-  const concerns = rows.filter((row) => referenceAttentionReasons(row.flags||{},row.answers||{}).length>0).length;
+  const concerns = rows.filter((row) => referenceAttentionState(row).needsAction).length;
+  const canReview=Boolean(staff?.roles.some(item=>["national_administrator","credentialing_manager","red","regional_administrator","district_director"].includes(item.role)));
 
   if (!signedIn) return <Navigate to="/login" replace />;
   if (loading) return <div className="wrap"><p className="muted">Loading confidential references…</p></div>;
@@ -56,8 +58,8 @@ export default function StaffReferences() {
         <section className="card" style={{ flex: "0 0 380px" }}>
           <div className="req-row"><p className="label">Reference queue</p><button type="button" className="link" onClick={() => void refresh()}>Refresh</button></div>
           {rows.length === 0 ? <p className="muted">No reference requests are currently visible to this role.</p> : rows.map((row) => {
-            const flagged = referenceAttentionReasons(row.flags||{},row.answers||{}).length>0;
-            return <button key={row.requestId} type="button" className="link" onClick={() => setSelectedId(row.requestId)} style={{ display: "block", width: "100%", textAlign: "left", padding: "12px 0", borderBottom: "1px solid var(--line, #ddd)" }}><strong>{row.applicantName}</strong><br/><span>{row.referenceType.replaceAll("_", " ")} · {row.recipientName}</span><br/><span className={flagged ? "errors" : "muted"}>{row.status === "submitted" ? "Completed" : row.status.replaceAll("_", " ")}{flagged ? " · Review concern" : ""}</span></button>;
+            const attention = referenceAttentionState(row);
+            return <button key={row.requestId} type="button" className="link" onClick={() => setSelectedId(row.requestId)} style={{ display: "block", width: "100%", textAlign: "left", padding: "12px 0", borderBottom: "1px solid var(--line, #ddd)" }}><strong>{row.applicantName}</strong><br/><span>{row.referenceType.replaceAll("_", " ")} · {row.recipientName}</span><br/><span className={attention.needsAction ? "errors" : "muted"}>{attention.label}</span></button>;
           })}
         </section>
         <div style={{ flex: 1, minWidth: 0 }}>
@@ -69,6 +71,8 @@ export default function StaffReferences() {
                 <strong>{reason.title}</strong>{reason.detail&&<p>{reason.detail}</p>}
               </li>)}</ul>
             </section>}
+            {referenceAttentionReasons(selected.flags||{},selected.answers||{}).length>0&&selected.status==="submitted"&&
+              <ReferenceAttentionReview reference={selected} canReview={canReview} onSaved={refresh}/>}
             {selected.answers?
               <StaffResponseView title="Confidential reference responses" meta={selected.submittedAt?new Date(selected.submittedAt).toLocaleString():null}>
                 <ResponseSection title="Reference answers">
