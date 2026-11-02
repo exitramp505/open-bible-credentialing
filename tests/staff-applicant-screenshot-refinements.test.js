@@ -29,7 +29,9 @@ test("verified application fee is summary-first while follow-up remains explicit
 test("completed background checks show the secure report but not onboarding fields",()=>{
   const source=read("apps/web/src/staff/BackgroundCheckPanel.tsx");
   assert.match(source,/isComplete=status==="complete"/);
-  assert.match(source,/!isComplete&&<div className="file-panel">/);
+  assert.match(source,/isComplete\?<details className="panel-section staff-background-details">/);
+  assert.match(source,/Provider and applicant details/);
+  assert.match(source,/applicantProviderDetails/);
   assert.match(source,/Requirement complete\. The confidential report remains available/);
   assert.match(source,/Open secure report/);
   assert.match(source,/getBackgroundCheckReportUrl/);
