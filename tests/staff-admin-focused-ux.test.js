@@ -76,3 +76,10 @@ test("focused task headings are not inert buttons and stale deep links have a fa
   assert.match(page,/task&&\(task==="notes"\|\|staffTaskPhase\(task\)\)/);
   assert.match(page,/if\(task!=="notes"&&!staffTaskPhase\(task\)\)/);
 });
+
+test("switching applicants or shared task links resets the focused workspace",()=>{
+  assert.match(page,/\},\[id,initialStep\]\);/);
+  assert.match(page,/setActiveTask\(available\)/);
+  assert.match(page,/setAttentionOrigin\(null\)/);
+  assert.match(page,/setShowFullPathway\(false\)/);
+});
