@@ -23,6 +23,7 @@ import InterviewWorkspacePanel from "./InterviewWorkspacePanel";
 import ApplicantNotesPanel from "./ApplicantNotesPanel";
 import ApplicationFeeReviewPanel from "./ApplicationFeeReviewPanel";
 import ApplicantStatementReflectionsPanel from "./ApplicantStatementReflectionsPanel";
+import ApplicantUniquelyYouReview from "./ApplicantUniquelyYouReview";
 import {getStaffApplicationFeeStatus,type ApplicationFeeStatus} from "../lib/applicationFee";
 import {getStaffApplicantMaterials,type StaffApplicantMaterials} from "../lib/staffMaterials";
 import {ApplicantFormReview,ApplicantUploadsReview} from "./ApplicantMaterialsStep";
@@ -512,7 +513,8 @@ export default function ApplicantCredentialingTimeline({
           {materials?.documents.some(doc=>doc.kind==="uniquely_you")
             ? <p className="muted">Full report uploaded. <button type="button" className="link" onClick={()=>focusTask("uploads")}>View report in Documents</button></p>
             : externalEntry("uniquely-you")?.status!=="verified" && <p className="muted">Waiting for the applicant's full report.</p>}
-          {externalTask("uniquely-you","Review the uploaded full report before marking this requirement verified.")}
+          <ApplicantUniquelyYouReview applicationId={row.applicationId}/>
+          {externalTask("uniquely-you","Review the uploaded full report and submitted reflection before verifying.")}
         </Task>
       </RequirementGroup>
         </Phase>

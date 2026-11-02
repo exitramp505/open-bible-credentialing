@@ -161,7 +161,7 @@ export default function LivePathwayStep(){
   return <div className="wrap page-shell page-form applicant-content-page">
     <ApplicantPageHeader title={isUniquelyYou?"Uniquely You Profiler":publicPathwayTitle(step.title)} eyebrow={publicPathwayTitle(section.title)}>
       {isUniquelyYou
-        ? <p className="lede">Complete your profiler, download the full report, and upload it here.</p>
+        ? <p className="lede">Complete the profiler, upload the full report, and reflect on your results.</p>
         : step.description&&<p className="lede">{step.description}</p>}
     </ApplicantPageHeader>
 
