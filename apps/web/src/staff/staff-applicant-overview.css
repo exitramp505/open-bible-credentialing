@@ -92,3 +92,22 @@
 .staff-recent-activity li+li { border-top:1px solid var(--obe-line); }
 .staff-recent-activity li>span { color:var(--obe-ink);font-size:var(--obe-type-body-sm); }
 .staff-recent-activity li>time { display:block;color:var(--obe-muted);font-size:var(--obe-type-label); }
+
+/* Keep attention lightweight: show only unresolved actions and an inline refresh. */
+.staff-applicant-attention-heading {
+  display:flex;
+  justify-content:space-between;
+  align-items:center;
+  flex-wrap:wrap;
+  gap:10px;
+}
+.staff-applicant-attention-heading .link {
+  font-size:var(--obe-type-label);
+  font-weight:750;
+  color:var(--obe-navy);
+}
+.staff-reference-recovery {
+  border-top:1px solid var(--obe-line);
+  padding:12px 0;
+}
+.staff-reference-recovery p { margin:0 0 7px; }
