@@ -4,7 +4,7 @@ import {referenceAttentionReasons,referenceAttentionState,referenceQuestions} fr
 import ReferenceAttentionReview from "./ReferenceAttentionReview";
 import {ResponseField,ResponseSection,StaffResponseView} from "../components/StaffResponseView";
 
-function pretty(value:string){return value.replaceAll("_"," ").replace(/\\b\\w/g,(m)=>m.toUpperCase());}
+function pretty(value:string){return value.replaceAll("_"," ").replace(/\b\w/g,(m)=>m.toUpperCase());}
 
 export default function ApplicantReferencesStep({
   applicationId,canReview,applicantEmail="",focusReviewRequest=0,onChanged
