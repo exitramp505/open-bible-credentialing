@@ -134,6 +134,8 @@ test("respondent interface is guided, responsive and accessible rather than a wa
 test("reference links do not display applicant account navigation",()=>{
   const app=read("apps/web/src/App.tsx");
   assert.match(app,/const isExternalReference = pathname\.startsWith\("\/reference\/"\)/);
-  assert.match(app,/isExternalReference \? <span className="reference-public-topbar-label">/);
+  assert.match(app,/!isExternalReference && <nav className="nav"/);
+  assert.match(app,/\{!isExternalReference && <SiteFooter \/>\}/);
+  assert.doesNotMatch(app,/reference-public-topbar-label">Confidential reference/);
   assert.match(app,/<Route path="\/reference\/:token" element=\{<ReferenceForm \/>\}/);
 });

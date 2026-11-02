@@ -24,8 +24,7 @@ const FIELD_HINTS: Record<string, string> = {
   relationshipCapacity: "For example, lead pastor, ministry colleague, or supervisor",
   yearsKnown: "For example, 5 years",
   respondentTitle: "For example, senior pastor, manager, or regional leader",
-  certificationName: "Your full name",
-  initials: "Your initials"
+  certificationName: "Your full name"
 };
 
 export default function ReferenceForm() {
@@ -118,13 +117,13 @@ export default function ReferenceForm() {
     const errorId = inputId + "-error";
     const questionLabel = <>
       {question.label}
-      {question.required && <span className="reference-required">Required</span>}
+      {question.required && <span className="reference-required" aria-label="required">*</span>}
     </>;
 
     if (question.type === "rating") return (
       <fieldset className={"reference-question reference-rating" + (questionErrors.length ? " has-error" : "")} key={question.key}>
-        <legend className="reference-question-label">{question.label}<span className="reference-required">Choose one</span></legend>
-        <div className="reference-rating-scale" role="radiogroup" aria-label={question.label}>
+        <legend className="reference-question-label">{question.label}</legend>
+        <div className="reference-rating-scale" role="radiogroup" aria-label={question.label} aria-required="true">
           {RATINGS.map((number) => (
             <label className="reference-rating-choice" key={number}>
               <input type="radio" name={question.key} value={number}
@@ -176,13 +175,13 @@ export default function ReferenceForm() {
             onChange={(event) => setValue(question.key, event.target.value)}
             required={question.required} aria-invalid={questionErrors.length > 0}
             aria-describedby={questionErrors.length ? errorId : undefined}
-            placeholder="Write your response here…" />
+            />
         ) : (
           <input id={inputId} type="text" value={String(value)}
             onChange={(event) => setValue(question.key, event.target.value)}
             required={question.required} aria-invalid={questionErrors.length > 0}
             aria-describedby={questionErrors.length ? errorId : undefined}
-            placeholder={FIELD_HINTS[question.key] || "Your response"} />
+            placeholder={FIELD_HINTS[question.key]} />
         )}
         {questionErrors.map((message) => <p className="reference-field-error" id={errorId} key={message}>{message}</p>)}
       </div>
@@ -195,10 +194,8 @@ export default function ReferenceForm() {
     <main className="wrap page-shell page-narrow reference-responder">
       <section className="reference-confirmation">
         <span className="reference-confirmation-symbol" aria-hidden="true">✓</span>
-        <p className="eyebrow">Reference received</p>
-        <h1>Thank you for your time.</h1>
-        <p>Your confidential ministerial reference has been submitted to the Open Bible credentialing team.</p>
-        <p className="muted">The applicant can see that you completed the request, but cannot view your answers.</p>
+        <h1>Thank you.</h1>
+        <p>Your confidential reference has been submitted.</p>
       </section>
     </main>
   );
@@ -213,53 +210,38 @@ export default function ReferenceForm() {
   return (
     <main className="wrap page-shell page-form reference-responder">
       <header className="reference-intro">
-        <p className="eyebrow">Open Bible Churches · Ministerial Credentialing</p>
         <h1>{template.label}</h1>
-        <p className="reference-intro-lead">Thank you, {context.recipientName?.trim() || "friend"}, for sharing your perspective on <strong>{context.applicantName}</strong>.</p>
-        <div className="reference-confidential-note">
-          <span className="reference-confidential-icon" aria-hidden="true">✦</span>
-          <p><strong>Your answers are confidential.</strong> Only authorized credentialing leaders can review them. The applicant sees completion status, not your responses.</p>
-        </div>
+        <p className="reference-intro-lead">Reference for <strong>{context.applicantName}</strong></p>
+        <p className="reference-confidential-note">Confidential — only credentialing leaders can read your answers, not the applicant.</p>
       </header>
 
       <div className="reference-survey-progress">
         <div className="reference-progress-head">
           <span>Section {index + 1} of {sections.length}</span>
-          <span>{lastSection ? "Final section · Review and submit" : "Continue when this section is complete"}</span>
         </div>
         <progress max={sections.length} value={index + 1} aria-label="Questionnaire section progress" />
-        <ol className="reference-step-list" aria-label="Questionnaire sections">
-          {sections.map((step, stepIndex) => (
-            <li key={step.key} className={stepIndex === index ? "current" : stepIndex < index ? "visited" : ""}
-              aria-current={stepIndex === index ? "step" : undefined}>
-              <span className="reference-step-number" aria-hidden="true">{stepIndex < index ? "✓" : stepIndex + 1}</span>
-              <span className="reference-step-label">{step.title}</span>
-            </li>
-          ))}
-        </ol>
       </div>
+      <p className="reference-scope-note">Complete in one sitting. Answers are not saved until you submit.</p>
 
       <form className="reference-questionnaire card" noValidate onSubmit={(event) => event.preventDefault()}>
         <header className="reference-stage-heading">
-          <p className="eyebrow">Section {index + 1}</p>
           <h2 ref={headingRef} tabIndex={-1}>{section.title}</h2>
-          <p>{section.description}</p>
-          {ratingSection && <p className="reference-scale-intro">Choose a rating from 1 (lower) to 10 (higher) for <strong>each item</strong>. If you cannot evaluate it, select <strong>I haven't observed this</strong>.</p>}
+          {ratingSection
+            ? <p className="reference-scale-intro">Choose one rating per item (1 low, 10 high), or "I haven't observed this".</p>
+            : !["relationship", "conclusion"].includes(section.key) && <p>{section.description}</p>}
         </header>
 
         {errors.length > 0 && <div className="reference-error-summary" role="alert" ref={errorsRef} tabIndex={-1}>
-          <strong>{errors.length === 1 ? "One question still needs an answer." : "A few questions still need answers."}</strong>
-          <p>Please complete the highlighted {errors.length === 1 ? "item" : "items"} below to continue.</p>
+          <strong>{errors.length === 1 ? "Please answer the highlighted question." : "Please answer the highlighted questions."}</strong>
         </div>}
 
         <div className="reference-question-list">
           {questions.map((question) => renderQuestion(question))}
         </div>
 
-        {lastSection && <div className="reference-final-note">
-          <strong>Ready to send?</strong>
-          <p>Please review your answers before submitting. They will be shared privately with the credentialing team, not the applicant. Your reference cannot be edited after it is submitted.</p>
-        </div>}
+        {lastSection && <p className="reference-final-note">
+          You won't be able to change your answers after submitting.
+        </p>}
 
         <footer className="reference-survey-actions">
           {index > 0 ? (
@@ -274,7 +256,6 @@ export default function ReferenceForm() {
           )}
         </footer>
       </form>
-      <p className="reference-scope-note">Please complete this reference in one sitting. Nothing is sent to Open Bible until you select Submit.</p>
     </main>
   );
 }

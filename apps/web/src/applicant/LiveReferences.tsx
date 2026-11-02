@@ -51,6 +51,17 @@ function referenceDate(value: string | null | undefined) {
   });
 }
 
+function referenceShortDate(value: string | null | undefined) {
+  if (!value) return "";
+  const date = new Date(value);
+  if (Number.isNaN(date.getTime())) return "";
+  return date.toLocaleString(undefined, {
+    month: "short", day: "numeric",
+    ...(date.getFullYear() === new Date().getFullYear() ? {} : { year: "numeric" }),
+    hour: "numeric", minute: "2-digit"
+  });
+}
+
 export default function LiveReferences() {
   const [signedIn, setSignedIn] = useState(true);
   const [loading, setLoading] = useState(true);
@@ -264,7 +275,7 @@ export default function LiveReferences() {
       try { await refresh(); }
       catch { /* The email result is authoritative; avoid suggesting another send. */ }
       if (result.total > 0 && result.sent === result.total) {
-        setNotice(`Reference invitations sent to all ${result.total} contacts. You can track their responses below.`);
+        setNotice("Reference invitations sent.");
       } else {
         setErrors([
           `${result.sent} of ${result.total} reference emails were sent. The remaining requests need attention from your regional credentialing office. Please do not send them again.`
@@ -280,12 +291,12 @@ export default function LiveReferences() {
     setBusy(true);setRemindingId(requestId);setReminderFeedback(null);
     setErrors([]);setNotice("");
     try {
-      const result = await sendApplicantReferenceReminder(requestId);
+      await sendApplicantReferenceReminder(requestId);
       try { await refresh(); }
       catch { /* Provider accepted the reminder; don't invite repeated sends. */ }
       setReminderFeedback({
         requestId,success:true,
-        message:`Reminder email sent to ${result.recipientName}. Another reminder will be available in 48 hours.`
+        message:"Reminder sent"
       });
     } catch (err) {
       const message=err instanceof Error ? err.message : "Could not send reminder.";
@@ -323,11 +334,11 @@ export default function LiveReferences() {
 
   return (
     <div className="wrap page-shell page-form applicant-references-page">
-      <ApplicantPageHeader title={sent ? "Your references" : "Ministerial references"} eyebrow={<>Credentialing pathway · References</>}>
-        <p className="lede">{sent
-          ? "Track responses and follow up when needed."
-          : "Provide three references, including your current pastor. If you do not currently have a pastor, explain why and provide another qualified person instead."}</p>
-        <details className="applicant-help"><summary>About confidential references</summary><p>Responses are confidential. You can see when a reference was requested or completed, but not what the person wrote. Reminder emails are available every two days.</p></details>
+      <ApplicantPageHeader title={sent ? "Your references" : "Ministerial references"} eyebrow={sent ? undefined : <>Credentialing pathway · References</>}>
+        {!sent && <>
+          <p className="lede">Provide three references, including your current pastor. If you don't have a pastor, you can provide another qualified person.</p>
+          <details className="applicant-help"><summary>About confidential references</summary><p>Only credentialing leaders can read their answers. You'll see when each reference is completed.</p></details>
+        </>}
       </ApplicantPageHeader>
       {errors.length > 0 && sent && !replaceId && <div className="errors" role="alert">{errors.map((item,index) => <div key={index}>{item}</div>)}</div>}
       {notice && <div className="ok"><strong>{notice}</strong></div>}
@@ -395,32 +406,28 @@ export default function LiveReferences() {
       ) : (
         <>
           <section className="reference-simple-overview" aria-label="Reference progress">
-            <div>
-              <p className="eyebrow">References</p>
-              <h2>{references?.submittedCoreCount || 0} of 3 received</h2>
-              <p>{references?.status === "completed"
-                ? "All required references have been received."
-                : "Choose a reference below to view its status or send a reminder."}</p>
-            </div>
-            {denominationRequired && <p className="reference-simple-denomination">
-              Denomination verification: <strong>{references?.denominationSubmitted ? "Received" : "Awaiting response"}</strong>
-            </p>}
+            <h2>{references?.submittedCoreCount || 0} of 3 received</h2>
           </section>
 
           <section className="reference-simple-tracker" aria-label="Your references">
             {(references?.requests || []).map((item) => {
-              const status = referenceStatusDisplay(item.status);
+              const status = ["opened", "delivered"].includes(item.status)
+                ? { label: "Awaiting response", tone: "waiting" } : referenceStatusDisplay(item.status);
               const availability = referenceReminderAvailability(item);
-              const history = referenceReminderHistoryForRequest(reminderHistory,item.id);
+              const history = referenceReminderHistoryForRequest(reminderHistory, item.id);
               const lastSent = history[0]?.sentAt || item.lastReminderAt;
               const isComplete = item.status === "submitted";
-              const canManage = !["submitted","replaced","cancelled"].includes(item.status);
-              const canRemind = ["sent","delivered","opened","delivery_failed"].includes(item.status);
+              const canManage = !["submitted", "replaced", "cancelled"].includes(item.status);
+              const canRemind = ["sent", "delivered", "opened", "delivery_failed"].includes(item.status);
               const label = item.isSupplemental ? "Denomination verification"
                 : item.slotNumber === 1 ? "Pastoral reference"
-                : `Reference ${item.slotNumber} · ${item.referenceType === "employer" ? "Employer"
-                    : item.referenceType === "denominational_leader" ? "Denominational leader" : "Ministry / individual"}`;
+                : item.referenceType === "employer" ? "Employer reference"
+                : item.referenceType === "denominational_leader" ? "Denominational leader"
+                : "Ministry / individual";
               const recipientFeedback = reminderFeedback?.requestId === item.id ? reminderFeedback : null;
+              const nextReminder = availability.reason === "cooldown" && availability.nextAllowedAt
+                ? referenceShortDate(availability.nextAllowedAt) : "";
+              const hasActivity = Boolean(item.sentAt || item.submittedAt || history.length || item.reminderCount);
               return <details className={"reference-simple-item" + (isComplete ? " completed" : "")} key={item.id}>
                 <summary className="reference-simple-summary">
                   <span className={"reference-simple-indicator" + (isComplete ? " completed" : "")} aria-hidden="true">
@@ -435,29 +442,26 @@ export default function LiveReferences() {
                 </summary>
                 <div className="reference-simple-details">
                   <p className="reference-simple-email">{item.recipientEmail}</p>
-                  <div className="reference-simple-facts">
-                    {item.sentAt && <p>Invitation sent: <strong>{referenceDate(item.sentAt)}</strong></p>}
-                    {isComplete && item.submittedAt && <p>Response received: <strong>{referenceDate(item.submittedAt)}</strong></p>}
-                    {item.reminderCount > 0 && <p>Reminders sent: <strong>{item.reminderCount}</strong>{lastSent ? ` · Last sent ${referenceDate(lastSent)}` : ""}</p>}
-                  </div>
-                  {recipientFeedback && <div className={recipientFeedback.success ? "reference-reminder-success" : "reference-reminder-error"}
-                    role="status">{recipientFeedback.message}</div>}
-                  {canRemind && !availability.allowed && <p className="reference-simple-wait" role="status">
-                    {availability.reason === "processing" ? "A reminder is being processed."
-                      : availability.reason === "cooldown" && availability.nextAllowedAt
-                        ? `Next reminder available ${referenceDate(availability.nextAllowedAt)}`
-                        : ""}
+
+                  {recipientFeedback?.success && <p className="reference-reminder-success" role="status">
+                    ✓ {recipientFeedback.message}{nextReminder ? " · Next reminder " + nextReminder : ""}
                   </p>}
+                  {recipientFeedback && !recipientFeedback.success && <p className="reference-reminder-error" role="alert">
+                    {recipientFeedback.message}
+                  </p>}
+                  {canRemind && !availability.allowed && !recipientFeedback?.success && <p className="reference-simple-wait" role="status">
+                    {availability.reason === "processing" ? "Sending reminder…" : nextReminder ? "Next reminder " + nextReminder : null}
+                  </p>}
+
                   {canManage && <div className="reference-simple-actions">
-                    {canRemind && <button className="btn btn-secondary" type="button"
-                      disabled={busy || !availability.allowed}
-                      onClick={() => void remind(item.id)} aria-label={`Send reminder to ${item.recipientName}`}>
-                        {remindingId === item.id ? "Sending…" : "Send reminder"}
-                      </button>}
+                    {canRemind && availability.allowed && !recipientFeedback?.success && <button className="btn btn-secondary" type="button"
+                      disabled={busy} onClick={() => void remind(item.id)} aria-label={`Send reminder to ${item.recipientName}`}>
+                      {remindingId === item.id ? "Sending…" : "Send reminder"}
+                    </button>}
                     <button className="reference-replace-action" type="button"
                       onClick={() => {
                         if (replaceId === item.id) { setReplaceId(null); return; }
-                        setReplaceId(item.id);setErrors([]);setReminderFeedback(null);
+                        setReplaceId(item.id); setErrors([]); setReminderFeedback(null);
                         setReplacement(blank(null,
                           item.referenceType === "pastor" || item.referenceType === "pastor_substitute" || item.referenceType === "denomination"
                             ? item.referenceType : "", "replacement"));
@@ -465,10 +469,17 @@ export default function LiveReferences() {
                       {replaceId === item.id ? "Cancel replacement" : "Replace reference"}
                     </button>
                   </div>}
-                  {history.length > 0 && <details className="reference-reminder-log">
-                    <summary>Reminder history ({history.length})</summary>
-                    <ol>{history.map((event,eventIndex) =>
-                      <li key={event.sentAt + eventIndex}>Emailed {item.recipientName} on {referenceDate(event.sentAt)}</li>)}</ol>
+
+                  {hasActivity && <details className="reference-reminder-log">
+                    <summary>View activity</summary>
+                    <ul>
+                      {item.sentAt && <li>Invitation sent {referenceDate(item.sentAt)}</li>}
+                      {isComplete && item.submittedAt && <li>Response received {referenceDate(item.submittedAt)}</li>}
+                      {history.map((event, eventIndex) =>
+                        <li key={event.sentAt + eventIndex}>Reminder sent {referenceDate(event.sentAt)}</li>)}
+                      {history.length === 0 && item.reminderCount > 0 &&
+                        <li>{item.reminderCount} reminder{item.reminderCount === 1 ? "" : "s"} sent{lastSent ? " · Last " + referenceDate(lastSent) : ""}</li>}
+                    </ul>
                   </details>}
                   {replaceId === item.id && <section className="reference-replacement-editor"><h3>Replace {item.recipientName}</h3><p className="muted">We’ll email the replacement and disable the original invitation link. Previous activity stays on file.</p>{replacement.referenceType !== "pastor" && replacement.referenceType !== "pastor_substitute" && replacement.referenceType !== "denomination" && <><label htmlFor="replacement-reference-type">Reference type</label><select id="replacement-reference-type" value={replacement.referenceType} onChange={(e) => setReplacement((r) => ({ ...r, referenceType: e.target.value as ReferenceType | "" }))} required><option value="">Choose reference type…</option>{CORE_REFERENCE_TYPE_OPTIONS.map((option) => <option key={option.value} value={option.value}>{option.label}</option>)}</select></>}<label htmlFor="replacement-recipientName">Name</label><input id="replacement-recipientName" value={replacement.recipientName} onChange={(e) => setReplacement((r) => ({ ...r, recipientName: e.target.value }))} /><label htmlFor="replacement-recipientEmail">Email</label><input id="replacement-recipientEmail" type="email" value={replacement.recipientEmail} onChange={(e) => setReplacement((r) => ({ ...r, recipientEmail: e.target.value }))} /><label htmlFor="replacement-phone">Phone number</label><PhoneInput id="replacement-phone" value={replacement.recipientPhone || ""} onChange={(value) => setReplacement((r) => ({ ...r, recipientPhone: value }))} required /><label htmlFor="replacement-relationshipCapacity">Relationship / capacity</label><input id="replacement-relationshipCapacity" value={replacement.relationshipCapacity} onChange={(e) => setReplacement((r) => ({ ...r, relationshipCapacity: e.target.value }))} /><label htmlFor="replacement-organizationName">Organization</label><input id="replacement-organizationName" value={replacement.organizationName} onChange={(e) => setReplacement((r) => ({ ...r, organizationName: e.target.value }))} />{errors.length > 0 && <div className="errors" role="alert">{errors.map((message,index)=><p key={index}>{message}</p>)}</div>}<div className="actions"><button className="btn btn-primary" type="button" onClick={() => void replace()} disabled={busy}>Replace and send</button><button className="btn btn-secondary" type="button" onClick={() => setReplaceId(null)}>Cancel</button></div></section>}
                 </div>

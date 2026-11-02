@@ -80,22 +80,22 @@ test("reminder activity is secured to the signed-in owner, exposing dates but ne
  const history=sql.split("create or replace function public.current_applicant_reference_reminder_history()")[1];
  assert.doesNotMatch(history,/answers|flags|error_summary|recipient_email/);
 });
-test("applicant sees named confirmations, history and next eligibility, not a generic success toast",()=>{
+test("applicant sees one brief reminder confirmation and can open activity separately",()=>{
  const page=read("apps/web/src/applicant/LiveReferences.tsx");
- assert.match(page,/Reminder email sent to \$\{result\.recipientName\}/);
+ assert.match(page,/message:"Reminder sent"/);
  assert.match(page,/referenceReminderAvailability\(item\)/);
- assert.match(page,/referenceReminderHistoryForRequest\(reminderHistory,item\.id\)/);
- assert.match(page,/Next reminder available \$\{referenceDate\(availability\.nextAllowedAt\)\}/);
- assert.match(page,/Reminder history \(\{history\.length\}\)/);
- assert.match(page,/\{item\.recipientName\} on \{referenceDate\(event\.sentAt\)\}/);
+ assert.match(page,/referenceReminderHistoryForRequest\(reminderHistory, item\.id\)/);
+ assert.match(page,/referenceShortDate\(availability\.nextAllowedAt\)/);
+ assert.match(page,/<summary>View activity<\/summary>/);
+ assert.match(page,/Reminder sent \{referenceDate\(event\.sentAt\)\}/);
  assert.match(page,/of 3 received/);
  assert.match(page,/reference-simple-tracker/);
  assert.match(page,/reference-simple-item/);
- assert.doesNotMatch(page,/reference-progress-emblem/);
- assert.doesNotMatch(page,/<progress max=\{3\}/);
  assert.match(page,/reference-replacement-editor/);
- assert.doesNotMatch(page,/setNotice\("Reminder sent\."\)/);
+ assert.doesNotMatch(page,/Another reminder will be available in 48 hours|reference-progress-emblem/);
+ assert.doesNotMatch(page,/<progress max=\{3\}/);
 });
+
 test("applicant-side rate limit does not replace server-side enforcement",()=>{
  const endpoint=read("netlify/functions/reference-remind.js");
  const automatic=read("netlify/functions/jobs-reference-reminders.js");

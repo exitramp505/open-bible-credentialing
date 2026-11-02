@@ -88,8 +88,7 @@ export default function App() {
         {isExternalReference
           ? <span className="brand"><img src="/brand/obe-east-wordmark.webp" alt="Open Bible East" /><span className="label">Credentialing Pathway</span></span>
           : <NavLink to="/" className="brand"><img src="/brand/obe-east-wordmark.webp" alt="Open Bible East" /><span className="label">Credentialing Pathway</span></NavLink>}
-        {isExternalReference ? <span className="reference-public-topbar-label">Confidential reference</span>
-          : <nav className="nav" aria-label="Main navigation">
+        {!isExternalReference && <nav className="nav" aria-label="Main navigation">
           {!signedIn && pathname !== "/" && !pathname.startsWith("/invite/") && <NavLink to="/start">Start</NavLink>}
           {signedIn ? <>
             {session && isStaff(session) ? <>
@@ -136,7 +135,7 @@ export default function App() {
         <Route path="/staff/:id" element={<StaffApplicantPage />} />
       </Routes>
       </div>
-      <SiteFooter />
+      {!isExternalReference && <SiteFooter />}
     </div>
   );
 }

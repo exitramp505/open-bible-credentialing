@@ -17,6 +17,17 @@ The interface should feel calm, trustworthy, administrative without feeling bure
 
 Avoid dashboard clutter, excessive cards inside cards, and a separate top-level tab for every workflow.
 
+## Progressive disclosure
+
+**Just because information can be shown does not mean it should be shown.** Start with only what helps a person complete their current task; place secondary information behind an intentional “View activity” or details action.
+
+- After a successful action, show one short confirmation, not repeated explanations of the same status.
+- In applicant trackers, show name, meaningful status and the next available action. Exact timestamps, reminder counts and audit history are secondary.
+- In reference forms, show one section heading, essential questions and a compact progress indicator. Do not repeat the section number, instructions and confidentiality language in multiple places.
+- Keep meaningful safeguards visible: confidentiality, unsaved-work warnings and irreversible submission. Keep validation, data and 48-hour reminder enforcement unchanged.
+- Favor readable type and generous touch targets over squeezing more metadata into a screen.
+
+
 ## Typography
 
 Primary UI font:

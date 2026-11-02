@@ -86,9 +86,11 @@ test("sent-reference tracker shows a plain count and expandable names, no percen
   assert.match(sentPage,/<details className=\{"reference-simple-item"/);
   assert.match(sentPage,/<summary className="reference-simple-summary"/);
   assert.match(sentPage,/referenceReminderAvailability\(item\)/);
-  assert.match(sentPage,/referenceReminderHistoryForRequest\(reminderHistory,item\.id\)/);
-  assert.match(sentPage,/Next reminder available \$\{referenceDate\(availability\.nextAllowedAt\)\}/);
+  assert.match(sentPage,/referenceReminderHistoryForRequest\(reminderHistory, item\.id\)/);
+  assert.match(sentPage,/referenceShortDate\(availability\.nextAllowedAt\)/);
   assert.match(sentPage,/className="reference-replacement-editor"/);
+  assert.match(sentPage,/<summary>View activity<\/summary>/);
+  assert.doesNotMatch(sentPage,/reference-simple-facts/);
   assert.doesNotMatch(sentPage,/<progress/);
   assert.doesNotMatch(sentPage,/reference-progress-emblem|reference-tracking-activity/);
   assert.doesNotMatch(sentPage,/Math\.round\(/);
@@ -104,4 +106,15 @@ test("CMC components are responsive and use semantic tokens for the expandable r
   assert.match(css,/@media \(max-width: 600px\)/);
   assert.match(css,/var\(--obe-touch-target\)/);
   assert.doesNotMatch(css,/\.reference-progress-emblem\s*\{/);
+});
+
+test("respondent form gives only essential context with a short section indicator",()=>{
+  const ui=read("apps/web/src/public-intake/ReferenceForm.tsx");
+  assert.match(ui,/Reference for <strong>\{context\.applicantName\}/);
+  assert.match(ui,/Complete in one sitting\. Answers are not saved until you submit/);
+  assert.match(ui,/Confidential — only credentialing leaders/);
+  assert.match(ui,/Section \{index \+ 1\} of \{sections\.length\}/);
+  assert.doesNotMatch(ui,/reference-step-list|Continue when this section is complete/);
+  assert.doesNotMatch(ui,/placeholder="Write your response here|placeholder=\{FIELD_HINTS\[question\.key\] \|\|/);
+  assert.doesNotMatch(ui,/>Required<\/span>|Please review your answers before submitting/);
 });
