@@ -4353,3 +4353,32 @@ form .row { gap: var(--obe-space-4); }
 .applicant-home-page .applicant-lesson-row { min-height:64px; }
 .applicant-home-page .applicant-section-info h3 { margin-bottom:0; }
 .applicant-home-page .applicant-lesson-name { overflow-wrap:anywhere; }
+
+
+/* Compact, directly selectable doctrine essay scores. */
+.doctrine-grading-input { margin: 12px 0; }
+.doctrine-grading-label { display: block; font-weight: 700; margin-bottom: 7px; }
+.doctrine-score-picker { display: flex; gap: 7px; flex-wrap: wrap; }
+.doctrine-score-option {
+  flex: 0 0 44px;
+  min-width: 44px;
+  min-height: 44px;
+  border: 1.5px solid var(--obe-line-strong);
+  border-radius: 9px;
+  background: var(--obe-paper);
+  color: var(--obe-ink);
+  cursor: pointer;
+  font: inherit;
+  font-weight: 750;
+}
+.doctrine-score-option:hover:not(:disabled) { background: var(--obe-gold-soft); }
+.doctrine-score-option.selected {
+  background: var(--obe-navy);
+  border-color: var(--obe-navy);
+  color: #fff;
+}
+.doctrine-score-option:focus-visible { outline: 3px solid var(--obe-gold); outline-offset: 2px; }
+.doctrine-score-option:disabled { cursor: default; opacity: .7; }
+.doctrine-save-status { min-height: 22px; margin-top: 7px; font-size: var(--obe-type-caption); color: var(--obe-muted); }
+.doctrine-save-status.error { color: #a12b20; }
+.doctrine-save-status .link { min-height: auto; text-decoration: underline; }
