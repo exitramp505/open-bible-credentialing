@@ -52,3 +52,22 @@ test("header grid cannot be superseded by the generic flex container",()=>{
   assert.match(css,/@media\(max-width:570px\)/);
   assert.match(css,/@media\(max-width:430px\)/);
 });
+
+test("review controls appear before the long application, which is disclosed on demand",()=>{
+  const source=read("apps/web/src/staff/ApplicantCredentialingTimeline.tsx");
+  assert.match(source,/View complete submitted application/);
+  const start=source.indexOf('id="application"');
+  const end=source.indexOf('id="fee"',start);
+  assert.ok(start>=0&&end>start);
+  const task=source.slice(start,end);
+  assert.ok(task.indexOf('externalTask("application"')<task.indexOf("View complete submitted application"));
+  assert.match(task,/<details className="staff-review-evidence">/);
+});
+test("recent activity uses understandable labels rather than internal audit verbs",()=>{
+  const source=read("apps/web/src/staff/StaffApplicantPage.tsx");
+  assert.match(source,/reference_attention_review_recorded/);
+  assert.match(source,/Reference review saved/);
+  assert.match(source,/external_requirement_verified/);
+  assert.match(source,/Requirement verified/);
+  assert.match(source,/staffActivityLabel\(event\.action\)/);
+});
