@@ -19,6 +19,7 @@ import StaffSettings from "./staff/StaffSettings";
 import LiveStaffHome from "./staff/LiveStaffHome";
 import InterviewPacketView from "./staff/InterviewPacketView";
 import StaffApplicantPage from "./staff/StaffApplicantPage";
+import DRAssignedPage from "./staff/DRAssignedPage";
 import "./staff/interview-packet.css";
 import "./staff/interview-committee.css";
 import ChangePassword from "./applicant/ChangePassword";
@@ -132,6 +133,7 @@ export default function App() {
         <Route path="/staff/accounts" element={<Navigate to="/settings?section=users" replace />} />
         <Route path="/staff/region" element={<Navigate to="/settings?section=regional" replace />} />
         <Route path="/staff/:id/interview-packet/:packetId" element={<InterviewPacketView />} />
+        <Route path="/staff/dr/:caseId" element={<DRAssignedPage />} />
         <Route path="/staff/:id" element={<StaffApplicantPage />} />
       </Routes>
       </div>
