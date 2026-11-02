@@ -1,7 +1,7 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import fs from "node:fs";
-import {validDiscRank,validateUniquelyYou} from "../apps/web/src/lib/uniquelyYou.ts";
+import {validDiscRank,validateUniquelyYou} from "../packages/shared/uniquely-you.js";
 
 const read=(path)=>fs.readFileSync(new URL("../"+path,import.meta.url),"utf8");
 
