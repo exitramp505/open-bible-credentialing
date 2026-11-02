@@ -25,7 +25,6 @@ test("pre-interview packet assembles the credentialing record and readiness stat
     "doctrine",
     "backgroundCheck",
     "divorceRemarriage",
-    "sitWaiver",
     "interviewPreparation"
   ]) assert.match(migration, new RegExp(token));
   assert.match(migration, /readyForInterview/);
@@ -64,4 +63,15 @@ test("staff UI can build frozen versions, open history, download PDFs, and remov
   assert.match(view, /Credential Applicant Interview Packet/);
   assert.match(timeline, /InterviewPacketPanel/);
   assert.match(app, /interview-packet\/:packetId/);
+});
+
+test("current regional packets and PDF exports exclude all National-only forms",()=>{
+  const protect=fs.readFileSync(new URL("../supabase/migrations/0085_exclude_national_forms_from_regional_packets.sql",import.meta.url),"utf8");
+  const pdf=fs.readFileSync(new URL("../apps/web/src/lib/interviewPdfExport.ts",import.meta.url),"utf8");
+  const types=fs.readFileSync(new URL("../apps/web/src/lib/interviewPackets.ts",import.meta.url),"utf8");
+  assert.doesNotMatch(protect,/'sitWaiver',coalesce/);
+  assert.match(protect,/snapshot - 'sitWaiver' - 'lifeBeneficiary' - 'beneficiary'/);
+  assert.doesNotMatch(view,/Secular Income Tithe Waiver/);
+  assert.doesNotMatch(pdf,/Secular Income Tithe Waiver/);
+  assert.doesNotMatch(types,/sitWaiver: Record<string, unknown>/);
 });

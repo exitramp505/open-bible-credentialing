@@ -13,6 +13,7 @@ import LiveUploads from "./applicant/LiveUploads";
 import LiveReferences from "./applicant/LiveReferences";
 import DoctrineAssessment from "./applicant/DoctrineAssessment";
 import SitWaiver from "./applicant/SitWaiver";
+import LiveLifeBenefit from "./applicant/LiveLifeBenefit";
 import LivePathwayStep from "./applicant/LivePathwayStep";
 import AccountSettings from "./applicant/AccountSettings";
 import StaffSettings from "./staff/StaffSettings";
@@ -123,6 +124,7 @@ export default function App() {
         <Route path="/me/references" element={<LiveReferences />} />
         <Route path="/me/doctrine" element={<DoctrineAssessment />} />
         <Route path="/me/sit-waiver" element={<SitWaiver />} />
+        <Route path="/me/beneficiary" element={<LiveLifeBenefit />} />
         <Route path="/me/pathway/:sectionKey/:stepKey" element={<LivePathwayStep />} />
         <Route path="/staff" element={<LiveStaffHome />} />
         <Route path="/staff/references" element={<Navigate to="/staff" replace />} />

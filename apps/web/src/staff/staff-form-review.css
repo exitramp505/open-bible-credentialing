@@ -320,3 +320,15 @@
 .reference-review-required { color:var(--obe-muted);font-size:var(--obe-type-caption);font-weight:600; }
 .reference-attention-decision textarea[aria-invalid="true"] { border-color:#b42318;outline-color:#b42318; }
 .reference-attention-decision .panel-notice[role="alert"] { margin:8px 0 2px; }
+
+/* Never expose National beneficiary identifiers without deliberate reveal. */
+.national-private-form {display:grid;gap:12px}
+.national-beneficiary-entry {
+  border:1px solid var(--obe-line);
+  border-radius:var(--obe-radius-control);
+  padding:13px;
+  overflow-wrap:anywhere;
+}
+.national-private-form .national-beneficiary-entry p{margin:6px 0}
+.national-beneficiary-private-id {display:flex;align-items:center;gap:10px;flex-wrap:wrap}
+.national-beneficiary-private-id .link {font-size:var(--obe-type-body-sm)}

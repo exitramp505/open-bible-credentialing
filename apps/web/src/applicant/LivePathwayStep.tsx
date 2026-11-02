@@ -122,6 +122,7 @@ export default function LivePathwayStep(){
     :next?.route==="/me/uploads"?"Open document uploads"
     :next?.route==="/me/references"?"Open references"
     :next?.route==="/me/sit-waiver"?"Open waiver form"
+    :next?.route==="/me/beneficiary"?"Open beneficiary form"
     :"Continue to next lesson";
   const buttonLabel=step?.blocks.find((block)=>block.blockType==="acknowledgement")?.content.buttonLabel;
   const manualCompletion=step?canManuallyCompletePathwayStep(step):false;
@@ -203,7 +204,7 @@ export default function LivePathwayStep(){
       </section>}
       {step.stepKey==="application_fee"&&step.stepType==="payment"
         ? <ApplicantApplicationFee paymentUrl={step.externalUrl}/>
-        : step.externalUrl&&<p className="pathway-content-link"><a className="btn btn-secondary" href={step.externalUrl} target="_blank" rel="noreferrer">{pathwayStepActionLabel(step)}</a></p>}
+        : step.externalUrl&&!/jotform\.com/i.test(step.externalUrl)&&<p className="pathway-content-link"><a className="btn btn-secondary" href={step.externalUrl} target="_blank" rel="noreferrer">{pathwayStepActionLabel(step)}</a></p>}
     </article>}
 
     {!isUniquelyYou&&!(step.stepKey==="application_fee"&&step.stepType==="payment")&&<div className="pathway-content-completion">

@@ -187,3 +187,32 @@
   .doctrine-workspace .applicant-step-scroll-cue { display: none; }
   .doctrine-workspace .sticky-work-header { top: 0; }
 }
+
+/* Private National Life Benefit designation. Deliberately simple and legible. */
+.national-beneficiary-entry {
+  border:1px solid var(--obe-line);
+  border-radius:var(--obe-radius-control);
+  padding:16px;
+  margin:14px 0;
+  min-width:0;
+}
+.national-beneficiary-entry legend {
+  padding:0 6px;
+  font-weight:750;
+  color:var(--obe-navy);
+}
+.national-beneficiary-entry label {
+  display:block;
+  font-weight:650;
+  margin:11px 0 0;
+}
+.national-beneficiary-entry input,
+.national-beneficiary-entry select,
+.national-beneficiary-entry textarea {
+  display:block;
+  width:100%;
+  max-width:100%;
+  margin-top:6px;
+}
+.national-beneficiary-entry .link{display:inline-block;margin:7px 0 0;font-weight:650}
+@media(max-width:540px){.national-beneficiary-entry{padding:12px}}

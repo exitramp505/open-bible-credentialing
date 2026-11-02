@@ -1,12 +1,13 @@
 // Navigation for applicant-owned pathway steps. Dedicated workflows use their
 // own routes and completion rules, not the generic "mark lesson complete" RPC.
 const NATIVE_ROUTES_BY_TYPE = Object.freeze({
-  form: ["/me/application", "/me/references", "/me/sit-waiver"],
+  form: ["/me/application", "/me/references", "/me/sit-waiver", "/me/beneficiary"],
   assessment: ["/me/doctrine"],
   upload: ["/me/uploads"]
 });
 
 export function nativeApplicantStepRoute(step) {
+  if(step?.stepKey==="life_beneficiary")return "/me/beneficiary";
   const routes = NATIVE_ROUTES_BY_TYPE[step?.stepType] || [];
   const route = String(step?.nativeRoute || "");
   return routes.includes(route) ? route : null;
