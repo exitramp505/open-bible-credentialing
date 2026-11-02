@@ -25,9 +25,9 @@ function addressText(address: Record<string, unknown> | undefined) {
 
 function statusCopy(context: SitWaiverContext) {
   if (context.status === "not_applicable") return "Based on your screening answers, a Secular Income Tithe Waiver does not apply. Once credentialed, your ministerial tithe should be sent to the National Office.";
-  if (context.status === "submitted") return "Your SIT Waiver application has been submitted and is awaiting Regional Executive Director review.";
-  if (context.status === "national_pending") return "Your Regional Executive Director has approved this request for National review. Final approval is still pending with Open Bible Churches.";
-  if (context.status === "red_not_approved") return "The regional review did not approve this SIT Waiver request. Contact your credentialing office if you have questions.";
+  if (context.status === "submitted") return "Your SIT Waiver application has been submitted securely to the National Office for review.";
+  if (context.status === "national_pending") return "Your SIT Waiver is awaiting final National Office review.";
+  if (context.status === "red_not_approved") return "A prior regional decision is on file. The National Office will review the waiver; contact National if you have questions.";
   if (context.status === "national_approved") return "Your SIT Waiver has received final National approval.";
   if (context.status === "national_not_approved") return "Your SIT Waiver was not approved at the National level. Contact your credentialing office if you have questions.";
   return "Complete the screening questions to determine whether this waiver applies to you.";
@@ -130,7 +130,7 @@ export default function SitWaiver() {
 
   return <div className="wrap page-shell page-form">
     <ApplicantPageHeader title={<>Secular Income Tithe Waiver</>} eyebrow={<>{applicant.displayId} · Form 6.0</>}>
-      <p className="lede">Answer the three screening questions first. The waiver application only applies when all three conditions are met.</p>
+      <p className="lede">Answer the three screening questions first. If eligible, complete the waiver here; only National Office accounts can access your answers.</p>
     </ApplicantPageHeader>
     {error && <ApplicantFeedback error>{error}</ApplicantFeedback>}
     {notice && <ApplicantFeedback>{notice}</ApplicantFeedback>}
@@ -139,13 +139,13 @@ export default function SitWaiver() {
       <section className="card">
         <p className="label">Status</p><h2>{context?.status.replaceAll("_", " ").replace(/\b\w/g, (letter) => letter.toUpperCase())}</h2>
         <p>{context ? statusCopy(context) : ""}</p>
-        {context?.redDecidedAt && <p className="muted">Regional decision recorded {new Date(context.redDecidedAt).toLocaleDateString()}.</p>}
+
         {context?.nationalDecidedAt && <p className="muted">National decision recorded {new Date(context.nationalDecidedAt).toLocaleDateString()}.</p>}
       </section>
       <div className="actions"><Link className="btn btn-secondary" to="/me">Back to pathway</Link></div>
     </> : <form className="page-section-stack" onSubmit={(event) => void submit(event)}>
       <section className="card">
-        <p className="label">Eligibility screening</p>
+        <p className="label">Private screening · National Office</p>
         <label htmlFor="waiver-field-1">Do you earn income that is not derived from ministry (secular income)?</label>
         <select id="waiver-field-1" required value={boolValue(screening.hasSecularIncome)} onChange={(event) => updateScreening("hasSecularIncome", event.target.value)}><option value="">Choose…</option><option value="yes">Yes</option><option value="no">No</option></select>
         <label htmlFor="waiver-field-2">Is your service in ministry something other than Lead Pastor?</label>
