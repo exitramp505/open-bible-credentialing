@@ -20,6 +20,10 @@ export default function ReferenceAttentionReview({
   const [busy,setBusy]=useState(false);
   const [error,setError]=useState("");
   const [notice,setNotice]=useState("");
+  // Preview deploys can display live confidential records. They must not write
+  // decisions into production; the live credentialing site is the write surface.
+  const isPreview=window.location.hostname.startsWith("deploy-preview-")||/--open-bible-credentialing\\.netlify\\.app$/.test(window.location.hostname);
+  const canRecord=canReview&&!isPreview;
 
   useEffect(()=>{
     setEditing(!reference.review);
@@ -44,7 +48,7 @@ export default function ReferenceAttentionReview({
 
   return <section className="reference-attention-decision" aria-label="Staff reference review">
     <div className="reference-attention-decision-heading"><strong>Staff review</strong>
-      {reference.review && canReview && !editing &&
+      {reference.review && canRecord && !editing &&
         <button type="button" className="link" onClick={()=>{setEditing(true);setNotice("");}}>Change decision</button>}
     </div>
 
@@ -57,7 +61,9 @@ export default function ReferenceAttentionReview({
     {!canReview && !reference.review &&
       <p className="muted">An authorized credentialing reviewer needs to record a decision.</p>}
 
-    {canReview&&editing&&
+    {isPreview&&canReview&&<p className="muted">Review decisions are saved only on the <a href="https://open-bible-credentialing.netlify.app/">live Credentialing Pathway</a>, not on a preview.</p>}
+
+    {canRecord&&editing&&
       <form onSubmit={(event)=>void save(event)}>
         <p className="muted">Decide what should happen with this concern. The submitted reference remains unchanged.</p>
         <div className="reference-review-options" role="group" aria-label="Review decision">
