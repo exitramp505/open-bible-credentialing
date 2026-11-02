@@ -546,11 +546,11 @@ export default function ApplicantCredentialingTimeline({
       <Task id="applicant-result" number={36} title="Applicant result displayed / communicated" owner="System / credentialing staff" status={boardStatus(row,"result")} open={open.has("applicant-result")} onToggle={()=>toggle("applicant-result")}><p className="muted">Once the National result is recorded, the applicant should see the outcome in their own pathway instead of waiting on a separate manual status update.</p></Task>
       <Task id="credential-issued" number={37} title="Credential issued & file completed" owner="National / credentialing administration" status={boardStatus(row,"issue")} open={open.has("credential-issued")} onToggle={()=>toggle("credential-issued")}><p className="muted">Credential issuance closes the active credentialing workflow and moves the file to completed status.</p></Task>
       {canNationalPrivateForms&&<>
-        <Task id="sit" number={38} title="SIT Waiver — National Office" owner="National Office only"
+        <Task id="sit" number={18} title="SIT Waiver — National Office" owner="National Office only"
           status="Confidential" tone="manual" open={open.has("sit")} onToggle={()=>toggle("sit")}>
           <SitWaiverPanel applicationId={row.applicationId} canDecide={true} onChanged={refreshDetail}/>
         </Task>
-        <Task id="life-beneficiary" number={39} title="Life Benefit Plan — National Office" owner="National Office only"
+        <Task id="life-beneficiary" number={38} title="Life Benefit Plan — National Office" owner="National Office only"
           status="Confidential" tone="manual" open={open.has("life-beneficiary")} onToggle={()=>toggle("life-beneficiary")}>
           <NationalBeneficiaryPanel applicationId={row.applicationId}/>
         </Task>
