@@ -3,7 +3,7 @@ import {Link,Navigate,useParams,useSearchParams} from "react-router-dom";
 import {getLiveAuthSession} from "../lib/liveApplicant";
 import {getLiveStaffContext,type LiveStaffContext,type StaffReferenceRow,getStaffApplicantReferences} from "../lib/references";
 import {getStaffApplicantQueue,getStaffApplicant,type LiveStaffApplicantRow,type LiveStaffApplicant} from "../lib/staffApplicants";
-import {actionAttentionLabel,credentialingProgress,nextApplicantAction,prettyWorkflow} from "../lib/credentialingProgress";
+import {credentialingProgress,nextApplicantAction,prettyWorkflow} from "../lib/credentialingProgress";
 import {staffApplicantAttention} from "@shared/staff-admin-model.js";
 import {staffAttentionWorklists,applicantWaitingItems,canonicalStaffTask} from "@shared/staff-task-focus.js";
 import {getDRContext,type DRCase} from "../lib/drWorkflow";
@@ -121,7 +121,6 @@ export default function StaffApplicantPage(){
   const currentRequiresAction=attention.some(item=>canonicalStaffTask(item.step)===activeTask);
   const taskJustResolved=Boolean(activeTask&&attentionOrigin===activeTask&&!currentRequiresAction&&!refreshing);
   const nextMine=worklists.mine.find(item=>canonicalStaffTask(item.step)!==activeTask)||null;
-  const attentionLabel=next?actionAttentionLabel(next.attention):null;
 
   if(!signedIn)return <Navigate to="/login" replace/>;
   if(staff===undefined||row===undefined)return <div className="wrap page-shell page-workspace"><p className="muted">Loading credentialing file…</p></div>;
@@ -149,7 +148,6 @@ export default function StaffApplicantPage(){
         </div>
       </div>
       <div className="applicant-status-stack">
-        {attentionLabel&&next&&<span className={"attention-pill "+next.attention}>{attentionLabel}</span>}
         <div className="progress-num"><span>Status</span>{prettyWorkflow(row.workflowState)}</div>
       </div>
     </div>
@@ -242,7 +240,7 @@ export default function StaffApplicantPage(){
       <ApplicantCredentialingTimeline
         row={row}
         staff={staff}
-        initialStep={initialStep}
+        initialStep={activeTask?initialStep:null}
         focusStep={focusStep}
         focusRequest={focusRequest}
         focusedTask={activeTask}
