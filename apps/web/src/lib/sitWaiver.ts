@@ -88,7 +88,7 @@ export async function getStaffSitWaiver(applicationId: string) {
   return data as SitWaiverContext;
 }
 
-export async function staffSitWaiverAction(applicationId: string, action: "red_approve" | "red_not_approve", note?: string | null) {
+export async function staffSitWaiverAction(applicationId: string, action: "national_approve" | "national_not_approve", note?: string | null) {
   const client = requireSupabase();
   const { data, error } = await client.rpc("staff_sit_waiver_action", {
     p_application_id: applicationId,
