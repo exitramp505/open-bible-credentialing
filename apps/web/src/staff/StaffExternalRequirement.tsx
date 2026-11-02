@@ -28,24 +28,34 @@ export default function StaffExternalRequirement({
   const [busy,setBusy]=useState(false);
   const [error,setError]=useState("");
   const [notice,setNotice]=useState("");
-  useEffect(()=>{setStatus(entry?.status||"unverified");setNote(entry?.note||"");},[entry?.status,entry?.note]);
+  const [showEditor,setShowEditor]=useState(false);
+  const finished=entry?.status==="verified"||entry?.status==="not_required";
+  useEffect(()=>{
+    setStatus(entry?.status||"unverified");
+    setNote(entry?.note||"");
+    setShowEditor(false);
+  },[applicationId,requirementKey,entry?.status,entry?.note]);
   async function save(){
     setBusy(true);setError("");setNotice("");
     try {
       await saveStaffExternalVerification(applicationId,requirementKey,status,note.trim());
       await onSaved();
+      setShowEditor(false);
       setNotice("Verification recorded.");
     } catch(err){setError(err instanceof Error?err.message:"Could not record verification.");}
     finally{setBusy(false);}
   }
   return <div className="staff-external-review">
-    <p className="muted">{source}</p>
+    {(!finished||showEditor)&&<p className="muted">{source}</p>}
     <div className="staff-external-current">
       <strong>{externalStatusLabel(entry)}</strong>
       {entry?.recordedAt&&<small>Recorded by {entry.recordedBy} · {new Date(entry.recordedAt).toLocaleString()}</small>}
       {entry?.note&&<p className="prewrap">{entry.note}</p>}
     </div>
-    {canVerify&&<div className="staff-external-controls">
+    {canVerify&&finished&&!showEditor&&
+      <button className="btn btn-secondary staff-review-change" type="button"
+        onClick={()=>setShowEditor(true)}>Change verification</button>}
+    {canVerify&&(!finished||showEditor)&&<div className="staff-external-controls">
       <label>Status
         <select value={status} onChange={(event)=>setStatus(event.target.value as StaffExternalStatus)}>
           {STATUS_OPTIONS.map(option=><option value={option.value} key={option.value}>{option.label}</option>)}
@@ -61,6 +71,6 @@ export default function StaffExternalRequirement({
     </div>}
     {error&&<div className="errors" role="alert">{error}</div>}
     {notice&&<div className="ok" role="status">{notice}</div>}
-    {!canVerify&&<p className="muted">An authorized regional reviewer records verification.</p>}
+    {!canVerify&&!finished&&<p className="muted">An authorized regional reviewer records verification.</p>}
   </div>;
 }
