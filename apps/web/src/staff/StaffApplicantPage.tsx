@@ -161,11 +161,7 @@ export default function StaffApplicantPage(){
         {attention.length>4&&<button className="staff-attention-more" type="button" onClick={()=>setShowAllAttention(x=>!x)}>
           {showAllAttention?"Show fewer":"Show "+(attention.length-4)+" more"}
         </button>}
-      </section>:
-      <section className="staff-applicant-attention empty">
-        <strong>No staff actions currently need attention.</strong>
-        <p className="muted">Applicant and external requirements may still be in progress; see the pathway below.</p>
-      </section>}
+      </section>:null}
     {referencesError&&<p className="muted staff-overview-caveat" role="status">{referencesError} Refresh to retry; other statuses remain visible.</p>}
     {Boolean(details?.history?.length)&&<details className="staff-recent-activity">
       <summary>Recent activity <small>{details?.history?.length||0} events</small></summary>
