@@ -92,6 +92,14 @@ export type LiveStaffContext = {
   canManageAccounts: boolean;
 };
 
+export type StaffReferenceReview = {
+  requestId: string;
+  disposition: "follow_up_required" | "reviewed_no_follow_up";
+  note: string;
+  recordedAt: string;
+  recordedBy: string;
+};
+
 export type StaffReferenceRow = {
   requestId: string;
   applicationId: string;
@@ -105,6 +113,7 @@ export type StaffReferenceRow = {
   submittedAt: string | null;
   answers: Record<string, unknown> | null;
   flags: Record<string, unknown> | null;
+  review: StaffReferenceReview | null;
 };
 
 async function authHeaders() {
@@ -190,18 +199,46 @@ export async function getLiveStaffContext() {
   return (data || null) as LiveStaffContext | null;
 }
 
+async function staffReferenceRows(queueRpc:"current_staff_reference_queue"|"current_staff_applicant_references",applicationId?:string):Promise<StaffReferenceRow[]> {
+  const client=requireSupabase();
+  const [queue,reviews]=await Promise.all([
+    queueRpc==="current_staff_applicant_references"
+      ?client.rpc(queueRpc,{p_application_id:applicationId})
+      :client.rpc(queueRpc),
+    client.rpc("current_staff_reference_attention_reviews",{p_application_id:applicationId||null})
+  ]);
+  if(queue.error)throw queue.error;
+  if(reviews.error)throw reviews.error;
+  const byRequest=new Map<string,StaffReferenceReview>(
+    (Array.isArray(reviews.data)?reviews.data:[]).map((review:StaffReferenceReview)=>[review.requestId,review])
+  );
+  return (Array.isArray(queue.data)?queue.data:[]).map((row:StaffReferenceRow)=>({
+    ...row,
+    review:byRequest.get(row.requestId)||null
+  }));
+}
+
 export async function getStaffReferenceQueue() {
-  const client = requireSupabase();
-  const { data, error } = await client.rpc("current_staff_reference_queue");
-  if (error) throw error;
-  return (Array.isArray(data) ? data : []) as StaffReferenceRow[];
+  return staffReferenceRows("current_staff_reference_queue");
 }
 
 /** Scoped in SQL to this applicant and the existing reference staff visibility. */
 export async function getStaffApplicantReferences(applicationId: string) {
-  const {data,error}=await requireSupabase().rpc("current_staff_applicant_references",{p_application_id:applicationId});
+  return staffReferenceRows("current_staff_applicant_references",applicationId);
+}
+
+export async function recordStaffReferenceAttentionReview(
+  requestId:string,
+  disposition:StaffReferenceReview["disposition"],
+  note:string
+):Promise<StaffReferenceReview> {
+  const {data,error}=await requireSupabase().rpc("record_staff_reference_attention_review",{
+    p_request_id:requestId,
+    p_disposition:disposition,
+    p_note:note
+  });
   if(error)throw error;
-  return (Array.isArray(data)?data:[]) as StaffReferenceRow[];
+  return data as StaffReferenceReview;
 }
 
 export async function getPublicReferenceContext(token: string) {
