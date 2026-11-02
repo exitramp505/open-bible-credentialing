@@ -366,7 +366,7 @@ export async function createInterviewPacketPdf(packet:FrozenInterviewPacket,onPr
   painter.sectionFromRecord("Doctrinal assessment",packet.snapshot.doctrine);
   painter.sectionFromRecord("Background check review",packet.snapshot.backgroundCheck);
   painter.sectionFromRecord("Divorce & Remarriage review",packet.snapshot.divorceRemarriage);
-  painter.sectionFromRecord("Secular Income Tithe Waiver",packet.snapshot.sitWaiver);
+
   painter.preparation(packet);
   painter.privacy(packet);
   const embedded:Array<{name:string;bytes:Uint8Array}>=[];
