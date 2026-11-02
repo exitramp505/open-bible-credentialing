@@ -315,3 +315,8 @@
   .dr-assign-controls{align-items:stretch}
   .dr-assign-controls>label{width:100%}
 }
+
+/* Always make it clear why a flagged reference cannot be signed off. */
+.reference-review-required { color:var(--obe-muted);font-size:var(--obe-type-caption);font-weight:600; }
+.reference-attention-decision textarea[aria-invalid="true"] { border-color:#b42318;outline-color:#b42318; }
+.reference-attention-decision .panel-notice[role="alert"] { margin:8px 0 2px; }
