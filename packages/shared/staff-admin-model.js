@@ -152,8 +152,8 @@ export function staffApplicantAttention(row,references=[],primary=null,externalV
       "Applicant / credentialing staff");
 
   if(row.sitWaiverStatus==="submitted")
-    add("sit","sit","SIT waiver awaits RED decision",
-      "Review the submitted waiver and record the regional decision.","Regional Executive Director");
+    add("sit","sit","SIT Waiver awaits National Office review",
+      "Open the confidential National Office form and record a decision.","National Office");
 
   // Do not tell staff to complete a check before the provider report exists.
   if(["report_received","follow_up_required"].includes(row.backgroundStatus))
