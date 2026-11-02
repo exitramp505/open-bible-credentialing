@@ -204,7 +204,7 @@ export default function LivePathwayStep(){
       </section>}
       {step.stepKey==="application_fee"&&step.stepType==="payment"
         ? <ApplicantApplicationFee paymentUrl={step.externalUrl}/>
-        : step.externalUrl&&!/jotform\\.com/i.test(step.externalUrl)&&<p className="pathway-content-link"><a className="btn btn-secondary" href={step.externalUrl} target="_blank" rel="noreferrer">{pathwayStepActionLabel(step)}</a></p>}
+        : step.externalUrl&&!/jotform\.com/i.test(step.externalUrl)&&<p className="pathway-content-link"><a className="btn btn-secondary" href={step.externalUrl} target="_blank" rel="noreferrer">{pathwayStepActionLabel(step)}</a></p>}
     </article>}
 
     {!isUniquelyYou&&!(step.stepKey==="application_fee"&&step.stepType==="payment")&&<div className="pathway-content-completion">
