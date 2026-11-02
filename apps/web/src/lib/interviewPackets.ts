@@ -31,7 +31,7 @@ export type InterviewPacketSnapshot = {
   doctrine: Record<string, unknown>;
   backgroundCheck: Record<string, unknown>;
   divorceRemarriage: Array<Record<string, unknown>>;
-  sitWaiver: Record<string, unknown>;
+
   interviewPreparation: {
     instructions?: string;
     focusAreas?: string[];
