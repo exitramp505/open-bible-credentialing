@@ -503,7 +503,17 @@ export default function ApplicantCredentialingTimeline({
       </Task>
         <Task id="orientation" number={13} title="New Ministers Orientation" owner="Applicant" status={externalStatusLabel(externalEntry("orientation"))} tone={externalEntry("orientation")?.status==="verified"?"complete":externalEntry("orientation")?.status==="needs_follow_up"?"attention":"manual"} open={open.has("orientation")} onToggle={()=>toggle("orientation")}>{externalTask("orientation","Verify New Ministers Orientation completion against Pathwright before recording the outcome.")}</Task>
         <Task id="regional-orientation" number={15} title="Regional / Open Bible East pathway information" owner="Applicant" status={externalStatusLabel(externalEntry("regional-orientation"))} tone={externalEntry("regional-orientation")?.status==="verified"?"complete":externalEntry("regional-orientation")?.status==="needs_follow_up"?"attention":"manual"} open={open.has("regional-orientation")} onToggle={()=>toggle("regional-orientation")}>{externalTask("regional-orientation","Confirm the regional pathway content was completed before recording verification.")}</Task>
-        <Task id="uniquely-you" number={16} title="Uniquely You profile" owner="Applicant" status={externalStatusLabel(externalEntry("uniquely-you"))} tone={externalEntry("uniquely-you")?.status==="verified"?"complete":externalEntry("uniquely-you")?.status==="needs_follow_up"?"attention":"manual"} open={open.has("uniquely-you")} onToggle={()=>toggle("uniquely-you")}>{externalTask("uniquely-you","Confirm the Uniquely You profile was completed and reviewed.")}</Task>
+        <Task id="uniquely-you" number={16} title="Uniquely You profile" owner="Applicant"
+          status={externalEntry("uniquely-you")?.status==="verified"?"Verified"
+            :externalEntry("uniquely-you")?.status==="needs_follow_up"?"Needs follow-up"
+            :materials?.documents.some(doc=>doc.kind==="uniquely_you")?"Received · Awaiting review":"Awaiting report"}
+          tone={externalEntry("uniquely-you")?.status==="verified"?"complete":externalEntry("uniquely-you")?.status==="needs_follow_up"?"attention":"manual"}
+          open={open.has("uniquely-you")} onToggle={()=>toggle("uniquely-you")}>
+          {materials?.documents.some(doc=>doc.kind==="uniquely_you")
+            ? <p className="muted">Full report uploaded. <button type="button" className="link" onClick={()=>focusTask("uploads")}>View report in Documents</button></p>
+            : externalEntry("uniquely-you")?.status!=="verified" && <p className="muted">Waiting for the applicant's full report.</p>}
+          {externalTask("uniquely-you","Review the uploaded full report before marking this requirement verified.")}
+        </Task>
       </RequirementGroup>
         </Phase>
 

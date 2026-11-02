@@ -17,6 +17,7 @@ import {getLiveAuthSession} from "../lib/liveApplicant";
 import {getApplicantDoctrineContext,type ApplicantDoctrineContext} from "../lib/doctrine";
 import PathwayContentBlocks from "../components/PathwayContentBlocks";
 import ApplicantApplicationFee from "./ApplicantApplicationFee";
+import UniquelyYouReport from "./UniquelyYouReport";
 import {STATEMENT_REFLECTION_PROMPTS,isStatementReflectionStep,validStatementReflection} from "@shared/statement-reflection-prompts.js";
 import {getApplicantStatementReflection,saveApplicantStatementReflection} from "../lib/statementReflections";
 
@@ -42,6 +43,7 @@ export default function LivePathwayStep(){
   const reflectionQueue=useRef<Promise<void>>(Promise.resolve());
   const autosaveSequence=useRef(0);
   const requiresReflection=isStatementReflectionStep(sectionKey,stepKey);
+  const isUniquelyYou=sectionKey==="information_forms"&&stepKey==="uniquely_you";
 
   useEffect(()=>{setCompletedNow(false);setCompletionNotice("");},[sectionKey,stepKey]);
 
@@ -111,6 +113,7 @@ export default function LivePathwayStep(){
   const step=useMemo(()=>section?.steps.find((item)=>item.stepKey===stepKey)||null,[section,stepKey]);
   const next=pathway&&step?nextApplicantPathwayAction(pathway,sectionKey,stepKey):null;
   const currentComplete=Boolean(step?.complete||completedNow);
+  const profileUrl=step?.externalUrl || String(step?.blocks.find(block=>block.blockType==="link")?.content.url||"");
   const nextIsDoctrine=next?.route==="/me/doctrine";
   const doctrineAccessible=Boolean(doctrine?.canStart||doctrine?.attempt);
   const canContinue=Boolean(next&&!nextIsDoctrine||nextIsDoctrine&&doctrineAccessible);
@@ -156,20 +159,23 @@ export default function LivePathwayStep(){
   if(!pathway||!section||!step||!isNativeLearningStep(step))return <div className="wrap page-shell page-form"><ApplicantPageHeader title={<>Pathway step</>}></ApplicantPageHeader><div className="errors">{error||"This pathway step is not available."}</div><Link className="btn btn-secondary" to="/me">Back to my pathway</Link></div>;
 
   return <div className="wrap page-shell page-form applicant-content-page">
-    <ApplicantPageHeader title={publicPathwayTitle(step.title)} eyebrow={publicPathwayTitle(section.title)}>
-      {step.description&&<p className="lede">{step.description}</p>}
+    <ApplicantPageHeader title={isUniquelyYou?"Uniquely You Profiler":publicPathwayTitle(step.title)} eyebrow={publicPathwayTitle(section.title)}>
+      {isUniquelyYou
+        ? <p className="lede">Complete your profiler, download the full report, and upload it here.</p>
+        : step.description&&<p className="lede">{step.description}</p>}
     </ApplicantPageHeader>
 
     {error&&<div className="errors">{error}</div>}
     {completionNotice&&<div className="ok" role="status">{completionNotice}</div>}
 
-    <details className="applicant-lesson-outline">
+    {!isUniquelyYou&&<details className="applicant-lesson-outline">
       <summary>In this section <span>{publicPathwayTitle(section.title)}</span></summary>
       <ApplicantStepNavigation label="Section lessons" current={section.steps.filter(isNativeLearningStep).findIndex((item) => item.stepKey === stepKey)}
         items={section.steps.filter(isNativeLearningStep).map((item) => ({ key: item.stepKey, title: publicPathwayTitle(item.title), complete: item.complete }))}
         onSelect={(index) => navigate(applicantStepPath(sectionKey, section.steps.filter(isNativeLearningStep)[index].stepKey))} />
-    </details>
-    <article className="card pathway-content-surface">
+    </details>}
+    {isUniquelyYou&&<UniquelyYouReport profileUrl={profileUrl}/>}
+    {!isUniquelyYou&&<article className="card pathway-content-surface">
       <PathwayContentBlocks blocks={step.blocks}/>
       {requiresReflection&&reflectionPrompt&&<section className="statement-reflection" aria-labelledby="statement-reflection-title">
         <p className="eyebrow">Your response</p>
@@ -198,9 +204,9 @@ export default function LivePathwayStep(){
       {step.stepKey==="application_fee"&&step.stepType==="payment"
         ? <ApplicantApplicationFee paymentUrl={step.externalUrl}/>
         : step.externalUrl&&<p className="pathway-content-link"><a className="btn btn-secondary" href={step.externalUrl} target="_blank" rel="noreferrer">{pathwayStepActionLabel(step)}</a></p>}
-    </article>
+    </article>}
 
-    {!(step.stepKey==="application_fee"&&step.stepType==="payment")&&<div className="pathway-content-completion">
+    {!isUniquelyYou&&!(step.stepKey==="application_fee"&&step.stepType==="payment")&&<div className="pathway-content-completion">
       <div className="pathway-next-explanation">
         {currentComplete&&!stillNeedsResponse
           ? <span className="inline-status complete">Completed</span>

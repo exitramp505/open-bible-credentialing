@@ -29,7 +29,8 @@ const KINDS=[
   {key:"photo",label:"Personal photo"},
   {key:"resume",label:"Ministerial résumé"},
   {key:"transcripts",label:"Educational transcripts / certificates"},
-  {key:"immigration",label:"Immigration / legal-status documentation (when required)"}
+  {key:"immigration",label:"Immigration / legal-status documentation (when required)"},
+  {key:"uniquely_you",label:"Uniquely You full report"}
 ];
 function name(doc:StaffUpload) {
   return doc.fileName.includes("__") ? doc.fileName.split("__").slice(1).join("__") : doc.fileName;
@@ -113,7 +114,7 @@ export function ApplicantUploadsReview({materials,loading,error}:Props) {
     <p className="muted">{done} of {required.length} standard document categories uploaded. Select View to preview images or PDFs without downloading. Files remain private.</p>
     {downloadError&&<div className="errors" role="alert">{downloadError}</div>}
     <StaffResponseView title="Submitted documents" meta={docs.length+" file"+(docs.length===1?"":"s")}>
-      {KINDS.filter((kind)=>kind.key!=="immigration"||docs.some((doc)=>doc.kind===kind.key)).map((kind)=>{
+      {KINDS.filter((kind)=>!["immigration","uniquely_you"].includes(kind.key)||docs.some((doc)=>doc.kind===kind.key)).map((kind)=>{
         const files=docs.filter((doc)=>doc.kind===kind.key);
         return <section className="staff-uploads-kind" key={kind.key}>
           <h3>{kind.label}</h3>

@@ -4179,3 +4179,36 @@ form .row { gap: var(--obe-space-4); }
 .staff-statement-reflection summary:focus-visible { outline: var(--obe-focus-ring); }
 .staff-statement-reflection .submitted-answer { margin-top: var(--obe-space-3); }
 .staff-statement-reflection .submitted-answer p { white-space: pre-wrap; overflow-wrap: anywhere; }
+
+
+/* Uniquely You: one destination, a clear download instruction, and one private upload. */
+.profiler-report { padding: var(--obe-space-6); }
+.profiler-report h2 {
+  font-size: var(--obe-type-title-sm);
+  color: var(--obe-navy);
+  margin: 0 0 var(--obe-space-4);
+}
+.profiler-instructions {
+  margin: 0;
+  padding-left: var(--obe-space-5);
+  color: var(--obe-ink);
+  line-height: 1.65;
+}
+.profiler-instructions li { padding-left: var(--obe-space-2); margin-bottom: var(--obe-space-3); }
+.profiler-actions { margin: var(--obe-space-4) 0 var(--obe-space-5); }
+.profiler-upload-area { border-top: 1px solid var(--obe-line); padding-top: var(--obe-space-5); }
+.profiler-upload-area h3 { margin: 0 0 var(--obe-space-2); font-size: var(--obe-type-body-lg); color: var(--obe-navy); }
+.profiler-upload-area .muted { margin: 0 0 var(--obe-space-3); }
+.profiler-upload-controls { display: flex; align-items: center; flex-wrap: wrap; gap: var(--obe-space-3); }
+.profiler-upload-controls .btn { min-height: var(--obe-touch-target); }
+.profiler-upload-controls .link { min-height: var(--obe-touch-target); }
+.profiler-file-note { color: var(--obe-muted); font-size: var(--obe-type-caption); }
+.profiler-received { padding: var(--obe-space-2) 0 var(--obe-space-4); }
+.profiler-received strong { display: block; margin-bottom: var(--obe-space-2); color: var(--obe-complete); font-size: var(--obe-type-body-lg); }
+.profiler-received p { margin: 0 0 var(--obe-space-4); color: var(--obe-muted); }
+.profiler-report .errors { margin: 0 0 var(--obe-space-4); }
+@media (max-width: 540px) {
+  .profiler-report { padding: var(--obe-space-4); }
+  .profiler-upload-controls { align-items: stretch; flex-direction: column; }
+  .profiler-upload-controls .btn { width: 100%; text-align: center; }
+}

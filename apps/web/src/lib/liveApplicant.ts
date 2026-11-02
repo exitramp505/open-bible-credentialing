@@ -23,7 +23,7 @@ export type LiveApplicantContext = {
   divorceRemarriage: DivorceRemarriageApplicantStatus[];
 };
 
-export type ApplicantUploadKind = "photo" | "resume" | "transcripts" | "immigration";
+export type ApplicantUploadKind = "photo" | "resume" | "transcripts" | "immigration" | "uniquely_you";
 
 export type ApplicantUpload = {
   name: string;
@@ -156,7 +156,7 @@ export async function submitLiveApplication(
 
 function uploadKind(name: string): ApplicantUpload["kind"] {
   const prefix = name.split("__", 1)[0];
-  if (prefix === "photo" || prefix === "resume" || prefix === "transcripts" || prefix === "immigration") {
+  if (prefix === "photo" || prefix === "resume" || prefix === "transcripts" || prefix === "immigration" || prefix === "uniquely_you") {
     return prefix;
   }
   return "other";
@@ -203,7 +203,10 @@ export async function uploadLiveDocument(
 ) {
   const client = requireSupabase();
   const root = await uploadRoot(context);
-  const name = `${kind}__${safeFilename(file.name)}`;
+  // A stable private path lets the applicant replace the profiler PDF without
+  // creating duplicate reports that staff must reconcile.
+  if (kind === "uniquely_you" && !/\.pdf$/i.test(file.name)) throw new Error("Please upload the full report as a PDF.");
+  const name = kind === "uniquely_you" ? "uniquely_you__full-report.pdf" : `${kind}__${safeFilename(file.name)}`;
   const { error } = await client.storage
     .from("credentialing-uploads")
     .upload(`${root}/${name}`, file, { upsert: true, cacheControl: "3600" });
