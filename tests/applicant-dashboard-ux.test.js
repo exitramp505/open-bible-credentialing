@@ -48,11 +48,14 @@ test("signed-in people do not see public Start navigation",()=>{
 test("applicant dashboard removes internal application number and emphasizes a single next action",()=>{
   const home=source("apps/web/src/applicant/LiveApplicantHome.tsx");
   assert.doesNotMatch(home,/context\.displayId/);
-  assert.match(home,/Your next step/);
+  assert.match(home,/Your progress/);
+  assert.match(home,/Up next/);
   assert.match(home,/applicant-next-card/);
+  assert.match(home,/applicant-overview-progress-bar/);
+  assert.match(home,/applicantOverallProgress/);
   assert.match(home,/nextLesson/);
   assert.match(home,/applicantStepPath\(nextLesson\.sectionKey,nextLesson\.stepKey\)|applicantStepPath\(nextLesson\.sectionKey, nextLesson\.stepKey\)/);
-  assert.match(home,/complete\?"✓":index\+1/);
+  assert.ok(home.includes('{complete||submitted?"✓":index+1}'));
   assert.doesNotMatch(home, /<progress className="applicant-learning-progress"/);
   assert.match(home, /applicant-learning-list/);
 });
@@ -63,7 +66,7 @@ test("lesson rows are full clickable surfaces with aligned status, not floating 
   assert.match(home,/<Link className=\{className\}/);
   assert.match(home,/applicant-lesson-name/);
   assert.match(home,/applicant-lesson-link/);
-  assert.match(home,/step\.complete\?"Review":isNext\?"Continue":"Open lesson"/);
+  assert.ok(home.includes('submitted?"Review submission":isNext?"Continue":"Open lesson"'));
   assert.doesNotMatch(home,/\? "Review" : "Open"/);
   assert.match(css,/\.applicant-lesson-row \{/);
   assert.match(css,/grid-template-columns: 34px minmax\(0, 1fr\) auto/);
@@ -79,8 +82,8 @@ test("all original applicant duties remain available",()=>{
 
 test("applicant dashboard uses one canonical pathway rather than a duplicate checklist",()=>{
   const home=source("apps/web/src/applicant/LiveApplicantHome.tsx");
-  assert.match(home,/Your credentialing pathway/);
-  assert.match(home,/pathwaySections\.map/);
+  assert.match(home,/Your pathway/);
+  assert.match(home,/sectionSummaries/);
   assert.match(home,/section\.displaySteps\.map/);
   assert.doesNotMatch(home,/Your credentialing checklist/);
   assert.doesNotMatch(home,/applicant-requirements-list/);
@@ -91,4 +94,18 @@ test("applicant dashboard uses one canonical pathway rather than a duplicate che
   assert.match(home,/requiredUploadsComplete/);
   assert.match(home,/referencesUnderway/);
   assert.match(home,/fee\?\.status==="verified"/);
+});
+
+test("dashboard progress, compact next action and category toggle are accessible",()=>{
+  const home=source("apps/web/src/applicant/LiveApplicantHome.tsx");
+  const css=source("apps/web/src/styles.css");
+  assert.ok(home.includes("applicantSectionProgress(section.displaySteps,progressState)"));
+  assert.ok(home.includes("sectionOpensByDefault(section.sectionKey,activeSection"));
+  assert.ok(home.includes("aria-expanded={expanded} aria-controls={panelId}"));
+  assert.ok(home.includes('className="applicant-lesson-list" id={panelId} hidden={!expanded}'));
+  assert.ok(home.includes("window.sessionStorage.setItem"));
+  assert.ok(home.includes("getApplicantUniquelyYou"));
+  assert.ok(css.includes(".applicant-overview-progress-bar"));
+  assert.ok(css.includes(".applicant-lesson-list[hidden]"));
+  assert.ok(css.includes(".applicant-learning-header.applicant-learning-toggle:focus-visible"));
 });
