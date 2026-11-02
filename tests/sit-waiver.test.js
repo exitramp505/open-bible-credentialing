@@ -28,16 +28,17 @@ test("SIT applicant flow preserves current waiver application requirements", () 
   assert.match(migration, /churchInFullCooperation/);
 });
 
-test("regional approval is RED-only and distinct from final National approval", () => {
-  assert.match(migration, /national_pending/);
-  assert.match(migration, /national_approved/);
-  assert.match(migration, /red_decision/);
-  assert.match(migration, /national_decision/);
-  assert.match(migration, /ra\.role_key='red'/);
-  assert.match(migration, /Only the Regional Executive Director can record the regional SIT decision/);
-  assert.match(timeline, /const canSitDecide=roles\.has\("red"\)/);
-  assert.match(staff, /Approve for National review/);
-  assert.match(staff, /Final approval is not complete until National \/ the Open Bible Administrative Committee acts/);
+test("National Office alone handles private SIT Waiver reviews", () => {
+  const national=fs.readFileSync(new URL("../supabase/migrations/0086_national_only_sit_waiver_access.sql", import.meta.url),"utf8");
+  assert.match(national,/national_private_forms_access/);
+  assert.match(national,/National Office access required/);
+  assert.match(national,/p_action not in \('national_approve','national_not_approve'\)/);
+  assert.match(national,/sitWaiverStatus',case when app_private.national_private_forms_access/);
+  assert.match(timeline,/canNationalPrivateForms/);
+  assert.match(timeline,/NationalBeneficiaryPanel/);
+  assert.match(staff,/Approve SIT Waiver/);
+  assert.doesNotMatch(staff,/Approve for National review/);
+  assert.doesNotMatch(timeline,/const canSitDecide=roles.has\("red"\)/);
 });
 
 test("SIT is integrated into applicant and staff credentialing surfaces", () => {
