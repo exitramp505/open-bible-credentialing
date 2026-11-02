@@ -5,6 +5,7 @@ import {getLiveStaffContext,type LiveStaffContext,type StaffReferenceRow,getStaf
 import {getStaffApplicantQueue,getStaffApplicant,type LiveStaffApplicantRow,type LiveStaffApplicant} from "../lib/staffApplicants";
 import {actionAttentionLabel,credentialingProgress,nextApplicantAction,prettyWorkflow} from "../lib/credentialingProgress";
 import {staffApplicantAttention} from "@shared/staff-admin-model.js";
+import {getDRContext,type DRCase} from "../lib/drWorkflow";
 import ApplicantCredentialingTimeline from "./ApplicantCredentialingTimeline";
 import CredentialingPhaseTrack from "./CredentialingPhaseTrack";
 import ApplicantPortrait from "./ApplicantPortrait";
@@ -21,6 +22,8 @@ export default function StaffApplicantPage(){
   const [references,setReferences]=useState<StaffReferenceRow[]>([]);
   const [external,setExternal]=useState<StaffExternalVerification[]>([]);
   const [referencesError,setReferencesError]=useState("");
+  const [drCases,setDrCases]=useState<DRCase[]|null>(null);
+  const [refreshing,setRefreshing]=useState(false);
   const [signedIn,setSignedIn]=useState(true);
   const [error,setError]=useState("");
   const [focusStep,setFocusStep]=useState<string|null>(null);
@@ -32,16 +35,33 @@ export default function StaffApplicantPage(){
     setFocusRequest(value=>value+1);
   }
   async function refresh(){
-    const [rows,refs,verifications]=await Promise.all([
-      getStaffApplicantQueue(),
-      getStaffApplicantReferences(id).catch(()=>null),
-      getStaffExternalVerifications(id).catch(()=>null)
-    ]);
-    setRow(rows.find(item=>item.applicationId===id)||null);
-    if(refs)setReferences(refs);
-    if(verifications)setExternal(verifications);
-    // Keep the applicant detail and overview in sync after staff actions.
-    try {setDetails(await getStaffApplicant(id));} catch {/* timeline displays errors in its own panel */}
+    setRefreshing(true);
+    try{
+      const [queue,refs,verifications,applicant,dr]=await Promise.allSettled([
+        getStaffApplicantQueue(),
+        getStaffApplicantReferences(id),
+        getStaffExternalVerifications(id),
+        getStaffApplicant(id),
+        getDRContext(id)
+      ]);
+      if(queue.status==="fulfilled"){
+        setRow(queue.value.find(item=>item.applicationId===id)||null);
+        setError("");
+      }else{
+        setError("Could not refresh the applicant status. Try Refresh again.");
+      }
+      if(refs.status==="fulfilled"){
+        setReferences(refs.value);setReferencesError("");
+      }else{
+        setReferences([]);
+        setReferencesError("Reference review status could not be refreshed.");
+      }
+      if(verifications.status==="fulfilled")setExternal(verifications.value);
+      if(applicant.status==="fulfilled")setDetails(applicant.value);
+      // A district director may see applicant progress but not confidential
+      // marriage interviews. The aggregate D&R count remains available.
+      setDrCases(dr.status==="fulfilled"?dr.value.cases:null);
+    }finally{setRefreshing(false);}
   }
 
   useEffect(()=>{
@@ -63,6 +83,8 @@ export default function StaffApplicantPage(){
           if(current){setReferences(refs);setReferencesError("");}
         }).catch(err=>{if(current)setReferencesError(err instanceof Error?err.message:"Reference details unavailable.");});
         void getStaffExternalVerifications(id).then(records=>{if(current)setExternal(records);}).catch(()=>undefined);
+        void getDRContext(id).then(context=>{if(current)setDrCases(context.cases);})
+          .catch(()=>{if(current)setDrCases(null);});
       } catch(err) {
         if(current){setError(err instanceof Error?err.message:"Could not load this credentialing file.");setRow(null);}
       }
@@ -72,7 +94,7 @@ export default function StaffApplicantPage(){
 
   const progress=useMemo(()=>row?credentialingProgress(row):null,[row]);
   const next=useMemo(()=>row?nextApplicantAction(row):null,[row]);
-  const attention=useMemo(()=>row?staffApplicantAttention(row,references,next,external):[],[row,references,next,external]);
+  const attention=useMemo(()=>row?staffApplicantAttention(row,references,next,external,{drCases}):[],[row,references,next,external,drCases]);
   const visibleAttention=showAllAttention?attention:attention.slice(0,4);
   const attentionLabel=next?actionAttentionLabel(next.attention):null;
 
@@ -119,8 +141,13 @@ export default function StaffApplicantPage(){
     {attention.length>0?
       <section className="staff-applicant-attention" aria-label="Items requiring attention">
         <div className="staff-applicant-attention-title">
-          <h2>Needs attention <span>{attention.length}</span></h2>
-          <p className="muted">Outstanding items, with the person responsible and a direct link to the work.</p>
+          <div className="staff-applicant-attention-heading">
+            <h2>Needs attention <span>{attention.length}</span></h2>
+            <button type="button" className="link" disabled={refreshing} onClick={()=>void refresh()}>
+              {refreshing?"Refreshing…":"Refresh"}
+            </button>
+          </div>
+          <p className="muted">Decisions still needing action, with the owner and a direct link to the task.</p>
         </div>
         <div className="staff-attention-list">
           {visibleAttention.map(item=><button type="button" className="staff-attention-row" key={item.key}
@@ -136,10 +163,10 @@ export default function StaffApplicantPage(){
         </button>}
       </section>:
       <section className="staff-applicant-attention empty">
-        <strong>No outstanding actions currently detected.</strong>
-        <p className="muted">Review externally tracked requirements in the workflow below; these may still need confirmation.</p>
+        <strong>No staff actions currently need attention.</strong>
+        <p className="muted">Applicant and external requirements may still be in progress; see the pathway below.</p>
       </section>}
-    {referencesError&&<p className="muted staff-overview-caveat">Confidential reference detail is unavailable for this staff session; other statuses remain visible.</p>}
+    {referencesError&&<p className="muted staff-overview-caveat" role="status">{referencesError} Refresh to retry; other statuses remain visible.</p>}
     {Boolean(details?.history?.length)&&<details className="staff-recent-activity">
       <summary>Recent activity <small>{details?.history?.length||0} events</small></summary>
       <ol>{[...(details?.history||[])].sort((a,b)=>new Date(b.at).getTime()-new Date(a.at).getTime())
