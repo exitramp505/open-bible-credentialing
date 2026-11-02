@@ -51,6 +51,18 @@ export default function StaffApplicantPage(){
     // Keep the applicant header visible and avoid scrolling into a 38-step list.
     requestAnimationFrame(()=>window.scrollTo({top:0,behavior:"smooth"}));
   }
+  useEffect(()=>{
+    // React Router may reuse this page when navigating between applicants or
+    // changing a shared ?step= link. Never carry the prior applicant's focus.
+    const task=initialStep?canonicalStaffTask(initialStep):null;
+    const available=task&&(task==="notes"||staffTaskPhase(task))?task:null;
+    setActiveTask(available);
+    setFocusStep(available);
+    setFocusRequest(value=>value+1);
+    setAttentionOrigin(null);
+    setShowFullPathway(false);
+  },[id,initialStep]);
+
   function showOverview(){
     setActiveTask(null);
     setShowFullPathway(false);
