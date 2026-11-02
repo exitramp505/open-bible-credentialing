@@ -201,7 +201,7 @@ export default function InterviewPacketView() {
       <PacketSection title="Doctrinal assessment"><RenderValue value={snapshot.doctrine} /></PacketSection>
       <PacketSection title="Background check review"><RenderValue value={snapshot.backgroundCheck} /></PacketSection>
       <PacketSection title="Divorce & Remarriage review"><RenderValue value={snapshot.divorceRemarriage} /></PacketSection>
-      <PacketSection title="Secular Income Tithe Waiver"><RenderValue value={snapshot.sitWaiver} /></PacketSection>
+
 
       <PacketSection title="Interview preparation">
         {snapshot.interviewPreparation.instructions && <p>{snapshot.interviewPreparation.instructions}</p>}
