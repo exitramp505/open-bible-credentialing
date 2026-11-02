@@ -1,6 +1,7 @@
 import { publicPathwayTitle } from "@shared/public-labels.js";
 import ApplicantFeedback from "../components/ApplicantFeedback";
 import { useEffect, useMemo, useState } from "react";
+import {applicantOverallProgress,applicantProgressForStep,applicantSectionProgress,sectionOpensByDefault} from "@shared/applicant-home-progress.js";
 import { Link, Navigate } from "react-router-dom";
 import {
   getLiveApplicantContext,
@@ -19,6 +20,7 @@ import {
 import { requiresImmigrationUpload } from "../lib/uploadRequirements";
 import {getApplicantSitWaiver,type SitWaiverContext} from "../lib/sitWaiver";
 import {getApplicantApplicationFeeStatus,type ApplicationFeeStatus} from "../lib/applicationFee";
+import {getApplicantUniquelyYou,type UniquelyYouRecord} from "../lib/uniquelyYou";
 import {nativeApplicantStepRoute} from "@shared/pathway-navigation.js";
 import {
   applicantStepPath,
@@ -69,6 +71,8 @@ export default function LiveApplicantHome() {
   const [pathway, setPathway] = useState<ApplicantPathway | null>(null);
   const [fee,setFee] = useState<ApplicationFeeStatus|null>(null);
   const [sitWaiver,setSitWaiver] = useState<SitWaiverContext|null>(null);
+  const [uniquelyYou,setUniquelyYou] = useState<UniquelyYouRecord|null>(null);
+  const [sectionChoices,setSectionChoices] = useState<Record<string,{open:boolean;doneWhenToggled:boolean}>>({});
   const [backgroundBusy, setBackgroundBusy] = useState(false);
   const [backgroundNotice, setBackgroundNotice] = useState("");
   const [loading, setLoading] = useState(true);
@@ -87,7 +91,11 @@ export default function LiveApplicantHome() {
         if (!next) { setError("Your account is signed in, but no active credentialing file is attached to it."); return; }
         setContext(next);
         setBackground(await getApplicantBackgroundCheck());
-        setPathway(await getApplicantPathway());
+        const assignedPathway=await getApplicantPathway();
+        setPathway(assignedPathway);
+        if(assignedPathway?.sections.some(section=>section.steps.some(step=>step.stepKey==="uniquely_you"))){
+          setUniquelyYou(await getApplicantUniquelyYou().catch(()=>null));
+        }
         setFee(await getApplicantApplicationFeeStatus());
         if (next.applicationFormStatus === "submitted") {
           setUploads(await listLiveUploads(next));
@@ -101,6 +109,21 @@ export default function LiveApplicantHome() {
     })();
     return () => { current = false; };
   }, []);
+
+  // Honor manual category choices for this visit, without persisting them across applicants.
+  useEffect(()=>{
+    if(!context?.applicationId)return;
+    try{
+      const stored=JSON.parse(window.sessionStorage.getItem("credentialing:sections:"+context.applicationId)||"{}");
+      setSectionChoices(stored&&typeof stored==="object"&&!Array.isArray(stored)?stored:{});
+    }catch{setSectionChoices({});}
+  },[context?.applicationId]);
+
+  function toggleSection(key:string,expanded:boolean,allDone:boolean){
+    const next={...sectionChoices,[key]:{open:!expanded,doneWhenToggled:allDone}};
+    setSectionChoices(next);
+    try{window.sessionStorage.setItem("credentialing:sections:"+context?.applicationId,JSON.stringify(next));}catch{}
+  }
 
   async function reportBackgroundComplete() {
     setBackgroundBusy(true); setError(""); setBackgroundNotice("");
@@ -125,6 +148,14 @@ export default function LiveApplicantHome() {
   const referencesUnderway = references?.status === "in_progress" || references?.status === "completed";
   const doctrineComplete = doctrine?.attempt?.status === "completed" && ["met_requirement", "resolved_after_red"].includes(doctrine.attempt.resultCode);
   const backgroundComplete = background?.status === "complete";
+  const doctrineSubmitted=Boolean(doctrineComplete||["awaiting_grading","grading_in_progress","referred_to_red"].includes(doctrine?.attempt?.status||""));
+  const progressState={
+    applicationSubmitted:applicationComplete,uploadsComplete:requiredUploadsComplete,
+    referencesUnderway,referencesComplete:referenceComplete&&(!references?.denominationRequired||!!references.denominationSubmitted),
+    doctrineSubmitted,doctrineComplete,sitStatus:sitWaiver?.status||"not_started",
+    feeStatus:fee?.status||"not_reported",backgroundStatus:background?.status||"not_requested",
+    uniquelyYouSubmitted:uniquelyYou?.status==="submitted"
+  };
   // One ordered pathway. Lessons and application requirements live in the
   // same regional Pathway Builder sequence, not in competing checklists.
   const pathwaySections = (pathway?.sections || [])
@@ -152,7 +183,7 @@ export default function LiveApplicantHome() {
 
   const nextAction = applicationIntroComplete && !applicationComplete
     ? { title: "Application for Ministerial Credentials", detail: "You've completed the introduction. Your application is ready to continue.", href: "/me/application", action: "Open application" }
-    : doctrineIntroComplete && (doctrine?.canStart || doctrine?.attempt) && !doctrineComplete
+    : doctrineIntroComplete && (doctrine?.canStart || doctrine?.attempt) && !doctrineSubmitted
       ? { title: "Your doctrinal assessment", detail: "Your preparation is complete. You choose when the three-hour assessment begins.", href: "/me/doctrine", action: "Open assessment" }
     : nextLesson
       ? { title: nextLesson.title, detail: "Continue with your next learning step.", href: applicantStepPath(nextLesson.sectionKey, nextLesson.stepKey), action: "Continue learning" }
@@ -162,46 +193,84 @@ export default function LiveApplicantHome() {
         ? { title: "Upload your documents", detail: "Add the documents needed for your credentialing file.", href: "/me/uploads", action: "Upload documents" }
         : !referencesUnderway
           ? { title: "Invite your references", detail: "Provide the contacts who will submit your ministerial references.", href: "/me/references", action: "Add references" }
-          : doctrine?.canStart && !doctrineComplete
+          : doctrine?.canStart && !doctrineSubmitted
             ? { title: "Your doctrinal assessment", detail: "Continue when you're ready to complete the assessment.", href: "/me/doctrine", action: "View assessment" }
             : background?.status === "requested"
               ? { title: "Your background check", detail: "Your regional credentialing office has requested your background check.", href: "#applicant-background-check", action: "View instructions" }
               : null;
+
+  const progress=applicantOverallProgress(pathwaySections,progressState);
+  const sectionSummaries=pathwaySections.map(section=>({...section,
+    progress:applicantSectionProgress(section.displaySteps,progressState)}));
+  const nextActionSection=nextAction?sectionSummaries.find(section=>
+    section.displaySteps.some(step=>{
+      const href=nativeApplicantStepRoute(step)||applicantStepPath(section.sectionKey,step.stepKey);
+      return href===nextAction.href||(nextAction.href==="#applicant-background-check"&&step.stepType==="background_check");
+    }))?.sectionKey:undefined;
+  const activeSection=nextActionSection
+    ||sectionSummaries.find(section=>section.progress.total>0&&!section.progress.allDone)?.sectionKey
+    ||sectionSummaries.find(section=>!section.progress.allDone)?.sectionKey||null;
 
   return (
     <div className="wrap page-shell page-standard applicant-home-page">
       <header className="page-header applicant-welcome">
         <p className="eyebrow">My credentialing pathway</p>
         <h1>Welcome, {context.name}.</h1>
-        <p className="lede">Your next step is below. Return anytime to continue your credentialing journey.</p>
       </header>
-      {error && <ApplicantFeedback error>{error}</ApplicantFeedback>}
-      {backgroundNotice && <ApplicantFeedback>{backgroundNotice}</ApplicantFeedback>}
+      {error&&<ApplicantFeedback error>{error}</ApplicantFeedback>}
+      {backgroundNotice&&<ApplicantFeedback>{backgroundNotice}</ApplicantFeedback>}
 
-      <section className="applicant-next-card" aria-labelledby="applicant-next-title">
-        <div>
-          <p className="eyebrow">Your next step</p>
-          <h2 id="applicant-next-title">{publicPathwayTitle(nextAction?.title || "Waiting on us")}</h2>
-          <p>{nextAction?.detail || "You've completed the available steps for now. Your credentialing team will be in touch if anything else is needed."}</p>
+      <section className="applicant-overview" aria-label="Your progress and next step">
+        <div className="applicant-overview-progress">
+          <div className="applicant-overview-progress-head">
+            <span>Your progress</span>
+            <strong>{progress.percentage}% <span>complete</span></strong>
+          </div>
+          <progress className="applicant-overview-progress-bar" value={progress.percentage} max={100}
+            aria-label="Your applicant steps completed"/>
         </div>
-        {nextAction && <Link className="btn btn-primary applicant-next-action" to={nextAction.href}>{nextAction.action}<span aria-hidden="true"> →</span></Link>}
+        <div className="applicant-next-card" aria-labelledby="applicant-next-title">
+          <div>
+            <p className="eyebrow">Up next</p>
+            <h2 id="applicant-next-title">{publicPathwayTitle(nextAction?.title||"You're up to date")}</h2>
+            <p>{nextAction?.detail||"Your available steps are done. We'll let you know if anything else needs your attention."}</p>
+          </div>
+          {nextAction&&<Link className="btn btn-primary applicant-next-action" to={nextAction.href}
+            onClick={()=>{
+              if(nextAction.href==="#applicant-background-check"&&nextActionSection){
+                const section=sectionSummaries.find(item=>item.sectionKey===nextActionSection);
+                if(section)toggleSection(section.sectionKey,false,section.progress.allDone);
+              }
+            }}>{nextAction.action}<span aria-hidden="true"> →</span></Link>}
+        </div>
       </section>
 
       {pathwaySections.length > 0
         ? <section className="applicant-learning-group" aria-labelledby="applicant-learning-heading">
           <div className="applicant-group-heading">
             <div>
-              <p className="eyebrow">One journey, step by step</p>
-              <h2 id="applicant-learning-heading">Your credentialing pathway</h2>
+              <h2 id="applicant-learning-heading">Your pathway</h2>
             </div>
           </div>
           <div className="applicant-learning-list">
-            {pathwaySections.map((section) => <section className="card applicant-learning-section" key={section.sectionKey}>
-              <div className="applicant-learning-header">
-                <h3>{publicPathwayTitle(section.title)}</h3>
-                {section.description && <p>{section.description}</p>}
-              </div>
-              <div className="applicant-lesson-list">
+            {sectionSummaries.map((section)=>{
+              const expanded=sectionOpensByDefault(section.sectionKey,activeSection,section.progress,sectionChoices[section.sectionKey]);
+              const done=section.progress.allDone;
+              const summary=section.progress.total===0?"View requirements":section.progress.allFinished?"Completed"
+                :done?"Your steps done · Awaiting review":`${section.progress.done} of ${section.progress.total} done`;
+              const panelId="applicant-section-"+section.sectionKey.replace(/[^a-z0-9_-]/gi,"-");
+              return <section className={"card applicant-learning-section"+(done?" section-done":"")} key={section.sectionKey}>
+                <button type="button" className="applicant-learning-header applicant-learning-toggle"
+                  aria-expanded={expanded} aria-controls={panelId}
+                  onClick={()=>toggleSection(section.sectionKey,expanded,done)}>
+                  <span className={"applicant-section-mark"+(done?" is-done":"")} aria-hidden="true">{done?"✓":""}</span>
+                  <span className="applicant-section-info">
+                    <h3>{publicPathwayTitle(section.title)}</h3>
+                    <small>{summary}</small>
+                  </span>
+                  <span className={"applicant-section-chevron"+(expanded?" expanded":"")} aria-hidden="true">⌄</span>
+                </button>
+                {expanded&&<div className="applicant-lesson-list" id={panelId}>
                 {section.displaySteps.map((step,index)=>{
                   const nativeRoute = nativeApplicantStepRoute(step);
                   const isNext = nextLesson?.sectionKey===section.sectionKey && nextLesson.stepKey===step.stepKey;
@@ -244,22 +313,24 @@ export default function LiveApplicantHome() {
                     ? {blocked:false,complete:step.complete,status:step.complete?"Completed":"Available",action:"Open"}
                     : null;
                   const complete = Boolean(workflow?.complete||(!workflow&&step.complete));
-                  const action = workflow?.action||(step.complete?"Review":isNext?"Continue":"Open lesson");
+                  const stepProgress=applicantProgressForStep(step,progressState);
+                  const submitted=!complete&&stepProgress.counted&&stepProgress.done;
+                  const action = workflow?.action||(step.complete?"Review":submitted?"Review submission":isNext?"Continue":"Open lesson");
                   const description = nativeRoute==="/me/references"&&references?.denominationRequired
                     ? references.denominationSubmitted?"Additional denomination verification received":"Additional denomination verification required"
                     : nativeRoute==="/me/uploads"&&applicationComplete&&!requiredUploadsComplete
                       ? uploadLabels.filter((item)=>!uploadKinds.has(item.kind)).map((item)=>item.label).join(" · ")
                       : undefined;
                   const content = <>
-                    <span className="applicant-lesson-icon" aria-hidden="true">{complete?"✓":index+1}</span>
+                    <span className="applicant-lesson-icon" aria-hidden="true">{complete||submitted?"✓":index+1}</span>
                     <span className="applicant-lesson-name">
                       <strong>{publicPathwayTitle(step.title)}</strong>
-                      <small>{workflow?.status||(step.complete?"Completed":isNext?"Up next":"Ready to explore")}</small>
+                      <small>{workflow?.status||(step.stepKey==="uniquely_you"&&submitted?"Submitted for review":step.complete?"Completed":isNext?"Up next":"Ready to explore")}</small>
                       {description&&<small className="applicant-lesson-description">{description}</small>}
                     </span>
                     <span className="applicant-lesson-link" aria-hidden="true">{workflow?.blocked?"Not yet available":action}{!workflow?.blocked&&<span> →</span>}</span>
                   </>;
-                  const className="applicant-lesson-row"+(complete?" completed":"")+(isNext?" next":"")+(workflow?.blocked?" blocked":"");
+                  const className="applicant-lesson-row"+(complete?" completed":submitted?" submitted":"")+(isNext?" next":"")+(workflow?.blocked?" blocked":"");
                   if(isBackground) return <details id="applicant-background-check" className="applicant-workflow-details" key={step.stepKey}>
                     <summary className={className}>{content}</summary>
                     <div className="applicant-workflow-details-body">
@@ -283,8 +354,9 @@ export default function LiveApplicantHome() {
                         to={nativeRoute||applicantStepPath(section.sectionKey,step.stepKey)}
                         aria-label={action+": "+publicPathwayTitle(step.title)}>{content}</Link>;
                 })}
-              </div>
-            </section>)}
+              </div>}
+              </section>;
+            })}
           </div>
           {context.divorceRemarriage.length>0&&<aside className="applicant-private-review">
             <h3>Regional review</h3>
