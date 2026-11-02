@@ -7,6 +7,31 @@ import {referenceAttentionState} from './reference-review.js';
 
 export const STAFF_PHASE_KEYS=["entry","requirements","interview","regional","national"];
 
+/** Progress badges describe existing recorded workflow, not a new approval. */
+export function adminPhaseVisualState(phaseKey,workflowState,entryRequirementsComplete=false) {
+  const index=STAFF_PHASE_KEYS.indexOf(phaseKey);
+  if(index<0)return "upcoming";
+  if(["declined","withdrawn","archived"].includes(workflowState))return "upcoming";
+  if(workflowState==="credentialed")return "complete";
+  if(index===0&&entryRequirementsComplete)return "complete";
+  const activeIndex=adminPhaseIndex(workflowState);
+  return index<activeIndex?"complete":index===activeIndex?"current":"upcoming";
+}
+
+/** A collapsed requirement group is green only if every tracked requirement
+ * has an explicit completed/waived outcome. Missing data stays incomplete. */
+export function adminRequirementGroupVisualState(statusTones,phaseAlreadyComplete=false){
+  if(!Array.isArray(statusTones)||!statusTones.length)return phaseAlreadyComplete?"complete":"upcoming";
+  const satisfied=tone=>tone==="complete"||tone==="not-required";
+  // Do not keep a green section badge after a reviewer reopens a requirement.
+  if(phaseAlreadyComplete&&!statusTones.some(tone=>tone==="attention"||tone==="active"))
+    return "complete";
+  if(statusTones.every(satisfied))return "complete";
+  if(statusTones.some(tone=>satisfied(tone)||tone==="attention"||tone==="active"))
+    return "current";
+  return "upcoming";
+}
+
 export function adminPhaseIndex(state) {
   if(["draft_intake","awaiting_routing","awaiting_district_review","awaiting_red_review","red_exception_review","invited"].includes(state))return 0;
   if(["active_pathway","awaiting_staff_review","background_check"].includes(state))return 1;
