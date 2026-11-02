@@ -68,6 +68,14 @@ export default function DRCaseWorkspace({item,context,mode,onChanged}:{
   }),[item.id]);
   useEffect(()=>()=>{if(saver.dirty())void saver.flush().catch(()=>{});saver.destroy();},[saver]);
   useEffect(()=>{setAssignee(item.assignedId||"");},[item.assignedId]);
+  useEffect(()=>{
+    // Reflect RED requests and completed interview data after server refresh,
+    // but never replace locally edited text that is still being saved.
+    if(saver.dirty())return;
+    setPayload({...emptyDRPayload(),...item.interviewPayload});
+    const source=item.interviewPayload?.marriages?.length?item.interviewPayload.marriages:item.marriages;
+    setMarriages(source?.length?source.map(row=>({...emptyDRMarriage(),...row})):[emptyDRMarriage()]);
+  },[item.status,item.updatedAt,saver]);
 
   function updatePayload(key:keyof DRPayload,value:string){
     const next={...payload,[key]:value};
