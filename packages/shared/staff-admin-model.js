@@ -1,3 +1,5 @@
+import {referenceAttentionState} from './reference-review.js';
+
 /**
  * Administrative presentation rules. These are display-only; authorization and
  * credential progression remain enforced on the server.
@@ -48,38 +50,165 @@ export function requirementGroupForStep(step) {
   return REQUIREMENT_GROUPS.find(x=>x.steps.includes(step))?.key||null;
 }
 
-/** Multiple actionable issues can coexist. Never conflate submitted with verified. */
-export function staffApplicantAttention(row,references=[],primary=null,externalVerifications=[]) {
+/** Only steps with a real review, contact or verification workspace can appear in
+ * the action list. Unimplemented future milestones stay in the timeline. */
+export const ACTIONABLE_STAFF_STEPS=new Set([
+  "routing","district-review","red-intake","doctrine","sit","background",
+  "packet","schedule","interview","interview-report"
+]);
+
+export const EXTERNAL_ACTION_STEPS=new Set([
+  "application","uploads","education","pathways-intro","orientation",
+  "regional-orientation","uniquely-you"
+]);
+
+const DR_FINISHED=new Set(["resolved_approved","cancelled"]);
+const DR_CASE_ACTION={
+  required:"Assign interviewer",
+  awaiting_assignment:"Assign interviewer",
+  interview_assigned:"Complete interview",
+  interview_in_progress:"Finish interview",
+  clarification_requested:"Complete requested clarification",
+  awaiting_red_review:"RED recommendation needed",
+  board_ready:"Record separate D&R Board vote",
+  board_scheduled:"Record separate D&R Board vote",
+  regional_action_complete:"Complete remaining D&R action",
+  additional_action_required:"RED/Board follow-up required",
+  resolved_not_approved:"Board did not approve — leadership follow-up"
+};
+
+/** Short, actionable status for D&R. Avoid showing the same prior-marriage
+ * exception twice or suggesting that a Board vote is an interview step. */
+export function drAttentionSummary(row,cases=null) {
+  const known=Array.isArray(cases);
+  const active=known?cases.filter(item=>!DR_FINISHED.has(item.status)):[];
+  const count=known?active.length:Number(row.drOpenCount||0);
+  if(!count)return null;
+  if(!known)return {
+    step:"dr",title:count+" D&R case"+(count===1?" needs":"s need")+" review",
+    detail:"Open the assigned interview and RED/Board review to see the next action.",
+    owner:"Assigned interviewer / RED"
+  };
+  const boardOnly=active.every(item=>["board_ready","board_scheduled"].includes(item.status));
+  const blocked=active.some(item=>item.status==="resolved_not_approved");
+  const description=active.map(item=>
+    (item.subjectType==="spouse"?"Spouse":"Applicant")+": "+
+    (DR_CASE_ACTION[item.status]||"Review case status")
+  ).join(" · ");
+  return {
+    step:boardOnly||blocked&&active.length===1?"dr-board":"dr",
+    title:blocked?"D&R decision requires leadership follow-up":
+      count+" D&R case"+(count===1?" needs":"s need")+" action",
+    detail:description,
+    owner:boardOnly?"RED / Regional Board":blocked?"Regional Executive Director":"Assigned interviewer / RED"
+  };
+}
+
+/**
+ * Multiple actionable issues can coexist, but completed reviews, passive
+ * waiting, duplicated exceptions, and generic placeholders must not be shown
+ * as unresolved staff work.
+ *
+ * extras.drCases may be null when the viewer cannot access confidential D&R
+ * detail, in which case the queue's aggregate count is used safely instead.
+ */
+export function staffApplicantAttention(row,references=[],primary=null,externalVerifications=[],extras={}) {
   const items=[];
   const add=(key,step,title,detail,owner="Regional staff")=>{
-    if(!items.some(x=>x.key===key))items.push({key,step,title,detail,owner});
+    if(!items.some(item=>item.key===key))
+      items.push({key,step,title,detail,owner});
   };
+  if(["declined","withdrawn","archived","credentialed"].includes(row.workflowState))return items;
+
   if(["awaiting_grading","grading_in_progress"].includes(row.doctrineStatus))
-    add("doctrine","doctrine","Doctrine essays await grading","Open the submitted essays and complete scoring","Doctrinal reviewer");
+    add("doctrine","doctrine","Doctrine essays need grading",
+      "Score each essay, then select Finalize doctrine grading.","Doctrinal reviewer");
   if(row.doctrineStatus==="referred_to_red")
-    add("doctrine-red","doctrine","Doctrine requires RED review","A doctrinal decision is outstanding","Regional Executive Director");
-  const flagged=references.filter(r=>r.status==="submitted"&&r.flags&&Object.values(r.flags).some(Boolean));
-  if(flagged.length)add("reference-flags","references",flagged.length+" reference"+(flagged.length===1?" needs":"s need")+" attention",
-    "Review the concerns in the confidential responses","Authorized credentialing staff");
-  const pending=references.filter(r=>["queued","sent","delivered","opened","expired","delivery_failed"].includes(r.status));
-  if(pending.length)add("reference-pending","references",pending.length+" reference"+(pending.length===1?" is":"s are")+" outstanding",
-    "Waiting for requested references","Applicant / references");
-  if(row.sitWaiverStatus==="submitted")
-    add("sit","sit","SIT waiver needs a decision","Submitted waiver awaiting staff review","Regional Executive Director");
-  if(["report_received","follow_up_required","applicant_reported_complete","under_review"].includes(row.backgroundStatus))
-    add("background","background","Background check needs review","Restricted details remain in the authorized review panel","Regional staff");
-  if(Number(row.drOpenCount)>0)
-    add("dr","dr","Conditional D&R review is open","Handle separately from the credential vote","Authorized regional staff");
-  if(row.hasOpenException)add("exception","red-intake","Regional exception is open","Regional review may be required","Regional Executive Director");
-  for(const record of externalVerifications){
-    if(record.status!=="needs_follow_up")continue;
-    const labels={"pathways-intro":"Pathway introduction","education":"Educational requirements","orientation":"New Ministers Orientation",
-      "regional-orientation":"Regional orientation","uniquely-you":"Uniquely You profile",
-      "application":"Ministerial application","uploads":"Applicant uploads"};
-    add("external-"+record.key,record.key,(labels[record.key]||"External requirement")+" needs follow-up",
-      "Staff recorded a follow-up concern","Regional credentialing staff");
+    add("doctrine-red","doctrine","Doctrine decision requires RED review",
+      "Review the assessment and record the RED decision.","Regional Executive Director");
+
+  // Respect saved confidential decisions. A flag is historical evidence, not
+  // necessarily an open action after the reviewer records no further action.
+  const openReferences=references.filter(ref=>
+    ref.status==="submitted" && referenceAttentionState(ref).needsAction);
+  if(openReferences.length){
+    const notReviewed=openReferences.filter(ref=>!ref.review?.disposition).length;
+    const title=openReferences.length+" reference"+(openReferences.length===1?" needs":"s need")+
+      (notReviewed?" review":" follow-up");
+    add("reference-flags","references",title,
+      notReviewed?
+        "Open the confidential concern and record a review decision.":
+        "Complete the recorded follow-up or update the review decision.",
+      "Authorized credentialing staff");
   }
-  if(primary&&primary.attention!=="complete"&&primary.attention!=="closed"&&!items.some(x=>x.step===primary.step))
-    add("next",primary.step,primary.label,"Current next step",primary.owner);
+
+  // Sent/opened requests are waiting on the reference, not an unresolved staff
+  // task. Only failed/expired delivery warrants a new contact action.
+  const failed=references.filter(ref=>["expired","delivery_failed"].includes(ref.status));
+  if(failed.length)
+    add("reference-delivery","references",
+      failed.length+" reference request"+(failed.length===1?" needs":"s need")+" resending",
+      "Contact the applicant to resend or replace the failed request from their References step.",
+      "Applicant / credentialing staff");
+
+  if(row.sitWaiverStatus==="submitted")
+    add("sit","sit","SIT waiver awaits RED decision",
+      "Review the submitted waiver and record the regional decision.","Regional Executive Director");
+
+  // Do not tell staff to complete a check before the provider report exists.
+  if(["report_received","follow_up_required"].includes(row.backgroundStatus))
+    add("background","background","Background check needs a decision",
+      "Review the restricted report, then record completion or required follow-up.",
+      "Authorized regional staff");
+
+  const dr=drAttentionSummary(row,extras.drCases);
+  if(dr)add("dr",dr.step,dr.title,dr.detail,dr.owner);
+
+  // The previous-marriage intake exception is handled by the D&R case and must
+  // not appear again as a mysterious additional regional exception.
+  // Intake routing/review itself can still be an actionable exception step.
+  if(row.hasOpenException&&row.workflowState==="awaiting_routing")
+    add("exception-routing","routing","Route the intake exception",
+      "Choose a district and select Send to RED exception review.",
+      "Regional credentialing staff");
+  if(row.hasOpenException&&row.workflowState==="red_exception_review")
+    add("exception-intake","red-intake","RED intake exception needs a decision",
+      "Review Getting Acquainted and approve or decline the intake.",
+      "Regional Executive Director");
+
+  const externalNames={
+    "pathways-intro":"Pathway introduction","education":"Educational requirements",
+    "orientation":"New Ministers Orientation","regional-orientation":"Regional orientation",
+    "uniquely-you":"Uniquely You profile","application":"Ministerial application",
+    "uploads":"Applicant uploads"
+  };
+  for(const record of externalVerifications){
+    if(record.status!=="needs_follow_up"||!EXTERNAL_ACTION_STEPS.has(record.key))continue;
+    add("external-"+record.key,record.key,
+      (externalNames[record.key]||"External verification")+" needs follow-up",
+      "Review the recorded issue and save a new verification decision.",
+      "Regional credentialing staff");
+  }
+
+  // A next-action shortcut belongs in this list only if staff can actually
+  // perform it in the target panel. Generic "Continue pathway", pending
+  // applicant work, and future/unimplemented vote steps are not alerts.
+  if(primary?.attention==="staff"&&ACTIONABLE_STAFF_STEPS.has(primary.step)&&
+    !items.some(item=>item.step===primary.step)){
+    const instructions={
+      routing:"Choose the district and route the applicant.",
+      "district-review":"Review Getting Acquainted, then record the District Director decision.",
+      "red-intake":"Review intake details, then approve and invite or decline.",
+      doctrine:"Open the doctrinal assessment and record the pending decision.",
+      sit:"Open the waiver and record the RED decision.",
+      background:"Review the background check and record the next action.",
+      packet:"Review the applicant file and build the interview packet.",
+      schedule:"Open the interview workspace and arrange the interview.",
+      interview:"Open the interview workspace and complete the next step.",
+      "interview-report":"Open the interview workspace and complete the official report."
+    };
+    add("next",primary.step,primary.label,
+      instructions[primary.step]||"Open the assigned task.",primary.owner);
+  }
   return items;
 }
