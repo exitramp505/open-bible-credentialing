@@ -271,3 +271,47 @@
   .reference-review-options { grid-template-columns:1fr; }
   .reference-attention-decision { padding:var(--obe-space-3); }
 }
+
+
+/* Divorce & Remarriage: separate applicant/spouse cases with actions exactly
+   where staff need them. Sensitive narrative remains in authenticated views. */
+.dr-workspace{display:grid;gap:12px}
+.dr-workflow-help{margin:0;font-size:var(--obe-type-body-sm)}
+.dr-case{border:1px solid var(--obe-line-strong);border-radius:var(--obe-radius-control);background:var(--obe-paper);padding:var(--obe-space-4);min-width:0}
+.dr-case-header{display:flex;justify-content:space-between;align-items:flex-start;flex-wrap:wrap;gap:12px;padding-bottom:12px;border-bottom:1px solid var(--obe-line)}
+.dr-case-header>div{display:grid;gap:4px;min-width:0}
+.dr-case-header strong{color:var(--obe-navy);font-size:var(--obe-type-body)}
+.dr-case-header span:not(.dr-case-state){color:var(--obe-muted);font-size:var(--obe-type-caption);overflow-wrap:anywhere}
+.dr-case-state{border:1px solid var(--obe-line-strong);border-radius:999px;padding:5px 10px;color:var(--obe-navy);background:var(--obe-cream);font-size:var(--obe-type-caption);font-weight:750}
+.dr-case-state.complete{background:var(--obe-complete-soft);color:var(--obe-complete);border-color:var(--obe-complete-border)}
+.dr-case-state.ready{background:var(--obe-gold-soft);color:var(--obe-navy)}
+.dr-case-next,.dr-admin-tools,.dr-form-footer,.dr-assign-controls,.dr-reassign{margin-top:12px}
+.dr-case-next,.dr-form-footer{display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:12px}
+.dr-case-next>span{font-weight:650;font-size:var(--obe-type-body-sm)}
+.dr-case .btn{min-height:40px;padding:9px 16px;font-size:var(--obe-type-body-sm)}
+.dr-admin-tools{display:flex;align-items:center;gap:10px;flex-wrap:wrap}
+.dr-reassign summary{cursor:pointer;color:var(--obe-navy);font-weight:700;font-size:var(--obe-type-body-sm)}
+.dr-assign-controls{display:flex;align-items:end;flex-wrap:wrap;gap:12px}
+.dr-assign-controls>label{min-width:min(100%,250px)}
+.dr-case h4{font-size:var(--obe-type-body);color:var(--obe-navy);margin:18px 0 10px}
+.dr-two-columns{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));column-gap:14px;row-gap:8px}
+.dr-field{display:block;color:var(--obe-ink);font-weight:650;font-size:var(--obe-type-body-sm);margin:10px 0}
+.dr-field input,.dr-field select,.dr-field textarea,.dr-assign-controls select{display:block;width:100%;max-width:100%;margin-top:5px;font:inherit;font-weight:400;min-height:40px;padding:9px 11px}
+.dr-field textarea{min-height:90px;resize:vertical}
+.dr-interview-form,.dr-red-form,.dr-board-form{margin-top:14px;padding-top:12px;border-top:1px solid var(--obe-line)}
+.dr-interview-form>.muted,.dr-board-form>.muted{font-size:var(--obe-type-body-sm)}
+.dr-marriage{border:1px solid var(--obe-line);border-radius:10px;padding:13px;margin:12px 0}
+.dr-marriage legend{font-weight:750;color:var(--obe-navy);padding:0 6px}
+.dr-next-instruction{color:var(--obe-muted);font-size:var(--obe-type-body-sm)}
+.dr-clarification{background:var(--obe-gold-soft);padding:12px;border-radius:10px;overflow-wrap:anywhere}
+.dr-save-error{color:#b42318}
+.dr-notice{color:var(--obe-complete);font-weight:650;font-size:var(--obe-type-body-sm);margin:10px 0}
+.dr-history{margin-top:12px;padding-top:10px;border-top:1px solid var(--obe-line)}
+.dr-history summary{cursor:pointer;font-weight:700;color:var(--obe-navy)}
+.dr-history p{white-space:pre-wrap;overflow-wrap:anywhere}
+@media(max-width:650px){
+  .dr-two-columns{grid-template-columns:minmax(0,1fr)}
+  .dr-case{padding:12px}
+  .dr-assign-controls{align-items:stretch}
+  .dr-assign-controls>label{width:100%}
+}
