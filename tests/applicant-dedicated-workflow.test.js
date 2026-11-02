@@ -31,7 +31,7 @@ test("dedicated applicant file shows multiple attention items and direct navigat
   assert.match(page,/staff-applicant-attention/);
   assert.match(page,/staffApplicantAttention/);
   assert.match(page,/focusStep/);
-  assert.match(page,/focusTask\(item\.step\)/);
+  assert.match(page,/focusTask\(item\.step,true\)/);
 });
 
 test("timeline contains five subtle ordered phases",()=>{

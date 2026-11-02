@@ -227,13 +227,14 @@ function PlanEditor({
   </div>;
 }
 
-export default function InterviewWorkspacePanel({ applicationId }: { applicationId: string }) {
+export default function InterviewWorkspacePanel({ applicationId,onChanged }: { applicationId: string;onChanged?:()=>void|Promise<void> }) {
   const [context,setContext] = useState<StaffInterviewWorkspaceContext | null>(null);
   const [schedule,setSchedule] = useState<ScheduleDraft | null>(null);
   const [loading,setLoading] = useState(true);
   const [busy,setBusy] = useState("");
   const [error,setError] = useState("");
   const [notice,setNotice] = useState("");
+  async function notifyParent(){try{await onChanged?.();}catch{}}
 
   async function load() {
     const next = await getStaffInterviewWorkspace(applicationId);
@@ -271,6 +272,7 @@ export default function InterviewWorkspacePanel({ applicationId }: { application
       };
       const workspace = await saveStaffInterviewSchedule(applicationId,payload);
       replaceWorkspace(workspace);
+      void notifyParent();
       setNotice(workspace.session?.status === "scheduled" ? "Interview schedule saved." : "Interview details saved. Confirm the committee roster to make the schedule active.");
     } catch (err) { setError(err instanceof Error ? err.message : "Could not save the interview schedule."); }
     finally { setBusy(""); }
@@ -281,6 +283,7 @@ export default function InterviewWorkspacePanel({ applicationId }: { application
     try {
       const workspace=await saveStaffInterviewApplicantPrep(applicationId,{ [key]:value });
       replaceWorkspace(workspace);
+      void notifyParent();
     } catch (err) { setError(err instanceof Error ? err.message : "Could not update applicant preparation."); }
     finally { setBusy(""); }
   }
@@ -290,6 +293,7 @@ export default function InterviewWorkspacePanel({ applicationId }: { application
     try {
       const workspace=await updateStaffInterviewChecklist(applicationId,key,value);
       replaceWorkspace(workspace);
+      void notifyParent();
     } catch (err) { setError(err instanceof Error ? err.message : "Could not update the interview checklist."); }
     finally { setBusy(""); }
   }
@@ -300,6 +304,7 @@ export default function InterviewWorkspacePanel({ applicationId }: { application
       const workspace=await saveStaffInterviewQuestionPlan(applicationId,assignments);
       replaceWorkspace(workspace);
       setNotice("Interview question plan saved.");
+      void notifyParent();
     } catch (err) {
       setError(err instanceof Error ? err.message : "Could not save the interview question plan.");
       throw err;
@@ -314,6 +319,7 @@ export default function InterviewWorkspacePanel({ applicationId }: { application
       replaceWorkspace(workspace);
       setNotice("Interview workspace is now in progress.");
       await load();
+      void notifyParent();
     } catch (err) { setError(err instanceof Error ? err.message : "Could not start the interview."); }
     finally { setBusy(""); }
   }
@@ -325,6 +331,7 @@ export default function InterviewWorkspacePanel({ applicationId }: { application
       const workspace=await completeStaffInterviewDiscussion(applicationId);
       replaceWorkspace(workspace);
       setNotice("Interview discussion complete. Official Interview Report is still pending.");
+      void notifyParent();
     } catch (err) { setError(err instanceof Error ? err.message : "Could not complete the interview discussion."); }
     finally { setBusy(""); }
   }

@@ -8,7 +8,7 @@ test("staff applicant overview shows a compact multi-issue summary with direct t
   assert.match(file,/staffApplicantAttention\(row,references,next,external,\{drCases\}\)/);
   assert.match(file,/getStaffApplicantReferences\(id\)/);
   assert.match(file,/staff-applicant-attention/);
-  assert.match(file,/focusTask\(item\.step\)/);
+  assert.match(file,/focusTask\(item\.step,true\)/);
   assert.match(file,/Staff notes/);
   assert.match(file,/ApplicantPortrait/);
   assert.doesNotMatch(file,/<small>Do next<\/small>/);

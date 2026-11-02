@@ -3,8 +3,9 @@ import {Link,Navigate,useParams,useSearchParams} from "react-router-dom";
 import {getLiveAuthSession} from "../lib/liveApplicant";
 import {getLiveStaffContext,type LiveStaffContext,type StaffReferenceRow,getStaffApplicantReferences} from "../lib/references";
 import {getStaffApplicantQueue,getStaffApplicant,type LiveStaffApplicantRow,type LiveStaffApplicant} from "../lib/staffApplicants";
-import {actionAttentionLabel,credentialingProgress,nextApplicantAction,prettyWorkflow} from "../lib/credentialingProgress";
+import {credentialingProgress,nextApplicantAction,prettyWorkflow} from "../lib/credentialingProgress";
 import {staffApplicantAttention} from "@shared/staff-admin-model.js";
+import {staffAttentionWorklists,applicantWaitingItems,canonicalStaffTask} from "@shared/staff-task-focus.js";
 import {getDRContext,type DRCase} from "../lib/drWorkflow";
 import ApplicantCredentialingTimeline from "./ApplicantCredentialingTimeline";
 import CredentialingPhaseTrack from "./CredentialingPhaseTrack";
@@ -29,10 +30,26 @@ export default function StaffApplicantPage(){
   const [focusStep,setFocusStep]=useState<string|null>(null);
   const [focusRequest,setFocusRequest]=useState(0);
   const [showAllAttention,setShowAllAttention]=useState(false);
+  const [referencesLoaded,setReferencesLoaded]=useState(false);
+  const [activeTask,setActiveTask]=useState<string|null>(()=>initialStep?canonicalStaffTask(initialStep):null);
+  const [showFullPathway,setShowFullPathway]=useState(false);
+  const [attentionOrigin,setAttentionOrigin]=useState<string|null>(null);
 
-  function focusTask(step:string) {
-    setFocusStep(step);
+  function focusTask(step:string,fromAttention=false) {
+    const task=canonicalStaffTask(step);
+    setActiveTask(task);
+    setShowFullPathway(false);
+    setAttentionOrigin(fromAttention?task:null);
+    setFocusStep(task);
     setFocusRequest(value=>value+1);
+    // Keep the applicant header visible and avoid scrolling into a 38-step list.
+    requestAnimationFrame(()=>window.scrollTo({top:0,behavior:"smooth"}));
+  }
+  function showOverview(){
+    setActiveTask(null);
+    setShowFullPathway(false);
+    setAttentionOrigin(null);
+    setFocusStep(null);
   }
   async function refresh(){
     setRefreshing(true);
@@ -51,9 +68,9 @@ export default function StaffApplicantPage(){
         setError("Could not refresh the applicant status. Try Refresh again.");
       }
       if(refs.status==="fulfilled"){
-        setReferences(refs.value);setReferencesError("");
+        setReferences(refs.value);setReferencesLoaded(true);setReferencesError("");
       }else{
-        setReferences([]);
+        setReferences([]);setReferencesLoaded(false);
         setReferencesError("Reference review status could not be refreshed.");
       }
       if(verifications.status==="fulfilled")setExternal(verifications.value);
@@ -80,8 +97,8 @@ export default function StaffApplicantPage(){
         setRow(rows.find(item=>item.applicationId===id)||null);
         void getStaffApplicant(id).then(detail=>{if(current)setDetails(detail);}).catch(()=>undefined);
         void getStaffApplicantReferences(id).then(refs=>{
-          if(current){setReferences(refs);setReferencesError("");}
-        }).catch(err=>{if(current)setReferencesError(err instanceof Error?err.message:"Reference details unavailable.");});
+          if(current){setReferences(refs);setReferencesLoaded(true);setReferencesError("");}
+        }).catch(err=>{if(current){setReferencesLoaded(false);setReferencesError(err instanceof Error?err.message:"Reference details unavailable.");}});
         void getStaffExternalVerifications(id).then(records=>{if(current)setExternal(records);}).catch(()=>undefined);
         void getDRContext(id).then(context=>{if(current)setDrCases(context.cases);})
           .catch(()=>{if(current)setDrCases(null);});
@@ -95,8 +112,15 @@ export default function StaffApplicantPage(){
   const progress=useMemo(()=>row?credentialingProgress(row):null,[row]);
   const next=useMemo(()=>row?nextApplicantAction(row):null,[row]);
   const attention=useMemo(()=>row?staffApplicantAttention(row,references,next,external,{drCases}):[],[row,references,next,external,drCases]);
-  const visibleAttention=showAllAttention?attention:attention.slice(0,4);
-  const attentionLabel=next?actionAttentionLabel(next.attention):null;
+  const worklists=useMemo(()=>row?staffAttentionWorklists(attention,staff,row,{drCases}):{mine:[],others:[]},
+    [attention,staff,row,drCases]);
+  const waiting=useMemo(()=>row?applicantWaitingItems(row,references,referencesLoaded):[],
+    [row,references,referencesLoaded]);
+  const mine=showAllAttention?worklists.mine:worklists.mine.slice(0,4);
+  const others=showAllAttention?worklists.others:worklists.others.slice(0,3);
+  const currentRequiresAction=attention.some(item=>canonicalStaffTask(item.step)===activeTask);
+  const taskJustResolved=Boolean(activeTask&&attentionOrigin===activeTask&&!currentRequiresAction&&!refreshing);
+  const nextMine=worklists.mine.find(item=>canonicalStaffTask(item.step)!==activeTask)||null;
 
   if(!signedIn)return <Navigate to="/login" replace/>;
   if(staff===undefined||row===undefined)return <div className="wrap page-shell page-workspace"><p className="muted">Loading credentialing file…</p></div>;
@@ -124,61 +148,106 @@ export default function StaffApplicantPage(){
         </div>
       </div>
       <div className="applicant-status-stack">
-        {attentionLabel&&next&&<span className={"attention-pill "+next.attention}>{attentionLabel}</span>}
         <div className="progress-num"><span>Status</span>{prettyWorkflow(row.workflowState)}</div>
       </div>
     </div>
 
     {error&&<div className="errors">{error}</div>}
 
-    {progress&&<section className="applicant-file-progress staff-overview-progress" aria-label={"Credentialing progress: phase "+progress.phaseNumber+" of 5"}>
-      <CredentialingPhaseTrack progress={progress}/>
-      <div className="applicant-file-progress-copy">
-        <div><strong>{progress.completed?"Credentialing complete":"Current: "+progress.phaseLabel}</strong><span>{progress.completed?"All five stages complete":"Stage "+progress.phaseNumber+" of 5"}</span></div>
-      </div>
-    </section>}
+    {activeTask?<section className="staff-focus-heading" aria-label="Focused credentialing task">
+      <button type="button" className="back-link staff-focus-back" onClick={showOverview}>← Back to applicant overview</button>
+      <p className="muted">One task at a time. The full credentialing record remains available from the overview.</p>
+      {taskJustResolved&&<div className="staff-focus-completed" role="status">
+        <strong>This item no longer requires attention.</strong>
+        <div className="actions">
+          {nextMine&&<button className="btn btn-primary" type="button"
+            onClick={()=>focusTask(nextMine.step,true)}>Next: {nextMine.title}</button>}
+          <button className="btn btn-secondary" type="button" onClick={showOverview}>Return to overview</button>
+        </div>
+      </div>}
+    </section>:<>
+      {progress&&<section className="applicant-file-progress staff-overview-progress" aria-label={"Credentialing progress: phase "+progress.phaseNumber+" of 5"}>
+        <CredentialingPhaseTrack progress={progress}/>
+        <div className="applicant-file-progress-copy">
+          <div><strong>{progress.completed?"Credentialing complete":"Current: "+progress.phaseLabel}</strong><span>{progress.completed?"All five stages complete":"Stage "+progress.phaseNumber+" of 5"}</span></div>
+        </div>
+      </section>}
 
-    {attention.length>0?
-      <section className="staff-applicant-attention" aria-label="Items requiring attention">
+      {attention.length>0&&<section className="staff-applicant-attention" aria-label="Applicant action queue">
         <div className="staff-applicant-attention-title">
           <div className="staff-applicant-attention-heading">
-            <h2>Needs attention <span>{attention.length}</span></h2>
+            <h2>Tasks requiring attention <span>{attention.length}</span></h2>
             <button type="button" className="link" disabled={refreshing} onClick={()=>void refresh()}>
               {refreshing?"Refreshing…":"Refresh"}
             </button>
           </div>
-          <p className="muted">Decisions still needing action, with the owner and a direct link to the task.</p>
+          <p className="muted">Select a task to work on it without opening the entire pathway.</p>
         </div>
-        <div className="staff-attention-list">
-          {visibleAttention.map(item=><button type="button" className="staff-attention-row" key={item.key}
-            onClick={()=>focusTask(item.step)}>
-            <span className="staff-attention-dot" aria-hidden="true"></span>
-            <span className="staff-attention-main"><strong>{item.title}</strong><small>{item.detail}</small></span>
-            <span className="staff-attention-owner">{item.owner}</span>
-            <span className="staff-attention-arrow" aria-hidden="true">›</span>
-          </button>)}
-        </div>
-        {attention.length>4&&<button className="staff-attention-more" type="button" onClick={()=>setShowAllAttention(x=>!x)}>
-          {showAllAttention?"Show fewer":"Show "+(attention.length-4)+" more"}
-        </button>}
-      </section>:null}
-    {referencesError&&<p className="muted staff-overview-caveat" role="status">{referencesError} Refresh to retry; other statuses remain visible.</p>}
-    {Boolean(details?.history?.length)&&<details className="staff-recent-activity">
-      <summary>Recent activity <small>{details?.history?.length||0} events</small></summary>
-      <ol>{[...(details?.history||[])].sort((a,b)=>new Date(b.at).getTime()-new Date(a.at).getTime())
-        .slice(0,6).map((event,index)=><li key={event.at+"-"+index}>
-          <span>{prettyWorkflow(event.action).replace(/^Red /,"RED ")}</span>
-          <time dateTime={event.at}>{new Date(event.at).toLocaleString()}</time>
-        </li>)}</ol>
-    </details>}
+        {worklists.mine.length>0&&<div className="staff-attention-section">
+          <h3>Your next actions <span>{worklists.mine.length}</span></h3>
+          <div className="staff-attention-list">
+            {mine.map(item=><button type="button" className="staff-attention-row" key={item.key}
+              onClick={()=>focusTask(item.step,true)}>
+              <span className="staff-attention-dot" aria-hidden="true"></span>
+              <span className="staff-attention-main"><strong>{item.title}</strong><small>{item.detail}</small></span>
+              <span className="staff-attention-owner">{item.owner}</span>
+              <span className="staff-attention-arrow" aria-hidden="true">›</span>
+            </button>)}
+          </div>
+        </div>}
+        {worklists.others.length>0&&<div className="staff-attention-section staff-attention-others">
+          <h3>Waiting on other reviewers <span>{worklists.others.length}</span></h3>
+          <div className="staff-attention-list">
+            {others.map(item=><button type="button" className="staff-attention-row" key={item.key}
+              onClick={()=>focusTask(item.step,false)}>
+              <span className="staff-attention-dot muted-dot" aria-hidden="true"></span>
+              <span className="staff-attention-main"><strong>{item.title}</strong><small>{item.detail}</small></span>
+              <span className="staff-attention-owner">{item.owner}</span>
+              <span className="staff-attention-arrow" aria-hidden="true">›</span>
+            </button>)}
+          </div>
+        </div>}
+        {(worklists.mine.length>4||worklists.others.length>3)&&
+          <button className="staff-attention-more" type="button" onClick={()=>setShowAllAttention(x=>!x)}>
+            {showAllAttention?"Show fewer":"Show all "+attention.length+" tasks"}
+          </button>}
+      </section>}
+      {waiting.length>0&&<section className="staff-applicant-waiting" aria-label="Awaiting applicant or reference responses">
+        <h2>Waiting on applicant or references</h2>
+        {waiting.map(item=><div className="staff-waiting-row" key={item.key}>
+          <strong>{item.title}</strong><span>{item.detail}</span>
+        </div>)}
+      </section>}
+      {referencesError&&<p className="muted staff-overview-caveat" role="status">{referencesError} Refresh to retry; other statuses remain visible.</p>}
+      {Boolean(details?.history?.length)&&<details className="staff-recent-activity">
+        <summary>Recent activity <small>{details?.history?.length||0} events</small></summary>
+        <ol>{[...(details?.history||[])].sort((a,b)=>new Date(b.at).getTime()-new Date(a.at).getTime())
+          .slice(0,6).map((event,index)=><li key={event.at+"-"+index}>
+            <span>{prettyWorkflow(event.action).replace(/^Red /,"RED ")}</span>
+            <time dateTime={event.at}>{new Date(event.at).toLocaleString()}</time>
+          </li>)}</ol>
+      </details>}
+      <div className="staff-all-pathway-toggle">
+        <button type="button" className="btn btn-secondary" onClick={()=>setShowFullPathway(value=>!value)}
+          aria-expanded={showFullPathway} aria-controls="staff-full-pathway">
+          {showFullPathway?"Hide full credentialing pathway":"View full credentialing pathway"}
+        </button>
+        <span className="muted">All five phases, original submissions and history remain available.</span>
+      </div>
+    </>}
 
-    <ApplicantCredentialingTimeline
-      row={row}
-      staff={staff}
-      initialStep={initialStep}
-      focusStep={focusStep}
-      focusRequest={focusRequest}
-      onChanged={refresh}
-    />
+    {(activeTask||showFullPathway)&&<div id="staff-full-pathway" className={activeTask?"staff-focused-workspace":""}>
+      <ApplicantCredentialingTimeline
+        row={row}
+        staff={staff}
+        initialStep={activeTask?initialStep:null}
+        focusStep={focusStep}
+        focusRequest={focusRequest}
+        focusedTask={activeTask}
+        references={references}
+        referencesAvailable={referencesLoaded}
+        onChanged={refresh}
+      />
+    </div>}
   </div>;
 }

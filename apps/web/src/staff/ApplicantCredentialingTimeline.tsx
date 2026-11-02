@@ -1,5 +1,7 @@
 import {createContext,useContext,useEffect,useMemo,useRef,useState,type ReactNode} from "react";
 import {adminPhaseIndex,adminTaskStatusTone,requirementGroupForStep,STAFF_PHASE_KEYS} from "@shared/staff-admin-model.js";
+import {canonicalStaffTask,staffTaskPhase,referencesReviewStatus} from "@shared/staff-task-focus.js";
+import type {StaffReferenceRow} from "../lib/references";
 import {getStaffExternalVerifications,type StaffExternalVerification} from "../lib/staffExternalVerifications";
 import StaffExternalRequirement,{externalStatusLabel} from "./StaffExternalRequirement";
 import {
@@ -28,10 +30,17 @@ import ApplicantStatementReflectionsPanel from "./ApplicantStatementReflectionsP
 import ApplicantUniquelyYouReview from "./ApplicantUniquelyYouReview";
 import {getStaffApplicationFeeStatus,type ApplicationFeeStatus} from "../lib/applicationFee";
 import {getStaffApplicantMaterials,type StaffApplicantMaterials} from "../lib/staffMaterials";
-import {ApplicantFormReview,ApplicantUploadsReview} from "./ApplicantMaterialsStep";
+import {ApplicantFormReview,ApplicantUploadsReview,ApplicantEducationEvidence} from "./ApplicantMaterialsStep";
 import {ResponseField,ResponseSection,StaffResponseView} from "../components/StaffResponseView";
 
 const AttentionTaskContext=createContext<string|null>(null);
+const FocusedStaffTaskContext=createContext<string|null>(null);
+// These entries are contextual milestones, not stand-alone submission forms.
+const INFORMATION_ONLY_TASKS=new Set([
+  "file-review","committee-composition","committee-prep",
+  "red-final","regional-board","post-interview-packet","national-submit",
+  "national-review","national-vote","national-result","applicant-result","credential-issued"
+]);
 
 type TaskStatusTone="complete"|"attention"|"active"|"waiting"|"manual"|"not-required";
 type TaskProps={
@@ -47,17 +56,28 @@ type TaskProps={
 };
 
 function Task({id,number,title,owner,status,tone,onToggle,open,children}:TaskProps){
+  const focused=useContext(FocusedStaffTaskContext);
   const attentionTask=useContext(AttentionTaskContext);
-  const resolved=attentionTask===id?"attention":tone||adminTaskStatusTone(status);
+  if(focused&&focused!==id)return null;
+  const milestone=INFORMATION_ONLY_TASKS.has(id);
+  const isDone=adminTaskStatusTone(status)==="complete";
+  const shownStatus=milestone&&!isDone?"Milestone":status;
+  const resolved=attentionTask===id&&!milestone?"attention":tone||adminTaskStatusTone(shownStatus);
   const expandable=Boolean(children);
-  return <section id={"task-"+id} className={"credential-task "+resolved+(open?" open":"")}>
-    <button type="button" className="credential-task-head" onClick={expandable?onToggle:undefined} aria-expanded={expandable?open:undefined}>
-      <span className="credential-task-number" aria-hidden="true">{resolved==="complete"?"✓":"·"}</span>
+  const expanded=Boolean(open||focused===id);
+  return <section id={"task-"+id} className={"credential-task "+resolved+(expanded?" open":"")+(focused===id?" focused-task":"")}>
+    <button type="button" className="credential-task-head"
+      onClick={expandable&&!focused?onToggle:undefined}
+      aria-expanded={expandable?expanded:undefined}>
+      <span className="credential-task-number" aria-hidden="true">{resolved==="complete"?"✓":milestone?"i":"·"}</span>
       <span className="credential-task-copy"><strong>{title}</strong><small>{owner}</small></span>
-      <span className={"credential-task-status "+resolved}>{status}</span>
-      {expandable&&<span className="credential-task-chevron">{open?"−":"+"}</span>}
+      <span className={"credential-task-status "+resolved}>{shownStatus}</span>
+      {expandable&&!focused&&<span className="credential-task-chevron">{expanded?"−":"+"}</span>}
     </button>
-    {expandable&&open&&<div className="credential-task-body">{children}</div>}
+    {expandable&&expanded&&<div className="credential-task-body">
+      {milestone&&<p className="muted staff-milestone-note">For reference only. This milestone has no submission control in this section.</p>}
+      {children}
+    </div>}
   </section>;
 }
 
@@ -65,6 +85,9 @@ function Task({id,number,title,owner,status,tone,onToggle,open,children}:TaskPro
 function RequirementGroup({id,title,subtitle,expanded,onToggle,children}:{
   id:string;title:string;subtitle:string;expanded:boolean;onToggle:()=>void;children:ReactNode
 }) {
+  const focused=useContext(FocusedStaffTaskContext);
+  if(focused&&requirementGroupForStep(focused)!==id)return null;
+  if(focused)return <>{children}</>;
   return <section className={"staff-requirement-group"+(expanded?" expanded":"")}>
     <button type="button" className="staff-requirement-group-toggle" onClick={onToggle}
       aria-expanded={expanded} aria-controls={"requirement-group-"+id}>
@@ -75,9 +98,25 @@ function RequirementGroup({id,title,subtitle,expanded,onToggle,children}:{
   </section>;
 }
 
+/** Reference-only milestones remain available in the full record, but do
+ * not compete with working packet, committee and interview controls. */
+function MilestoneGroup({title,children}:{title:string;children:ReactNode}){
+  const focused=useContext(FocusedStaffTaskContext);
+  if(focused)return <>{children}</>;
+  return <details className="staff-milestone-group">
+    <summary>{title} <small>View milestones</small></summary>
+    {children}
+  </details>;
+}
+
 function Phase({id,title,subtitle,children,collapsed,onToggle,complete=false}:{
   id:string;title:string;subtitle:string;children:ReactNode;collapsed:boolean;onToggle:()=>void;complete?:boolean;
 }){
+  const focused=useContext(FocusedStaffTaskContext);
+  if(focused&&staffTaskPhase(focused)!==id)return null;
+  if(focused)return <section className="credential-phase focused-phase">
+    <div className="credential-phase-tasks">{children}</div>
+  </section>;
   return <section className={"credential-phase"+(collapsed?" phase-collapsed":"")}>
     <div className="credential-phase-head">
       <span aria-hidden="true"></span>
@@ -123,13 +162,14 @@ function requirementStatus(row:LiveStaffApplicantRow,key:"application"|"referenc
     return prettyWorkflow(row.doctrineStatus||"Not started");
   }
   if(key==="background"){
-    if(["report_received","follow_up_required","applicant_reported_complete","under_review"].includes(row.backgroundStatus||""))return "Action required · "+prettyWorkflow(row.backgroundStatus);
+    if(["report_received","follow_up_required"].includes(row.backgroundStatus||""))return "Action required · "+prettyWorkflow(row.backgroundStatus);
+    if(["applicant_reported_complete","under_review"].includes(row.backgroundStatus||""))return "Waiting for provider report";
     return prettyWorkflow(row.backgroundStatus||"Not requested");
   }
   if(key==="sit"){
     if(!row.sitWaiverStatus)return "Not started / may not apply";
     if(row.sitWaiverStatus==="not_applicable")return "Not required";
-    if(row.sitWaiverStatus==="submitted")return "Action required · Submitted";
+    if(row.sitWaiverStatus==="submitted")return "Awaiting National Office review";
     return prettyWorkflow(row.sitWaiverStatus);
   }
   if(key==="dr")return row.drOpenCount>0?row.drOpenCount+" open":"Not required";
@@ -181,13 +221,16 @@ function boardStatus(row:LiveStaffApplicantRow,key:"red"|"credential"|"dr"|"pack
 }
 
 export default function ApplicantCredentialingTimeline({
-  row,staff,initialStep,focusStep,focusRequest,onChanged
+  row,staff,initialStep,focusStep,focusRequest,focusedTask,references,referencesAvailable,onChanged
 }:{
   row:LiveStaffApplicantRow;
   staff:LiveStaffContext;
   initialStep?:string|null;
   focusStep?:string|null;
   focusRequest?:number;
+  focusedTask?:string|null;
+  references?:StaffReferenceRow[];
+  referencesAvailable?:boolean;
   onChanged?:()=>void|Promise<void>;
 }){
   const [detail,setDetail]=useState<LiveStaffApplicant|null>(null);
@@ -213,6 +256,7 @@ export default function ApplicantCredentialingTimeline({
     new Set([requirementGroupForStep(nextApplicantAction(row).step)||"application"])
   );
   const [notesOpen,setNotesOpen]=useState(false);
+  useEffect(()=>{if(focusedTask==="notes")setNotesOpen(true);},[focusedTask]);
   const [busy,setBusy]=useState(false);
   const [error,setError]=useState("");
   const [notice,setNotice]=useState("");
@@ -300,7 +344,7 @@ export default function ApplicantCredentialingTimeline({
   }
 
   function openAndFocusStep(step:string){
-    const requestedId=taskIdForStep(step);
+    const requestedId=canonicalStaffTask(taskIdForStep(step));
     // There is only one interview workspace; scheduling and report shortcuts
     // should open that workspace rather than duplicate its forms.
     const id=["schedule","interview-report"].includes(requestedId)?"interview":requestedId;
@@ -315,7 +359,7 @@ export default function ApplicantCredentialingTimeline({
     const phase2=["application","uploads","education","references","doctrine","background","fee","our-statements","dr","orientation","pathways-intro","regional-orientation","uniquely-you"];
     const phase3=["file-review","packet","committee","committee-composition","schedule","committee-prep","interview","interview-report"];
     const phase4=["red-final","regional-board","dr-board","post-interview-packet","national-submit"];
-    const phase=phase1.includes(id)?"entry":phase2.includes(id)?"requirements":phase3.includes(id)?"interview":phase4.includes(id)?"regional":"national";
+    const phase=staffTaskPhase(id)||"national";
     setCollapsedPhases((current)=>{const next=new Set(current);next.delete(phase);return next;});
     setOpen((current)=>new Set(current).add(id));
     requestAnimationFrame(()=>requestAnimationFrame(()=>document.getElementById("task-"+id)?.scrollIntoView({behavior:"smooth",block:"center"})));
@@ -444,23 +488,35 @@ export default function ApplicantCredentialingTimeline({
     </div>}
   </div>;
 
-  return <AttentionTaskContext.Provider value={attentionTaskId}><div className="credential-timeline">
+  return <AttentionTaskContext.Provider value={attentionTaskId}><FocusedStaffTaskContext.Provider value={focusedTask||null}><div className={"credential-timeline"+(focusedTask?" focused-timeline":"")}>
     {error&&<div className="errors">{error}</div>}
     {notice&&<div className="ok">{notice}</div>}
     {externalError&&<p className="muted staff-external-error" role="status">External verification status could not be loaded. Other applicant records remain available.</p>}
-    <section className="staff-file-notes-shortcut" id="task-notes">
+    {(!focusedTask||focusedTask==="notes")&&<section className="staff-file-notes-shortcut" id="task-notes">
       <button className="staff-file-notes-toggle" type="button" aria-expanded={notesOpen}
         onClick={()=>setNotesOpen(current=>!current)}>
         <span><strong>Staff notes</strong> <small>{noteCount} recorded</small></span>
         <span aria-hidden="true">{notesOpen?"⌄":"›"}</span>
       </button>
       {notesOpen&&<div className="staff-file-notes-body"><ApplicantNotesPanel applicationId={row.applicationId} onCountChange={setNoteCount}/></div>}
-    </section>
+    </section>}
     <Phase id="entry" collapsed={collapsedPhases.has("entry")} onToggle={()=>togglePhase("entry")} complete={firstPhaseComplete} title="Phase 1 · Entry & approval" subtitle="Initial inquiry, regional routing, and authorization to enter the credentialing pathway.">
       <Task id="ga" number={1} title="Getting Acquainted submitted" owner="Applicant" status={intakeStatus(row,"submitted")} open={open.has("ga")} onToggle={()=>toggle("ga")}>{gettingAcquaintedBody}</Task>
       <Task id="routing" number={2} title="Regional routing & district assignment" owner="Regional credentialing staff" status={intakeStatus(row,"routing")} open={open.has("routing")} onToggle={()=>toggle("routing")}>{routingBody}</Task>
-      <Task id="district-review" number={3} title="District Director review" owner="District Director" status={intakeStatus(row,"district")} open={open.has("district-review")} onToggle={()=>toggle("district-review")}>{districtReviewBody}</Task>
-      <Task id="red-intake" number={4} title="RED approval & credential level" owner="Regional Executive Director" status={intakeStatus(row,"red")} open={open.has("red-intake")} onToggle={()=>toggle("red-intake")}>{redReviewBody}</Task>
+      <Task id="district-review" number={3} title="District Director review" owner="District Director" status={intakeStatus(row,"district")} open={open.has("district-review")} onToggle={()=>toggle("district-review")}>
+        {districtReviewBody}
+        <details className="staff-review-evidence">
+          <summary>View Getting Acquainted responses</summary>
+          {gettingAcquaintedBody}
+        </details>
+      </Task>
+      <Task id="red-intake" number={4} title="RED approval & credential level" owner="Regional Executive Director" status={intakeStatus(row,"red")} open={open.has("red-intake")} onToggle={()=>toggle("red-intake")}>
+        {redReviewBody}
+        <details className="staff-review-evidence">
+          <summary>View Getting Acquainted responses</summary>
+          {gettingAcquaintedBody}
+        </details>
+      </Task>
       <Task id="account" number={5} title="Credentialing account invitation & activation" owner="Applicant / regional staff" status={inviteFeedback?.type==="error"?"Email needs attention":intakeStatus(row,"account")} tone={inviteFeedback?.type==="error"?"attention":undefined} open={open.has("account")} onToggle={()=>toggle("account")}>{accountBody}</Task>
     </Phase>
 
@@ -488,10 +544,17 @@ export default function ApplicantCredentialingTimeline({
   <ApplicantUploadsReview materials={materials} loading={materialsLoading} error={materialsError}/>
   {Boolean(materials?.documents?.length)&&externalTask("uploads","Review the submitted photo, résumé, and transcripts before marking the documents verified.")}
 </Task>
-        <Task id="education" number={11} title="Educational requirements verified" owner="Applicant / credentialing staff" status={externalStatusLabel(externalEntry("education"))} tone={externalEntry("education")?.status==="verified"?"complete":externalEntry("education")?.status==="needs_follow_up"?"attention":"manual"} open={open.has("education")} onToggle={()=>toggle("education")}>{externalTask("education","Check the applicant's transcripts and training records, then record the outcome below.")}</Task>
+        <Task id="education" number={11} title="Educational requirements verified" owner="Applicant / credentialing staff" status={externalStatusLabel(externalEntry("education"))} tone={externalEntry("education")?.status==="verified"?"complete":externalEntry("education")?.status==="needs_follow_up"?"attention":"manual"} open={open.has("education")} onToggle={()=>toggle("education")}>
+          {externalTask("education","Check the applicant's transcripts and training records, then record the outcome below.")}
+          <details className="staff-review-evidence">
+            <summary>View transcripts and education history</summary>
+            <ApplicantUploadsReview materials={materials} loading={materialsLoading} error={materialsError} kinds={["transcripts"]}/>
+            <ApplicantEducationEvidence materials={materials}/>
+          </details>
+        </Task>
       </RequirementGroup>
       <RequirementGroup id="assessment" title="Assessments & reviews" subtitle="References, doctrine, background, and conditional decisions" expanded={expandedGroups.has("assessment")} onToggle={()=>toggleGroup("assessment")}>
-        <Task id="references" number={12} title="Ministerial references" owner="Applicant / references" status={requirementStatus(row,"references")} open={open.has("references")} onToggle={()=>toggle("references")}>{isNationalCommitteeAdmin?<p className="muted">Completed during the regional credentialing process.</p>:<ApplicantReferencesStep applicationId={row.applicationId} applicantEmail={row.email} canReview={canManage||canDistrict||canRed||roles.has("regional_administrator")} focusReviewRequest={focusStep==="references"?focusRequest||0:initialStep==="references"?1:0} onChanged={refreshDetail}/>}</Task>
+        <Task id="references" number={12} title="Ministerial references" owner="Applicant / references" status={referencesReviewStatus(references||[],Boolean(referencesAvailable),requirementStatus(row,"references"))} open={open.has("references")} onToggle={()=>toggle("references")}>{isNationalCommitteeAdmin?<p className="muted">Completed during the regional credentialing process.</p>:<ApplicantReferencesStep applicationId={row.applicationId} applicantEmail={row.email} canReview={canManage||canDistrict||canRed||roles.has("regional_administrator")} focusReviewRequest={focusedTask==="references"?focusRequest||1:focusStep==="references"?focusRequest||0:initialStep==="references"?1:0} onChanged={refreshDetail}/>}</Task>
         <Task id="doctrine" number={14} title="Doctrinal Assessment" owner="Applicant / doctrinal reviewer" status={requirementStatus(row,"doctrine")} open={open.has("doctrine")} onToggle={()=>toggle("doctrine")}>{isNationalCommitteeAdmin?<p className="muted">Completed during the regional credentialing process.</p>:<ApplicantDoctrineStep applicationId={row.applicationId} canResolveRed={canResolveDoctrineRed} onChanged={refreshDetail}/>}</Task>
         <Task id="background" number={17} title="Background check" owner="Applicant / regional credentialing staff" status={requirementStatus(row,"background")} open={open.has("background")} onToggle={()=>toggle("background")}>{isNationalCommitteeAdmin?<p className="muted">Completed during regional credentialing. Protected reports remain restricted.</p>:canBackgroundReports?<BackgroundCheckPanel applicationId={row.applicationId} onChanged={refreshDetail}/>:<p className="muted">Protected reports are restricted to authorized regional credentialing staff.</p>}</Task>
         <Task id="dr" number={19} title="Divorce & Remarriage review" owner="Assigned interviewer / RED" status={requirementStatus(row,"dr")} tone={row.drOpenCount>0?"attention":"not-required"} open={open.has("dr")} onToggle={()=>toggle("dr")}>{isNationalCommitteeAdmin?<p className="muted">This confidential review is handled by the regional credentialing team.</p>:<DRReviewPanel applicationId={row.applicationId} onChanged={refreshDetail}/>}</Task>
@@ -521,30 +584,29 @@ export default function ApplicantCredentialingTimeline({
         </Phase>
 
     <Phase id="interview" collapsed={collapsedPhases.has("interview")} onToggle={()=>togglePhase("interview")} title="Phase 3 · Interview readiness" subtitle="The regional team confirms the file is complete, compiles the packet, and prepares the credential interview.">
-      <Task id="file-review" number={20} title="Credential file readiness review" owner="Regional credentialing staff" status={interviewStatus(row,"file")} open={open.has("file-review")} onToggle={()=>toggle("file-review")}><p className="muted">Confirm application, fee, uploads, education, references, doctrine, orientation, profiler, background check, and any conditional reviews are ready before the interview packet is released.</p></Task>
       <Task id="packet" number={21} title="Compile & freeze pre-interview packet" owner="Regional credentialing staff" status={interviewStatus(row,"packet")} open={open.has("packet")} onToggle={()=>toggle("packet")}>{isNationalCommitteeAdmin?<p className="muted">The regional interview packet was prepared before the file reached National.</p>:<InterviewPacketPanel applicationId={row.applicationId} onChanged={refreshDetail}/>}</Task>
-      <Task id="committee" number={22} title="Assign interview leader & build committee" owner="Regional credentialing staff / interview leader" status={interviewStatus(row,"committee")} open={open.has("committee")} onToggle={()=>toggle("committee")}>{isNationalCommitteeAdmin?<p className="muted">The regional interview committee completed this stage.</p>:<InterviewCommitteePanel applicationId={row.applicationId}/>}</Task>
+      <Task id="committee" number={22} title="Assign interview leader & build committee" owner="Regional credentialing staff / interview leader" status={interviewStatus(row,"committee")} open={open.has("committee")} onToggle={()=>toggle("committee")}>{isNationalCommitteeAdmin?<p className="muted">The regional interview committee completed this stage.</p>:<InterviewCommitteePanel applicationId={row.applicationId} onChanged={refreshDetail}/>}</Task>
+      <Task id="interview" number={26} title="Credential interview" owner="Applicant / interview committee" status={interviewStatus(row,"interview")} open={open.has("interview")} onToggle={()=>toggle("interview")}>{isNationalCommitteeAdmin?<p className="muted">Completed as the final regional interview step.</p>:<InterviewWorkspacePanel applicationId={row.applicationId} onChanged={refreshDetail}/>}</Task>
+      <MilestoneGroup title="Interview readiness and follow-up">
+      <Task id="file-review" number={20} title="Credential file readiness review" owner="Regional credentialing staff" status={interviewStatus(row,"file")} open={open.has("file-review")} onToggle={()=>toggle("file-review")}><p className="muted">Confirm application, fee, uploads, education, references, doctrine, orientation, profiler, background check, and any conditional reviews are ready before the interview packet is released.</p></Task>
       <Task id="committee-composition" number={23} title="Confirm committee composition" owner="Interview leader" status={row.committeeStatus==="ready"||["in_progress","completed"].includes(row.committeeStatus||"")?"Complete":row.committeeStatus==="draft"?"Action required":"Waiting"} open={open.has("committee-composition")} onToggle={()=>toggle("committee-composition")}><p className="muted">Current standard: at least two Regional Board members, at least one Open Bible credentialed minister from the applicant's church/local area, at least three distinct members, and exactly one leader.</p></Task>
       <Task id="schedule" number={24} title="Schedule credential interview" owner="Interview leader / applicant" status={interviewStatus(row,"schedule")} open={open.has("schedule")} onToggle={()=>toggle("schedule")}><div className="staff-task-workspace-handoff"><p className="muted">Scheduling, applicant preparation, and interview records are handled in one workspace.</p><button className="btn btn-secondary" type="button" onClick={()=>openAndFocusStep("interview")}>Open interview workspace</button></div></Task>
       <Task id="committee-prep" number={25} title="Committee resource kit, pre-meeting & question assignments" owner="Interview committee" status={["in_progress","discussion_complete","completed"].includes(row.interviewStatus||"")?"Complete":row.interviewStatus==="scheduled"?"Action required":"Waiting"} open={open.has("committee-prep")} onToggle={()=>toggle("committee-prep")}><p className="muted">Committee reviews the confidential packet and Resource Kit, meets 20–30 minutes beforehand, aligns on concerns, and assigns questions before meeting with the applicant.</p></Task>
-      <Task id="interview" number={26} title="Credential interview" owner="Applicant / interview committee" status={interviewStatus(row,"interview")} open={open.has("interview")} onToggle={()=>toggle("interview")}>{isNationalCommitteeAdmin?<p className="muted">Completed as the final regional interview step.</p>:<InterviewWorkspacePanel applicationId={row.applicationId}/>}</Task>
       <Task id="interview-report" number={27} title="Official Credential Applicant Interview Report" owner="Designated committee member" status={interviewStatus(row,"report")} open={open.has("interview-report")} onToggle={()=>toggle("interview-report")}><div className="staff-task-workspace-handoff"><p className="muted">One designated member records the official interview findings. Use the shared interview workspace to prepare the handoff.</p><button className="btn btn-secondary" type="button" onClick={()=>openAndFocusStep("interview")}>Open interview workspace</button></div></Task>
+      </MilestoneGroup>
     </Phase>
 
     <Phase id="regional" collapsed={collapsedPhases.has("regional")} onToggle={()=>togglePhase("regional")} title="Phase 4 · Regional decision" subtitle="The interview recommendation becomes an official Regional Board action and the completed file is prepared for National.">
-      <Task id="red-final" number={28} title="RED review of interview recommendation" owner="Regional Executive Director" status={boardStatus(row,"red")} open={open.has("red-final")} onToggle={()=>toggle("red-final")}><p className="muted">RED reviews the completed interview record and authorizes the file for Regional Board action, clarification, or hold.</p></Task>
-      <Task id="regional-board" number={29} title="Regional Board credential vote" owner="Regional Board" status={boardStatus(row,"credential")} open={open.has("regional-board")} onToggle={()=>toggle("regional-board")}><p className="muted">The credential vote is an official Board action and remains separate from any D&R action.</p></Task>
       <Task id="dr-board" number={30} title="Regional Board D&R action" owner="Regional Board, if applicable" status={boardStatus(row,"dr")} open={open.has("dr-board")} onToggle={()=>toggle("dr-board")}>{isNationalCommitteeAdmin?<p className="muted">Regional D&R Board action is completed in the regional credentialing workflow.</p>:<DRReviewPanel applicationId={row.applicationId} mode="board" onChanged={refreshDetail}/>}</Task>
-      <Task id="post-interview-packet" number={31} title="Compile final regional / post-interview packet" owner="Regional credentialing staff" status={boardStatus(row,"packet")} open={open.has("post-interview-packet")} onToggle={()=>toggle("post-interview-packet")}><p className="muted">The final regional packet adds interview findings, RED authorization, Board actions, D&R action when applicable, and the remaining required documents to the credential file.</p></Task>
-      <Task id="national-submit" number={32} title="Submit final credentialing packet to National" owner="Regional credentialing staff" status={boardStatus(row,"submit")} open={open.has("national-submit")} onToggle={()=>toggle("national-submit")}><p className="muted">After Regional Board approval, the frozen final packet and applicant file are handed to the National Credentialing Committee administration workflow.</p></Task>
+      <MilestoneGroup title="Regional process milestones">
+        <Task id="red-final" number={28} title="RED review of interview recommendation" owner="Regional Executive Director" status={boardStatus(row,"red")} open={open.has("red-final")} onToggle={()=>toggle("red-final")}><p className="muted">RED reviews the completed interview record and authorizes the file for Regional Board action, clarification, or hold.</p></Task>
+        <Task id="regional-board" number={29} title="Regional Board credential vote" owner="Regional Board" status={boardStatus(row,"credential")} open={open.has("regional-board")} onToggle={()=>toggle("regional-board")}><p className="muted">The credential vote is an official Board action and remains separate from any D&R action.</p></Task>
+        <Task id="post-interview-packet" number={31} title="Compile final regional / post-interview packet" owner="Regional credentialing staff" status={boardStatus(row,"packet")} open={open.has("post-interview-packet")} onToggle={()=>toggle("post-interview-packet")}><p className="muted">The final regional packet adds interview findings, RED authorization, Board actions, D&R action when applicable, and the remaining required documents to the credential file.</p></Task>
+        <Task id="national-submit" number={32} title="Submit final credentialing packet to National" owner="Regional credentialing staff" status={boardStatus(row,"submit")} open={open.has("national-submit")} onToggle={()=>toggle("national-submit")}><p className="muted">After Regional Board approval, the frozen final packet and applicant file are handed to the National Credentialing Committee administration workflow.</p></Task>
+      </MilestoneGroup>
     </Phase>
 
     <Phase id="national" collapsed={collapsedPhases.has("national")} onToggle={()=>togglePhase("national")} title="Phase 5 · National & completion" subtitle="National review, committee action, applicant result, and credential completion.">
-      <Task id="national-review" number={33} title="National office receives & reviews packet" owner="National Credentialing Committee Admin" status={boardStatus(row,"national-review")} open={open.has("national-review")} onToggle={()=>toggle("national-review")}><p className="muted">The National Credentialing Committee Admin receives the account/file only after Regional Board action and verifies the National packet is ready for committee consideration.</p></Task>
-      <Task id="national-vote" number={34} title="National Credentialing Committee vote" owner="National Credentialing Committee" status={boardStatus(row,"national-vote")} open={open.has("national-vote")} onToggle={()=>toggle("national-vote")}><p className="muted">The National Committee's official decision will be recorded here when the National action workflow is built.</p></Task>
-      <Task id="national-result" number={35} title="Record National Committee result" owner="National Credentialing Committee Admin" status={boardStatus(row,"result")} open={open.has("national-result")} onToggle={()=>toggle("national-result")}><p className="muted">The National admin records the official result so the credentialing file and applicant-facing pathway share the same outcome.</p></Task>
-      <Task id="applicant-result" number={36} title="Applicant result displayed / communicated" owner="System / credentialing staff" status={boardStatus(row,"result")} open={open.has("applicant-result")} onToggle={()=>toggle("applicant-result")}><p className="muted">Once the National result is recorded, the applicant should see the outcome in their own pathway instead of waiting on a separate manual status update.</p></Task>
-      <Task id="credential-issued" number={37} title="Credential issued & file completed" owner="National / credentialing administration" status={boardStatus(row,"issue")} open={open.has("credential-issued")} onToggle={()=>toggle("credential-issued")}><p className="muted">Credential issuance closes the active credentialing workflow and moves the file to completed status.</p></Task>
       {canNationalPrivateForms&&<>
         <Task id="sit" number={18} title="SIT Waiver — National Office" owner="National Office only"
           status="Confidential" tone="manual" open={open.has("sit")} onToggle={()=>toggle("sit")}>
@@ -555,8 +617,15 @@ export default function ApplicantCredentialingTimeline({
           <NationalBeneficiaryPanel applicationId={row.applicationId}/>
         </Task>
       </>}
+      <MilestoneGroup title="National decision and issuance milestones">
+        <Task id="national-review" number={33} title="National office receives & reviews packet" owner="National Credentialing Committee Admin" status={boardStatus(row,"national-review")} open={open.has("national-review")} onToggle={()=>toggle("national-review")}><p className="muted">The National Credentialing Committee Admin receives the account/file only after Regional Board action and verifies the National packet is ready for committee consideration.</p></Task>
+        <Task id="national-vote" number={34} title="National Credentialing Committee vote" owner="National Credentialing Committee" status={boardStatus(row,"national-vote")} open={open.has("national-vote")} onToggle={()=>toggle("national-vote")}><p className="muted">The National Committee's official decision will be recorded here when the National action workflow is built.</p></Task>
+        <Task id="national-result" number={35} title="Record National Committee result" owner="National Credentialing Committee Admin" status={boardStatus(row,"result")} open={open.has("national-result")} onToggle={()=>toggle("national-result")}><p className="muted">The National admin records the official result so the credentialing file and applicant-facing pathway share the same outcome.</p></Task>
+        <Task id="applicant-result" number={36} title="Applicant result displayed / communicated" owner="System / credentialing staff" status={boardStatus(row,"result")} open={open.has("applicant-result")} onToggle={()=>toggle("applicant-result")}><p className="muted">Once the National result is recorded, the applicant should see the outcome in their own pathway instead of waiting on a separate manual status update.</p></Task>
+        <Task id="credential-issued" number={37} title="Credential issued & file completed" owner="National / credentialing administration" status={boardStatus(row,"issue")} open={open.has("credential-issued")} onToggle={()=>toggle("credential-issued")}><p className="muted">Credential issuance closes the active credentialing workflow and moves the file to completed status.</p></Task>
+      </MilestoneGroup>
     </Phase>
 
 
-  </div></AttentionTaskContext.Provider>;
+  </div></FocusedStaffTaskContext.Provider></AttentionTaskContext.Provider>;
 }
