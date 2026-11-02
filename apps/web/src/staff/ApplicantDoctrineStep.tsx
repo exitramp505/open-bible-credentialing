@@ -1,4 +1,5 @@
-import {useEffect,useMemo,useState} from "react";
+import {useEffect,useMemo,useRef,useState} from "react";
+import {createDoctrineEssayAutosaver} from "../../../../packages/shared/doctrine-essay-autosave.js";
 import {
   createOralDoctrineAttempt,
   finalizeDoctrineGrading,
@@ -24,18 +25,30 @@ export default function ApplicantDoctrineStep({applicationId,canResolveRed}:{app
   const [notice,setNotice]=useState("");
   const [redOutcome,setRedOutcome]=useState<"cleared"|"retake_authorized"|"clarification_required"|"not_aligned">("cleared");
   const [redNotes,setRedNotes]=useState("");
+  const [saveStates,setSaveStates]=useState<Record<string,{state:string;message?:string}>>({});
+  const autosave=useRef<ReturnType<typeof createDoctrineEssayAutosaver>|null>(null);
 
   function hydrate(d:StaffDoctrineAttempt|null){
     setDetail(d);
+    const queue=createDoctrineEssayAutosaver({
+      save:async(id,draft)=>{
+        if(!d?.attemptId||draft.score===null)return;
+        await saveDoctrineEssayReview(d.attemptId,id,draft.score,draft.graderNote,draft.doctrinalConcern,draft.doctrinalConcern?draft.graderNote:"");
+      },
+      onStatus:(id,state,message)=>setSaveStates(current=>({...current,[id]:{state,message}}))
+    });
+    autosave.current=queue;
+    setSaveStates({});
     const nextDrafts:Record<string,Draft>={};
     for(const q of d?.questions||[]){
       if(q.questionType==="essay"){
         nextDrafts[q.id]={
           score:q.review?.score??null,
-          graderNote:q.review?.graderNote||"",
+          graderNote:[q.review?.graderNote,q.review?.concernNote].filter((value,index,all)=>Boolean(value)&&all.indexOf(value)===index).join("\n\n"),
           doctrinalConcern:q.review?.doctrinalConcern||false,
-          concernNote:q.review?.concernNote||""
+          concernNote:""
         };
+        queue.initialize(q.id,nextDrafts[q.id]);
       }
     }
     setDrafts(nextDrafts);
@@ -74,26 +87,21 @@ export default function ApplicantDoctrineStep({applicationId,canResolveRed}:{app
     finally{setBusy("");}
   }
 
-  async function saveEssay(id:string){
-    if(!detail)return;
-    const d=drafts[id];
-    if(!d?.score){setError("Choose a 1–7 score.");return;}
-    if(d.doctrinalConcern&&!d.concernNote.trim()){setError("Describe the doctrinal concern.");return;}
-    setBusy("essay:"+id);setError("");setNotice("");
-    try{
-      await saveDoctrineEssayReview(detail.attemptId,id,d.score,d.graderNote,d.doctrinalConcern,d.concernNote);
-      await load();
-      setNotice("Essay score saved.");
-    }catch(err){setError(err instanceof Error?err.message:"Could not save essay score.");}
-    finally{setBusy("");}
+  function changeDraft(id:string,next:Draft,immediate=false){
+    setDrafts(current=>({...current,[id]:next}));
+    autosave.current?.update(id,next,immediate);
   }
 
   async function finalize(){
-    if(!detail)return;
+    if(!detail||busy)return;
     if(!allScored){setError("Score all eight essays before finalizing.");return;}
     setBusy("finalize");setError("");setNotice("");
-    try{await finalizeDoctrineGrading(detail.attemptId);await load();setNotice("Doctrine grading finalized.");}
-    catch(err){setError(err instanceof Error?err.message:"Could not finalize grading.");}
+    try{
+      await autosave.current?.flushAll();
+      const result=await finalizeDoctrineGrading(detail.attemptId);
+      await load();
+      setNotice(result.status==="completed"?"Doctrine grading finalized. Requirement complete.":"Doctrine grading finalized and referred for RED review.");
+    }catch(err){setError(err instanceof Error?err.message:"Could not save all essay reviews and finalize grading. Your edits remain available to retry.");}
     finally{setBusy("");}
   }
 
@@ -142,15 +150,34 @@ export default function ApplicantDoctrineStep({applicationId,canResolveRed}:{app
               <div className="staff-doctrine-review-field"><strong>Grading rubric</strong>
                 <p className="prewrap">{q.rubric||"No question-specific rubric is available."}</p></div>
             </div>
-            <label>Score
-              <select value={d.score??""} onChange={(e)=>setDrafts((cur)=>({...cur,[q.id]:{...d,score:e.target.value?Number(e.target.value):null}}))}>
-                <option value="">Choose 1–7</option>{[1,2,3,4,5,6,7].map((n)=><option key={n} value={n}>{n}</option>)}
-              </select>
+            <div className="doctrine-grading-input">
+              <span className="doctrine-grading-label" id={`doctrine-score-${q.id}`}>Score</span>
+              <div className="doctrine-score-picker" role="group" aria-labelledby={`doctrine-score-${q.id}`}>
+                {[1,2,3,4,5,6,7].map(n=><button type="button" key={n}
+                  className={`doctrine-score-option${d.score===n?" selected":""}`}
+                  aria-pressed={d.score===n}
+                  disabled={busy==="finalize"}
+                  onClick={()=>changeDraft(q.id,{...d,score:n},true)}>{n}</button>)}
+              </div>
+            </div>
+            <label>Grader note
+              <textarea value={d.graderNote} disabled={busy==="finalize"}
+                onChange={(e)=>changeDraft(q.id,{...d,graderNote:e.target.value})}
+                onBlur={()=>{void autosave.current?.flush(q.id).catch(()=>{});}}
+                placeholder="Optional notes or explanation of a doctrinal concern."/>
             </label>
-            <label>Grader note<textarea value={d.graderNote} onChange={(e)=>setDrafts((cur)=>({...cur,[q.id]:{...d,graderNote:e.target.value}}))}/></label>
-            <label className="interview-check-inline"><input type="checkbox" checked={d.doctrinalConcern} onChange={(e)=>setDrafts((cur)=>({...cur,[q.id]:{...d,doctrinalConcern:e.target.checked}}))}/> Doctrinal concern</label>
-            {d.doctrinalConcern&&<label>Concern note<textarea value={d.concernNote} onChange={(e)=>setDrafts((cur)=>({...cur,[q.id]:{...d,concernNote:e.target.value}}))}/></label>}
-            <button className="btn btn-secondary" disabled={busy==="essay:"+q.id} onClick={()=>void saveEssay(q.id)}>{busy==="essay:"+q.id?"Saving…":"Save essay score"}</button>
+            <label className="interview-check-inline"><input type="checkbox" disabled={busy==="finalize"}
+              checked={d.doctrinalConcern}
+              onChange={(e)=>changeDraft(q.id,{...d,doctrinalConcern:e.target.checked},true)}/> Doctrinal concern</label>
+            <div className={`doctrine-save-status ${saveStates[q.id]?.state==="error"?"error":""}`} role="status" aria-live="polite">
+              {saveStates[q.id]?.state==="error"
+                ? <>Couldn't save. {saveStates[q.id]?.message||""} <button type="button" className="link" onClick={()=>void autosave.current?.flush(q.id).catch(()=>{})}>Retry</button></>
+                : saveStates[q.id]?.state==="saving"?"Saving…"
+                : saveStates[q.id]?.state==="pending"?"Saving shortly…"
+                : saveStates[q.id]?.state==="saved"?"Saved"
+                : saveStates[q.id]?.state==="needs-score"?"Select a score to save this essay."
+                : d.score?"Saved":""}
+            </div>
           </div>
         </details>;
       })}
