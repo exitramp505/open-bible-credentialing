@@ -5,7 +5,7 @@ import {getLiveStaffContext,type LiveStaffContext,type StaffReferenceRow,getStaf
 import {getStaffApplicantQueue,getStaffApplicant,type LiveStaffApplicantRow,type LiveStaffApplicant} from "../lib/staffApplicants";
 import {credentialingProgress,nextApplicantAction,prettyWorkflow} from "../lib/credentialingProgress";
 import {staffApplicantAttention} from "@shared/staff-admin-model.js";
-import {staffAttentionWorklists,applicantWaitingItems,canonicalStaffTask} from "@shared/staff-task-focus.js";
+import {staffAttentionWorklists,applicantWaitingItems,canonicalStaffTask,staffTaskPhase} from "@shared/staff-task-focus.js";
 import {getDRContext,type DRCase} from "../lib/drWorkflow";
 import ApplicantCredentialingTimeline from "./ApplicantCredentialingTimeline";
 import CredentialingPhaseTrack from "./CredentialingPhaseTrack";
@@ -31,12 +31,18 @@ export default function StaffApplicantPage(){
   const [focusRequest,setFocusRequest]=useState(0);
   const [showAllAttention,setShowAllAttention]=useState(false);
   const [referencesLoaded,setReferencesLoaded]=useState(false);
-  const [activeTask,setActiveTask]=useState<string|null>(()=>initialStep?canonicalStaffTask(initialStep):null);
+  const [activeTask,setActiveTask]=useState<string|null>(()=>{
+    const task=initialStep?canonicalStaffTask(initialStep):null;
+    return task&&(task==="notes"||staffTaskPhase(task))?task:null;
+  });
   const [showFullPathway,setShowFullPathway]=useState(false);
   const [attentionOrigin,setAttentionOrigin]=useState<string|null>(null);
 
   function focusTask(step:string,fromAttention=false) {
     const task=canonicalStaffTask(step);
+    if(task!=="notes"&&!staffTaskPhase(task)){
+      setActiveTask(null);setShowFullPathway(true);return;
+    }
     setActiveTask(task);
     setShowFullPathway(false);
     setAttentionOrigin(fromAttention?task:null);
@@ -121,6 +127,11 @@ export default function StaffApplicantPage(){
   const currentRequiresAction=attention.some(item=>canonicalStaffTask(item.step)===activeTask);
   const taskJustResolved=Boolean(activeTask&&attentionOrigin===activeTask&&!currentRequiresAction&&!refreshing);
   const nextMine=worklists.mine.find(item=>canonicalStaffTask(item.step)!==activeTask)||null;
+  const nationalOnlyTask=activeTask==="sit"||activeTask==="life-beneficiary";
+  const canViewNationalPrivate=Boolean(staff?.roles.some(assignment=>
+    ["national_administrator","national_credentialing_committee_admin"].includes(assignment.role)
+    &&!assignment.regionId&&!assignment.districtId
+  ));
 
   if(!signedIn)return <Navigate to="/login" replace/>;
   if(staff===undefined||row===undefined)return <div className="wrap page-shell page-workspace"><p className="muted">Loading credentialing file…</p></div>;
@@ -237,6 +248,12 @@ export default function StaffApplicantPage(){
     </>}
 
     {(activeTask||showFullPathway)&&<div id="staff-full-pathway" className={activeTask?"staff-focused-workspace":""}>
+      {nationalOnlyTask&&!canViewNationalPrivate?
+        <section className="staff-focus-restricted" role="status">
+          <strong>National Office access required</strong>
+          <p className="muted">This confidential form is not available to your account. The applicant's regional file remains accessible from the overview.</p>
+          <button className="btn btn-secondary" type="button" onClick={showOverview}>Back to applicant overview</button>
+        </section>:
       <ApplicantCredentialingTimeline
         row={row}
         staff={staff}
@@ -247,7 +264,7 @@ export default function StaffApplicantPage(){
         references={references}
         referencesAvailable={referencesLoaded}
         onChanged={refresh}
-      />
+      />}
     </div>}
   </div>;
 }
