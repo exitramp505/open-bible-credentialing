@@ -26,6 +26,10 @@ Avoid dashboard clutter, excessive cards inside cards, and a separate top-level 
 - In reference forms, show one section heading, essential questions and a compact progress indicator. Do not repeat the section number, instructions and confidentiality language in multiple places.
 - Keep meaningful safeguards visible: confidentiality, unsaved-work warnings and irreversible submission. Keep validation, data and 48-hour reminder enforcement unchanged.
 - Favor readable type and generous touch targets over squeezing more metadata into a screen.
+- The applicant home uses one thin progress indicator for applicant-owned actions and one concise Up next row, never a second status dashboard.
+- Applicant submissions count toward applicant progress without claiming staff approvals are finished. Externally verified steps that cannot self-complete do not artificially depress the percentage.
+- Default to the active category expanded and applicant-complete categories collapsed; allow applicants to reopen any section, remembering manual choices for the browser visit. A newly completed section collapses upon return, not while the person is filling out a task.
+
 
 
 ## Typography

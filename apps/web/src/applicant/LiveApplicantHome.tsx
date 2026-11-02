@@ -270,7 +270,7 @@ export default function LiveApplicantHome() {
                   </span>
                   <span className={"applicant-section-chevron"+(expanded?" expanded":"")} aria-hidden="true">⌄</span>
                 </button>
-                {expanded&&<div className="applicant-lesson-list" id={panelId}>
+                <div className="applicant-lesson-list" id={panelId} hidden={!expanded}>
                 {section.displaySteps.map((step,index)=>{
                   const nativeRoute = nativeApplicantStepRoute(step);
                   const isNext = nextLesson?.sectionKey===section.sectionKey && nextLesson.stepKey===step.stepKey;
@@ -354,7 +354,7 @@ export default function LiveApplicantHome() {
                         to={nativeRoute||applicantStepPath(section.sectionKey,step.stepKey)}
                         aria-label={action+": "+publicPathwayTitle(step.title)}>{content}</Link>;
                 })}
-              </div>}
+              </div>
               </section>;
             })}
           </div>

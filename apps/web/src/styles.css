@@ -4247,3 +4247,105 @@ form .row { gap: var(--obe-space-4); }
   .profiler-upload-controls,.profiler-submit-row { align-items:stretch;flex-direction:column; }
   .profiler-upload-controls .btn,.profiler-submit-row .btn { width:100%;text-align:center; }
 }
+
+/* Applicant pathway home: light progress and a single compact next action. */
+.applicant-welcome.page-header { margin-bottom: var(--obe-space-4); }
+.applicant-overview {
+  padding: var(--obe-space-5) var(--obe-space-6);
+  margin-bottom: var(--obe-space-6);
+  border: 1px solid var(--obe-line);
+  border-radius: var(--obe-radius-card);
+  background: var(--obe-paper);
+}
+.applicant-overview-progress-head {
+  display:flex;
+  flex-wrap:wrap;
+  align-items:baseline;
+  justify-content:space-between;
+  gap:var(--obe-space-2);
+  color:var(--obe-muted);
+  font-size:var(--obe-type-body-sm);
+  font-weight:700;
+}
+.applicant-overview-progress-head strong { color:var(--obe-navy);font-size:var(--obe-type-title-sm); }
+.applicant-overview-progress-head strong span { color:var(--obe-muted);font-weight:600;font-size:var(--obe-type-caption); }
+.applicant-overview-progress-bar { display:block;width:100%;height:7px;border:0;margin:var(--obe-space-2) 0 0;accent-color:var(--obe-complete); }
+.applicant-overview-progress-bar::-webkit-progress-bar { background:var(--obe-line);border-radius:99px; }
+.applicant-overview-progress-bar::-webkit-progress-value { background:var(--obe-complete);border-radius:99px; }
+.applicant-overview-progress-bar::-moz-progress-bar { background:var(--obe-complete);border-radius:99px; }
+.applicant-overview .applicant-next-card {
+  display:grid;
+  grid-template-columns:minmax(0,1fr) auto;
+  align-items:center;
+  gap:var(--obe-space-4);
+  padding:var(--obe-space-4) 0 0;
+  margin:var(--obe-space-4) 0 0;
+  border:0;
+  border-top:1px solid var(--obe-line);
+  border-radius:0;
+  background:transparent;
+  box-shadow:none;
+  color:var(--obe-ink);
+}
+.applicant-overview .applicant-next-card .eyebrow { margin:0 0 var(--obe-space-1);color:var(--obe-gold-text); }
+.applicant-overview .applicant-next-card h2 { margin:0 0 var(--obe-space-1);font-size:var(--obe-type-body-lg);color:var(--obe-navy);line-height:1.35; }
+.applicant-overview .applicant-next-card p:last-child { margin:0;font-size:var(--obe-type-body-sm);color:var(--obe-muted);line-height:1.5; }
+
+/* Reversible category disclosures, with only the next category open by default. */
+.applicant-learning-header.applicant-learning-toggle {
+  display:flex;
+  width:100%;
+  min-height:var(--obe-touch-target);
+  align-items:center;
+  gap:var(--obe-space-3);
+  padding:var(--obe-space-4) var(--obe-space-5);
+  border:0;
+  background:transparent;
+  font:inherit;
+  color:var(--obe-ink);
+  text-align:left;
+  cursor:pointer;
+}
+.applicant-learning-header.applicant-learning-toggle:hover { background:var(--cmcPanelSoft); }
+.applicant-learning-header.applicant-learning-toggle:focus-visible { outline:var(--obe-focus-ring);outline-offset:-4px; }
+.applicant-learning-header.applicant-learning-toggle[aria-expanded="true"] { border-bottom:1px solid var(--obe-line); }
+.applicant-section-mark {
+  display:grid;
+  place-items:center;
+  flex:0 0 30px;
+  width:30px;
+  height:30px;
+  border:1px solid var(--obe-line);
+  border-radius:50%;
+  background:var(--cmcPanelSoft);
+  color:var(--obe-muted);
+  font-size:var(--obe-type-body-sm);
+  font-weight:800;
+}
+.applicant-section-mark.is-done { background:var(--obe-complete);color:var(--obe-paper);border-color:var(--obe-complete); }
+.applicant-section-info { flex:1 1 auto;min-width:0; }
+.applicant-learning-header .applicant-section-info h3 {
+  margin:0 0 var(--obe-space-1);
+  font-size:var(--obe-type-body);
+  font-weight:800;
+  line-height:1.4;
+  color:var(--obe-ink);
+}
+.applicant-section-info small { color:var(--obe-muted);font-size:var(--obe-type-caption); }
+.applicant-section-chevron {
+  flex:0 0 auto;
+  color:var(--obe-muted);
+  font-size:var(--obe-type-body-lg);
+  transition:transform .15s ease;
+}
+.applicant-section-chevron.expanded { transform:rotate(180deg); }
+.applicant-lesson-list[hidden] { display:none !important; }
+.applicant-lesson-row.submitted .applicant-lesson-icon { background:var(--obe-complete);color:var(--obe-paper); }
+.applicant-learning-section .applicant-lesson-list > :last-child { border-bottom:0; }
+@media (max-width:680px){
+  .applicant-overview { padding:var(--obe-space-4); }
+  .applicant-overview .applicant-next-card { grid-template-columns:1fr;gap:var(--obe-space-3); }
+  .applicant-overview .applicant-next-action { justify-self:stretch;text-align:center; }
+  .applicant-learning-header.applicant-learning-toggle { padding:var(--obe-space-4); }
+}
+@media (prefers-reduced-motion:reduce){ .applicant-section-chevron { transition:none; } }
