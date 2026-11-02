@@ -30,7 +30,7 @@ import ApplicantStatementReflectionsPanel from "./ApplicantStatementReflectionsP
 import ApplicantUniquelyYouReview from "./ApplicantUniquelyYouReview";
 import {getStaffApplicationFeeStatus,type ApplicationFeeStatus} from "../lib/applicationFee";
 import {getStaffApplicantMaterials,type StaffApplicantMaterials} from "../lib/staffMaterials";
-import {ApplicantFormReview,ApplicantUploadsReview} from "./ApplicantMaterialsStep";
+import {ApplicantFormReview,ApplicantUploadsReview,ApplicantEducationEvidence} from "./ApplicantMaterialsStep";
 import {ResponseField,ResponseSection,StaffResponseView} from "../components/StaffResponseView";
 
 const AttentionTaskContext=createContext<string|null>(null);
@@ -491,8 +491,20 @@ export default function ApplicantCredentialingTimeline({
     <Phase id="entry" collapsed={collapsedPhases.has("entry")} onToggle={()=>togglePhase("entry")} complete={firstPhaseComplete} title="Phase 1 · Entry & approval" subtitle="Initial inquiry, regional routing, and authorization to enter the credentialing pathway.">
       <Task id="ga" number={1} title="Getting Acquainted submitted" owner="Applicant" status={intakeStatus(row,"submitted")} open={open.has("ga")} onToggle={()=>toggle("ga")}>{gettingAcquaintedBody}</Task>
       <Task id="routing" number={2} title="Regional routing & district assignment" owner="Regional credentialing staff" status={intakeStatus(row,"routing")} open={open.has("routing")} onToggle={()=>toggle("routing")}>{routingBody}</Task>
-      <Task id="district-review" number={3} title="District Director review" owner="District Director" status={intakeStatus(row,"district")} open={open.has("district-review")} onToggle={()=>toggle("district-review")}>{districtReviewBody}</Task>
-      <Task id="red-intake" number={4} title="RED approval & credential level" owner="Regional Executive Director" status={intakeStatus(row,"red")} open={open.has("red-intake")} onToggle={()=>toggle("red-intake")}>{redReviewBody}</Task>
+      <Task id="district-review" number={3} title="District Director review" owner="District Director" status={intakeStatus(row,"district")} open={open.has("district-review")} onToggle={()=>toggle("district-review")}>
+        {districtReviewBody}
+        <details className="staff-review-evidence">
+          <summary>View Getting Acquainted responses</summary>
+          {gettingAcquaintedBody}
+        </details>
+      </Task>
+      <Task id="red-intake" number={4} title="RED approval & credential level" owner="Regional Executive Director" status={intakeStatus(row,"red")} open={open.has("red-intake")} onToggle={()=>toggle("red-intake")}>
+        {redReviewBody}
+        <details className="staff-review-evidence">
+          <summary>View Getting Acquainted responses</summary>
+          {gettingAcquaintedBody}
+        </details>
+      </Task>
       <Task id="account" number={5} title="Credentialing account invitation & activation" owner="Applicant / regional staff" status={inviteFeedback?.type==="error"?"Email needs attention":intakeStatus(row,"account")} tone={inviteFeedback?.type==="error"?"attention":undefined} open={open.has("account")} onToggle={()=>toggle("account")}>{accountBody}</Task>
     </Phase>
 
@@ -520,7 +532,14 @@ export default function ApplicantCredentialingTimeline({
   <ApplicantUploadsReview materials={materials} loading={materialsLoading} error={materialsError}/>
   {Boolean(materials?.documents?.length)&&externalTask("uploads","Review the submitted photo, résumé, and transcripts before marking the documents verified.")}
 </Task>
-        <Task id="education" number={11} title="Educational requirements verified" owner="Applicant / credentialing staff" status={externalStatusLabel(externalEntry("education"))} tone={externalEntry("education")?.status==="verified"?"complete":externalEntry("education")?.status==="needs_follow_up"?"attention":"manual"} open={open.has("education")} onToggle={()=>toggle("education")}>{externalTask("education","Check the applicant's transcripts and training records, then record the outcome below.")}</Task>
+        <Task id="education" number={11} title="Educational requirements verified" owner="Applicant / credentialing staff" status={externalStatusLabel(externalEntry("education"))} tone={externalEntry("education")?.status==="verified"?"complete":externalEntry("education")?.status==="needs_follow_up"?"attention":"manual"} open={open.has("education")} onToggle={()=>toggle("education")}>
+          {externalTask("education","Check the applicant's transcripts and training records, then record the outcome below.")}
+          <details className="staff-review-evidence">
+            <summary>View transcripts and education history</summary>
+            <ApplicantUploadsReview materials={materials} loading={materialsLoading} error={materialsError} kinds={["transcripts"]}/>
+            <ApplicantEducationEvidence materials={materials}/>
+          </details>
+        </Task>
       </RequirementGroup>
       <RequirementGroup id="assessment" title="Assessments & reviews" subtitle="References, doctrine, background, and conditional decisions" expanded={expandedGroups.has("assessment")} onToggle={()=>toggleGroup("assessment")}>
         <Task id="references" number={12} title="Ministerial references" owner="Applicant / references" status={referencesReviewStatus(references||[],Boolean(referencesAvailable),requirementStatus(row,"references"))} open={open.has("references")} onToggle={()=>toggle("references")}>{isNationalCommitteeAdmin?<p className="muted">Completed during the regional credentialing process.</p>:<ApplicantReferencesStep applicationId={row.applicationId} applicantEmail={row.email} canReview={canManage||canDistrict||canRed||roles.has("regional_administrator")} focusReviewRequest={focusedTask==="references"?focusRequest||1:focusStep==="references"?focusRequest||0:initialStep==="references"?1:0} onChanged={refreshDetail}/>}</Task>
