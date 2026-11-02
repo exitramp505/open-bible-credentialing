@@ -32,7 +32,7 @@ test("Life Benefit Plan uses the current credentialing form and keeps sensitive 
 test("external forms and assessments cannot self-complete through the learning page",()=>{
   const client=read("apps/web/src/lib/applicantPathway.ts");
   const page=read("apps/web/src/applicant/LivePathwayStep.tsx");
-  assert.match(client,/\["content","video","external_link","acknowledgement"\]\.includes\(step\.stepType\)/);
+  assert.match(client,/canApplicantCompleteLearningStep\(step\)/);
   assert.match(client,/step\.stepType === "form"/);
   assert.match(client,/step\.stepType === "assessment"/);
   assert.match(page,/manualCompletion/);

@@ -54,8 +54,8 @@ test("applicant dashboard removes internal application number and emphasizes a s
   assert.match(home,/applicant-overview-progress-bar/);
   assert.match(home,/applicantOverallProgress/);
   assert.match(home,/nextLesson/);
-  assert.match(home,/applicantStepPath\(nextLesson\.sectionKey,nextLesson\.stepKey\)|applicantStepPath\(nextLesson\.sectionKey, nextLesson\.stepKey\)/);
-  assert.ok(home.includes('{complete||submitted?"✓":index+1}'));
+  assert.match(home,/applicantNextAction\(pathwaySections,progressState\)/);
+  assert.ok(home.includes('{complete?"✓":submitted?"↗":index+1}'));
   assert.doesNotMatch(home, /<progress className="applicant-learning-progress"/);
   assert.match(home, /applicant-learning-list/);
 });
@@ -103,7 +103,7 @@ test("dashboard progress, compact next action and category toggle are accessible
   assert.ok(home.includes("sectionOpensByDefault(section.sectionKey,activeSection"));
   assert.ok(home.includes("aria-expanded={expanded} aria-controls={panelId}"));
   assert.ok(home.includes('className="applicant-lesson-list" id={panelId} hidden={!expanded}'));
-  assert.ok(home.includes("window.sessionStorage.setItem"));
+  assert.doesNotMatch(home,/sessionStorage/);
   assert.ok(home.includes("getApplicantUniquelyYou"));
   assert.ok(css.includes(".applicant-overview-progress-bar"));
   assert.ok(css.includes(".applicant-lesson-list[hidden]"));

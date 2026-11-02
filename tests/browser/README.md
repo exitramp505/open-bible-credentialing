@@ -29,3 +29,19 @@ Rebuild normally before deployment; never publish the fixture-configured build.
 
 The unchanged staff list has an existing 320px overflow; its screenshot is retained
 for comparison but is outside the applicant no-overflow assertion.
+
+## Isolated dashboard review
+
+Run `npx vite --config tests/browser/dashboard-fixture/vite.config.mjs` and open
+`http://127.0.0.1:5173/` in a browser. This renders the actual dashboard with its
+production styles and synthetic data, replacing the dashboard's data adapters.
+No account or backend credentials are needed. `/?state=background` exercises the
+background-check shortcut. The fixture seeds a stale expanded-category preference
+so refresh/return checks exercise the regression. Its step destinations are review
+placeholders, and submitting a background check throws instead of writing data.
+
+Review at 320, 390, 768 and desktop widths; use keyboard Space/Enter on category
+buttons, check focus stays in place, and check Tab skips collapsed lesson links.
+Open a completed lesson, return, and verify its category defaults to collapsed.
+Collapse Information & Forms in the background fixture, then use View instructions;
+the category and details must open and the summary must receive keyboard focus.

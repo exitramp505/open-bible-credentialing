@@ -41,7 +41,7 @@ test("applicant content route renders builder blocks and mark-complete flow",()=
   assert.match(page,/Mark complete & continue/);
   assert.match(page,/completeApplicantPathwayStep/);
   assert.match(home,/applicantStepPath/);
-  assert.match(home,/learningSteps/);
+  assert.match(home,/displaySteps/);
 });
 
 test("empty placeholder builder steps stay hidden from applicants until content exists",()=>{

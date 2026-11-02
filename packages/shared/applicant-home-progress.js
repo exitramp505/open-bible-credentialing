@@ -4,7 +4,7 @@ export function applicantProgressForStep(step,state){
     return {counted:false,done:false,finished:false};
   const route=step.nativeRoute||"";
   if(route==="/me/application")
-    return {counted:true,done:!!state.applicationSubmitted,finished:!!state.applicationSubmitted};
+    return {counted:true,done:!!state.applicationSubmitted,finished:false};
   if(route==="/me/uploads")
     return {counted:true,done:!!state.uploadsComplete,finished:!!state.uploadsComplete};
   if(route==="/me/references")
@@ -12,18 +12,18 @@ export function applicantProgressForStep(step,state){
   if(route==="/me/doctrine")
     return {counted:true,done:!!state.doctrineSubmitted,finished:!!state.doctrineComplete};
   if(route==="/me/sit-waiver"){
-    if(state.sitStatus==="not_applicable")return {counted:false,done:true,finished:true};
+    if(state.sitStatus==="not_applicable")return {counted:true,done:true,finished:true};
     const done=["submitted","national_pending","national_approved"].includes(state.sitStatus);
     return {counted:true,done,finished:state.sitStatus==="national_approved"};
   }
   if(step.stepType==="payment"&&step.stepKey==="application_fee"){
-    const done=["reported","verified"].includes(state.feeStatus)||!!step.complete;
-    return {counted:true,done,finished:state.feeStatus==="verified"||!!step.complete};
+    const done=["reported","verified"].includes(state.feeStatus);
+    return {counted:true,done,finished:state.feeStatus==="verified"};
   }
   if(step.stepType==="background_check"){
     const status=state.backgroundStatus||"not_requested";
-    return {counted:status!=="not_requested",
-      done:["applicant_reported_complete","report_received","complete"].includes(status),
+    return {counted:true,
+      done:["applicant_reported_complete","report_received","follow_up_required","complete"].includes(status),
       finished:status==="complete"};
   }
   if(step.stepKey==="uniquely_you"&&step.stepType==="assessment")

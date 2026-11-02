@@ -22,7 +22,7 @@
 .applicant-experience .form-question { padding-block: var(--obe-space-2); }
 .applicant-experience .applicant-learning-section.card { padding: 0; }
 .applicant-experience .applicant-learning-header { background: var(--cmcPanelSoft); }
-.applicant-experience .applicant-next-card { border-left: 4px solid var(--obe-gold); box-shadow: none; }
+.applicant-experience .applicant-next-card { box-shadow: none; }
 .applicant-experience .applicant-lesson-row.completed .applicant-lesson-icon { background: var(--obe-complete); color: var(--obe-paper); }
 .applicant-experience .applicant-lesson-row { padding-block: var(--obe-space-5); }
 .applicant-experience .applicant-learning-header p { max-width: var(--obe-measure); }

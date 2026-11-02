@@ -1,3 +1,4 @@
+import { canApplicantCompleteLearningStep } from "@shared/pathway-navigation.js";
 import { requireSupabase } from "./supabase";
 
 export type ApplicantPathwayBlock = {
@@ -57,7 +58,7 @@ export function isNativeLearningStep(step: ApplicantPathwayStep) {
 }
 
 export function canManuallyCompletePathwayStep(step: ApplicantPathwayStep) {
-  return ["content","video","external_link","acknowledgement"].includes(step.stepType);
+  return canApplicantCompleteLearningStep(step);
 }
 
 export function pathwayStepActionLabel(step: ApplicantPathwayStep) {

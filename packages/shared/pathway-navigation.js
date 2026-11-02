@@ -42,3 +42,8 @@ export function nextApplicantPathwayAction(pathway, sectionKey, stepKey) {
   }
   return null;
 }
+
+export function canApplicantCompleteLearningStep(step) {
+  return ["applicant", "shared"].includes(step.ownerKind)
+    && ["content", "video", "external_link", "acknowledgement"].includes(step.stepType);
+}
