@@ -1,5 +1,5 @@
 import {createContext,useContext,useEffect,useMemo,useRef,useState,type ReactNode} from "react";
-import {adminPhaseIndex,adminTaskStatusTone,requirementGroupForStep,STAFF_PHASE_KEYS} from "@shared/staff-admin-model.js";
+import {adminPhaseIndex,adminPhaseVisualState,adminRequirementGroupVisualState,adminTaskStatusTone,requirementGroupForStep,STAFF_PHASE_KEYS} from "@shared/staff-admin-model.js";
 import {canonicalStaffTask,staffTaskPhase,referencesReviewStatus} from "@shared/staff-task-focus.js";
 import type {StaffReferenceRow} from "../lib/references";
 import {getStaffExternalVerifications,type StaffExternalVerification} from "../lib/staffExternalVerifications";
@@ -84,17 +84,22 @@ function Task({id,number,title,owner,status,tone,onToggle,open,children}:TaskPro
 }
 
 /* A discreet subgroup inside the existing phase, not a second timeline. */
-function RequirementGroup({id,title,subtitle,expanded,onToggle,children}:{
-  id:string;title:string;subtitle:string;expanded:boolean;onToggle:()=>void;children:ReactNode
+function RequirementGroup({id,title,subtitle,expanded,onToggle,progress,children}:{
+  id:string;title:string;subtitle:string;expanded:boolean;onToggle:()=>void;
+  progress:"complete"|"current"|"upcoming";children:ReactNode
 }) {
   const focused=useContext(FocusedStaffTaskContext);
   if(focused&&requirementGroupForStep(focused)!==id)return null;
   if(focused)return <>{children}</>;
-  return <section className={"staff-requirement-group"+(expanded?" expanded":"")}>
+  return <section className={"staff-requirement-group staff-requirement-"+progress+(expanded?" expanded":"")}>
     <button type="button" className="staff-requirement-group-toggle" onClick={onToggle}
       aria-expanded={expanded} aria-controls={"requirement-group-"+id}>
-      <span><strong>{title}</strong><small>{subtitle}</small></span>
-      <span className="staff-requirement-chevron" aria-hidden="true">{expanded?"⌄":"›"}</span>
+      <span className="staff-requirement-title"><strong>{title}</strong><small>{subtitle}</small></span>
+      <span className="staff-requirement-meta">
+        {progress==="complete"&&<span className="staff-requirement-status complete"><span aria-hidden="true">✓</span> Complete</span>}
+        {progress==="current"&&<span className="staff-requirement-status current">In progress</span>}
+        <span className="staff-requirement-chevron" aria-hidden="true">{expanded?"⌄":"›"}</span>
+      </span>
     </button>
     <div className="staff-requirement-group-content" id={"requirement-group-"+id} hidden={!expanded}>{children}</div>
   </section>;
@@ -111,23 +116,26 @@ function MilestoneGroup({title,children}:{title:string;children:ReactNode}){
   </details>;
 }
 
-function Phase({id,title,subtitle,children,collapsed,onToggle,complete=false}:{
-  id:string;title:string;subtitle:string;children:ReactNode;collapsed:boolean;onToggle:()=>void;complete?:boolean;
+function Phase({id,title,subtitle,children,collapsed,onToggle,state}:{
+  id:string;title:string;subtitle:string;children:ReactNode;collapsed:boolean;onToggle:()=>void;
+  state:"complete"|"current"|"upcoming";
 }){
   const focused=useContext(FocusedStaffTaskContext);
   if(focused&&staffTaskPhase(focused)!==id)return null;
   if(focused)return <section className="credential-phase focused-phase">
     <div className="credential-phase-tasks">{children}</div>
   </section>;
-  return <section className={"credential-phase"+(collapsed?" phase-collapsed":"")}>
+  const stateLabel=state==="complete"?"Complete":state==="current"?"In progress":"Not started";
+  return <section className={"credential-phase staff-phase-"+state+(collapsed?" phase-collapsed":"")}>
     <div className="credential-phase-head">
-      <span aria-hidden="true"></span>
+      <span className={"staff-phase-marker "+state} aria-hidden="true">{state==="complete"?"✓":state==="current"?"•":""}</span>
       <div>
         <button type="button" className="credential-phase-toggle" onClick={onToggle}
           aria-expanded={!collapsed} aria-controls={"credential-phase-"+id}
-          aria-label={(collapsed?"Expand ":"Collapse ")+title}
+          aria-label={(collapsed?"Expand ":"Collapse ")+title+" — "+stateLabel}
           title={collapsed?"Expand phase":"Collapse phase"}>
-          <span className="label">{title}{complete&&<span className="credential-phase-done"> · Complete</span>}</span>
+          <span className="label">{title}</span>
+          {state!=="upcoming"&&<span className={"staff-phase-state "+state}>{stateLabel}</span>}
           <svg className="credential-phase-toggle-icon" aria-hidden="true" width="18" height="18" viewBox="0 0 24 24">
             <path d="m9 18 6-6-6-6"/>
           </svg>
