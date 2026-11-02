@@ -40,12 +40,12 @@ export default function SitWaiverPanel({ applicationId, canDecide,onChanged }: {
     return () => { current = false; };
   }, [applicationId]);
 
-  async function act(action: "red_approve" | "red_not_approve") {
+  async function act(action: "national_approve" | "national_not_approve") {
     setBusy(true); setError(""); setNotice("");
     try {
       const next = await staffSitWaiverAction(applicationId, action, note.trim() || null);
       setContext(next); setNote("");
-      setNotice(action === "red_approve" ? "Regional approval recorded. The waiver is now pending National review." : "Regional decision recorded.");
+      setNotice(action === "national_approve" ? "National approval recorded." : "National decision recorded.");
       await refresh();
       await onChanged?.();
     } catch (err) {
@@ -57,16 +57,16 @@ export default function SitWaiverPanel({ applicationId, canDecide,onChanged }: {
   if (!context) return null;
 
   const a = context.answers || {};
-  const s = context.screening || {};
+  const screening = context.screening || {};
 
   return <section className="card embedded-panel">
-    <p className="eyebrow">Secular Income Tithe Waiver</p>
+    <p className="eyebrow">National Office · Confidential Secular Income Tithe Waiver</p>
     <div className="req-row"><h2 className="panel-title flush-heading">{pretty(context.status)}</h2><strong>{context.qualifies ? "Waiver pathway" : context.status === "not_applicable" ? "Does not apply" : "Screening incomplete"}</strong></div>
     {error && <div className="errors section-spaced-sm">{error}</div>}
     {notice && <div className="ok section-spaced-sm">{notice}</div>}
 
     {context.status !== "not_started" && <div className="file-panel section-spaced-sm">
-      <section><h3>Eligibility screening</h3><Field label="Secular income" value={s.hasSecularIncome} /><Field label="Ministry other than Lead Pastor" value={s.ministryOtherThanLeadPastor} /><Field label="Attends affiliated Open Bible Church" value={s.attendsAffiliatedOpenBibleChurch} /></section>
+      <section><h3>Eligibility screening</h3><Field label="Secular income" value={screening.hasSecularIncome} /><Field label="Ministry other than Lead Pastor" value={screening.ministryOtherThanLeadPastor} /><Field label="Attends affiliated Open Bible Church" value={screening.attendsAffiliatedOpenBibleChurch} /></section>
       {context.qualifies && <>
         <section><h3>Church</h3><Field label="Church" value={a.affiliatedChurchName} /><Field label="Church address" value={a.affiliatedChurchAddress} /><Field label="Lead Pastor" value={a.leadPastorName} /><Field label="Lead Pastor email" value={a.leadPastorEmail} /><Field label="Church in full cooperation" value={a.churchInFullCooperation} /></section>
         <section><h3>Income and ministry</h3><Field label="Secular occupation" value={a.secularOccupation} /><Field label="Secular hours weekly" value={a.secularHoursWeekly} /><Field label="On church staff" value={a.churchStaff} /><Field label="Church hours weekly" value={a.churchHoursWeekly} /><Field label="Compensated by church" value={a.churchCompensated} /><Field label="Tithes ministry income to National" value={a.tithesMinistryIncomeToNational} /></section>
@@ -74,15 +74,21 @@ export default function SitWaiverPanel({ applicationId, canDecide,onChanged }: {
       </>}
     </div>}
 
-    {context.status === "submitted" && canDecide && <div className="panel-section">
-      <p className="muted">Regional Executive Director approval is one step in the waiver process. Final approval is not complete until National / the Open Bible Administrative Committee acts.</p>
-      <label>Regional review note <span className="muted">(required if not approving)</span></label>
-      <textarea value={note} onChange={(event) => setNote(event.target.value)} />
-      <div className="actions"><button className="btn btn-primary" disabled={busy} onClick={() => void act("red_approve")}>Approve for National review</button><button className="btn btn-secondary" disabled={busy} onClick={() => void act("red_not_approve")}>Do not approve</button></div>
-    </div>}
+    {["submitted","national_pending","red_not_approved"].includes(context.status) && canDecide &&
+      <div className="panel-section">
+        <p className="muted">This form is submitted directly to the National Office. Its answers are excluded from regional credentialing packets and regional staff access.</p>
+        <label>National decision note <span className="muted">(required when not approving)</span>
+          <textarea value={note} onChange={event=>setNote(event.target.value)}
+            placeholder="Optional approval note, or explanation when not approved."/>
+        </label>
+        <div className="actions">
+          <button className="btn btn-primary" disabled={busy}
+            onClick={()=>void act("national_approve")}>Approve SIT Waiver</button>
+          <button className="btn btn-secondary" disabled={busy||!note.trim()}
+            onClick={()=>void act("national_not_approve")}>Do not approve</button>
+        </div>
+      </div>}
 
-    {context.status === "national_pending" && <p className="muted section-spaced-sm">Regional approval has been recorded. Final National / Administrative Committee action is still pending.</p>}
-    {context.status === "red_not_approved" && <p className="muted section-spaced-sm">The regional review did not approve this waiver.{context.redNote ? ` Note: ${context.redNote}` : ""}</p>}
     {context.status === "national_approved" && <p className="ok section-spaced-sm">Final National approval recorded.</p>}
     {context.status === "national_not_approved" && <p className="muted section-spaced-sm">National did not approve this waiver.</p>}
   </section>;
