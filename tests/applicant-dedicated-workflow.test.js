@@ -50,14 +50,14 @@ test("timeline contains five subtle ordered phases",()=>{
   }
 });
 
-test("timeline retains all 37 requirements, but organizes phase-two tasks by purpose",()=>{
+test("timeline retains all 38 requirements including National-only beneficiary, but organizes phase-two tasks by purpose",()=>{
   const tasks=[...timeline.matchAll(/<Task id="([^"]+)" number=\{(\d+)\} title="([^"]+)"/g)]
     .map((match)=>({id:match[1],number:Number(match[2]),title:match[3]}));
-  assert.equal(tasks.length,37);
-  assert.deepEqual(tasks.map(task=>task.number).sort((a,b)=>a-b),Array.from({length:37},(_,i)=>i+1));
-  assert.equal(new Set(tasks.map(task=>task.id)).size,37);
+  assert.equal(tasks.length,38);
+  assert.deepEqual(tasks.map(task=>task.number).sort((a,b)=>a-b),Array.from({length:38},(_,i)=>i+1));
+  assert.equal(new Set(tasks.map(task=>task.id)).size,38);
   for(const id of ["application","uploads","fee","education","references","doctrine",
-    "background","sit","dr","pathways-intro","our-statements","orientation","regional-orientation","uniquely-you",
+    "background","sit","life-beneficiary","dr","pathways-intro","our-statements","orientation","regional-orientation","uniquely-you",
     "packet","interview","interview-report","national-vote","credential-issued"]){
       assert.ok(tasks.some(t=>t.id===id),id);
   }
@@ -83,7 +83,7 @@ test("applicant-owned and externally verified requirements stay visible",()=>{
 });
 
 test("conditional requirements remain visible instead of disappearing",()=>{
-  assert.match(timeline,/Secular Income Tithe waiver/);
+  assert.match(timeline,/SIT Waiver — National Office/);
   assert.match(timeline,/Divorce & Remarriage review/);
   assert.match(timeline,/Regional Board D&R action/);
   assert.match(timeline,/Not required/);
