@@ -29,7 +29,7 @@ test("applicant list is compact and opens a dedicated applicant page", () => {
   assert.doesNotMatch(home, /ApplicantManagementCard/);
   assert.match(summaryCard, /to=\{"\/staff\/"\+row\.applicationId\}/);
   assert.match(summaryCard, /CredentialingPhaseTrack/);
-  assert.match(summaryCard, /<small>Do next<\/small>/);
+  assert.match(summaryCard, /<small>\{inactive\?"Status":"Do next"\}<\/small>/);
   assert.match(applicantPage, /ApplicantCredentialingTimeline/);
   assert.doesNotMatch(applicantPage, /Navigate to=\{["']\/staff\?app=/);
 });
