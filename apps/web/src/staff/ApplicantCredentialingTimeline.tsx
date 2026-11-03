@@ -26,6 +26,7 @@ import InterviewCommitteePanel from "./InterviewCommitteePanel";
 import InterviewWorkspacePanel from "./InterviewWorkspacePanel";
 import {getStaffNativeLearningProgress,type StaffNativeLearningSection} from "../lib/staffNativeLearning";
 import {nativeLearningSummary} from "@shared/staff-native-learning.js";
+import StaffOrientationLessons from "./StaffOrientationLessons";
 import DRReviewPanel from "./DRReviewPanel";
 import ApplicationFeeReviewPanel from "./ApplicationFeeReviewPanel";
 import ApplicantStatementReflectionsPanel from "./ApplicantStatementReflectionsPanel";
@@ -376,7 +377,9 @@ export default function ApplicantCredentialingTimeline({
     </div>;
     return <div className="staff-native-learning">
       <strong>{summary.complete?"All "+summary.total+" lessons completed":summary.label}</strong>
-      <p className="muted">Recorded from the applicant's pathway. No additional staff verification is needed.</p>
+      {key==="orientation"
+        ? <StaffOrientationLessons sections={nativeLearning}/>
+        : <p className="muted">Recorded from the applicant's pathway. No additional staff verification is needed.</p>}
     </div>;
   }
   function toggleGroup(key:string){
