@@ -19,7 +19,7 @@ test("Part 2 has three existing video lessons, all with protected quiz records",
   assert.equal(all.length,3);
   for(const key of HOW_WE_FUNCTION_QUIZ_STEPS){
     assert.equal(isOrientationQuizStep("orientation_how_we_function",key),true);
-    assert.match(migration,new RegExp("'orientation_how_we_function','"+key+"'" .replaceAll(",","\\s*,\\s*")));
+    assert.ok(migration.includes("'orientation_how_we_function','"+key+"'"));
   }
   assert.match(migration,/v\.revision_number=2/);
   assert.match(migration,/on conflict\(pathway_version_id,section_key,step_key\)/);
