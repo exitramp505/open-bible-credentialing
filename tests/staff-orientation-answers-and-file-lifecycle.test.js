@@ -30,7 +30,7 @@ test("staff see orientation written answers without access to objective answer k
   assert.match(view,/Part 1 · Who We Are/);
   assert.match(view,/Part 2 · How We Function/);
   assert.match(view,/Part 3 · How We Minister/);
-  assert.match(view,/View written /);
+  assert.match(view,/lesson\.complete\?"View written":"View saved draft"/);
   assert.match(view,/response\.answer/);
   assert.match(view,/Completed/);
   assert.match(timeline,/StaffOrientationLessons sections=\{nativeLearning\}/);
