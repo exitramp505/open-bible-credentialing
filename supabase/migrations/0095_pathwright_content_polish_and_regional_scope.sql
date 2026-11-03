@@ -128,25 +128,7 @@ begin
     if v_source='region' and v_field<>'code' then
       raise exception 'Region conditions must use the assigned region code';
     end if;
-    if v_field is null or v_field !~ '^[A-Za-z0-9_.]+
-      raise exception 'Invalid conditional rule field';
-    end if;
-    if v_operator not in ('equals','not_equals','is_true','is_false','is_set','is_not_set') then
-      raise exception 'Unsupported conditional rule operator';
-    end if;
-    if v_operator in ('equals','not_equals') and not (v_rule ? 'value') then
-      raise exception 'A comparison value is required';
-    end if;
-  end if;
-
-  update public.pathway_steps
-  set visibility_rule=v_rule,
-      updated_at=now()
-  where id=p_step_id;
-end;
-$$;
-
- then
+    if v_field is null or v_field !~ '^[A-Za-z0-9_.]+$' then
       raise exception 'Invalid conditional rule field';
     end if;
     if v_operator not in ('equals','not_equals','is_true','is_false','is_set','is_not_set') then
