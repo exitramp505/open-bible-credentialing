@@ -3,6 +3,11 @@
 -- requires prior archival, a typed name, National Administrator authorization,
 -- and successful private-storage cleanup from the production server function.
 
+-- Hold and Archive are independent reversible states. Preserve the underlying
+-- stage when archiving a held applicant, so Restore -> Resume works.
+alter table public.credential_applications
+  add column if not exists hold_restore_state text;
+
 create or replace function app_private.staff_set_applicant_archive(
   p_application_id uuid,p_archive boolean,p_note text default null
 ) returns jsonb
@@ -88,6 +93,91 @@ revoke all on function public.staff_set_applicant_archive(uuid,boolean,text)
   from public,anon;
 grant execute on function public.staff_set_applicant_archive(uuid,boolean,text)
   to authenticated;
+
+-- This action intentionally leaves all applicant progress, forms, and
+-- documents untouched, and records the exact prior stage for later resumption.
+create or replace function app_private.staff_set_applicant_hold(
+  p_application_id uuid,p_hold boolean,p_note text default null
+) returns jsonb
+language plpgsql security definer set search_path=''
+as $$
+declare
+  v_file public.credential_applications%rowtype;
+  v_region uuid;
+  v_actor uuid:=(select auth.uid());
+  v_restore text;
+begin
+  if v_actor is null then raise exception 'Authentication required'; end if;
+  select * into v_file from public.credential_applications
+    where id=p_application_id for update;
+  if v_file.id is null
+    or not app_private.current_staff_can_view_application(p_application_id) then
+    raise exception 'Applicant file unavailable';
+  end if;
+  v_region:=coalesce(v_file.region_id,v_file.suggested_region_id);
+  if not (
+    app_private.user_is_national_admin()
+    or app_private.user_has_role('credentialing_manager',v_region)
+  ) then
+    raise exception 'A credentialing manager is required for file actions';
+  end if;
+
+  if p_hold then
+    if v_file.workflow_state='on_hold' then
+      return jsonb_build_object('workflowState','on_hold','unchanged',true);
+    end if;
+    if v_file.workflow_state in ('archived','approved','credentialed','awaiting_national') then
+      raise exception 'This file cannot be put on hold at its current stage';
+    end if;
+    update public.credential_applications
+    set hold_restore_state=v_file.workflow_state,
+      workflow_state='on_hold',updated_at=now()
+    where id=p_application_id;
+    -- Prevent an outstanding invitation from bypassing the hold.
+    update public.application_invites set consumed_at=now()
+    where application_id=p_application_id and consumed_at is null;
+    insert into public.audit_events(person_id,application_id,actor_user_id,action,details)
+    values(v_file.person_id,p_application_id,v_actor,'credentialing_file_paused',
+      jsonb_strip_nulls(jsonb_build_object('previousState',v_file.workflow_state,
+        'reason',nullif(trim(coalesce(p_note,'')),''))));
+    return jsonb_build_object('workflowState','on_hold');
+  end if;
+
+  if v_file.workflow_state<>'on_hold' then
+    raise exception 'Only an on-hold applicant can be resumed';
+  end if;
+  v_restore:=v_file.hold_restore_state;
+  if v_restore is null or v_restore in (
+    'on_hold','archived','approved','credentialed','awaiting_national'
+  ) then
+    raise exception 'The previous stage is unavailable; contact your credentialing administrator';
+  end if;
+  update public.credential_applications
+  set workflow_state=v_restore,hold_restore_state=null,updated_at=now()
+  where id=p_application_id;
+  insert into public.audit_events(person_id,application_id,actor_user_id,action,details)
+  values(v_file.person_id,p_application_id,v_actor,'credentialing_file_resumed',
+    jsonb_build_object('restoredState',v_restore));
+  return jsonb_build_object('workflowState',v_restore);
+end;
+$$;
+revoke all on function app_private.staff_set_applicant_hold(uuid,boolean,text)
+  from public,anon,authenticated;
+grant execute on function app_private.staff_set_applicant_hold(uuid,boolean,text)
+  to authenticated;
+
+create or replace function public.staff_set_applicant_hold(
+  p_application_id uuid,p_hold boolean,p_note text default null
+) returns jsonb
+language sql security invoker set search_path=''
+as $$
+  select app_private.staff_set_applicant_hold(p_application_id,p_hold,p_note);
+$$;
+revoke all on function public.staff_set_applicant_hold(uuid,boolean,text)
+  from public,anon;
+grant execute on function public.staff_set_applicant_hold(uuid,boolean,text)
+  to authenticated;
+
 
 -- Service-only validation. p_actor_user_id comes from auth.getUser() against
 -- the supplied bearer token, NOT from the browser. Never trust this function
@@ -228,6 +318,7 @@ grant execute on function public.server_delete_archived_staff_applicant(uuid,uui
 -- if a previously signed-in applicant still has a browser storage token.
 -- Restrictive policies complement existing applicant ownership policies;
 -- other storage buckets and service_role housekeeping are unaffected.
+drop policy if exists "block_archived_credentialing_upload_insert" on storage.objects;
 create policy "block_archived_credentialing_upload_insert"
 on storage.objects as restrictive for insert to authenticated
 with check(
@@ -238,10 +329,11 @@ with check(
     join public.people p on p.id=a.person_id
     where a.id::text=(storage.foldername(name))[3]
       and p.user_id=(select auth.uid())
-      and a.workflow_state<>'archived'
+      and a.workflow_state not in ('archived','on_hold')
   )
 );
 
+drop policy if exists "block_archived_credentialing_upload_update" on storage.objects;
 create policy "block_archived_credentialing_upload_update"
 on storage.objects as restrictive for update to authenticated
 using(
@@ -252,7 +344,7 @@ using(
     join public.people p on p.id=a.person_id
     where a.id::text=(storage.foldername(name))[3]
       and p.user_id=(select auth.uid())
-      and a.workflow_state<>'archived'
+      and a.workflow_state not in ('archived','on_hold')
   )
 )
 with check(
@@ -263,10 +355,11 @@ with check(
     join public.people p on p.id=a.person_id
     where a.id::text=(storage.foldername(name))[3]
       and p.user_id=(select auth.uid())
-      and a.workflow_state<>'archived'
+      and a.workflow_state not in ('archived','on_hold')
   )
 );
 
+drop policy if exists "block_archived_credentialing_upload_delete" on storage.objects;
 create policy "block_archived_credentialing_upload_delete"
 on storage.objects as restrictive for delete to authenticated
 using(
@@ -277,6 +370,97 @@ using(
     join public.people p on p.id=a.person_id
     where a.id::text=(storage.foldername(name))[3]
       and p.user_id=(select auth.uid())
-      and a.workflow_state<>'archived'
+      and a.workflow_state not in ('archived','on_hold')
   )
 );
+
+
+-- The existing applicant pathway RPC is also used by lesson completion and
+-- server-graded quizzes. A hold therefore disables new lesson submissions,
+-- while the staff timeline remains able to inspect existing completions.
+create or replace function app_private.current_applicant_pathway_application()
+returns uuid
+language sql stable security definer set search_path=''
+as $$
+  select a.id
+  from public.credential_applications a
+  join public.people p on p.id=a.person_id
+  where p.user_id=(select auth.uid())
+    and a.workflow_state not in ('withdrawn','declined','archived','on_hold')
+  order by a.created_at desc
+  limit 1;
+$$;
+revoke all on function app_private.current_applicant_pathway_application()
+  from public,anon,authenticated;
+grant execute on function app_private.current_applicant_pathway_application()
+  to authenticated;
+
+-- Guard applicant-initiated database writes if they try an old browser
+-- bookmark after their pathway has been put on hold. Credentialing staff and
+-- trusted service operations are unaffected.
+create or replace function app_private.guard_paused_applicant_write()
+returns trigger
+language plpgsql security definer set search_path=''
+as $$
+begin
+  if (select auth.uid()) is not null
+    and exists(
+      select 1
+      from public.credential_applications a
+      join public.people p on p.id=a.person_id
+      where a.id=NEW.application_id
+        and p.user_id=(select auth.uid())
+        and a.workflow_state in ('on_hold','archived')
+    ) then
+    raise exception 'Your credentialing pathway is on hold. Please contact your credentialing office.';
+  end if;
+  return NEW;
+end;
+$$;
+revoke all on function app_private.guard_paused_applicant_write()
+  from public,anon,authenticated;
+
+drop trigger if exists guard_paused_applicant_form on public.form_submissions;
+create trigger guard_paused_applicant_form
+  before insert or update on public.form_submissions
+  for each row execute function app_private.guard_paused_applicant_write();
+
+drop trigger if exists guard_paused_applicant_step on public.applicant_pathway_step_progress;
+create trigger guard_paused_applicant_step
+  before insert or update on public.applicant_pathway_step_progress
+  for each row execute function app_private.guard_paused_applicant_write();
+
+drop trigger if exists guard_paused_applicant_quiz on app_private.applicant_lesson_quiz_answers;
+create trigger guard_paused_applicant_quiz
+  before insert or update on app_private.applicant_lesson_quiz_answers
+  for each row execute function app_private.guard_paused_applicant_write();
+
+drop trigger if exists guard_paused_applicant_reflection on public.applicant_statement_reflections;
+create trigger guard_paused_applicant_reflection
+  before insert or update on public.applicant_statement_reflections
+  for each row execute function app_private.guard_paused_applicant_write();
+
+drop trigger if exists guard_paused_applicant_reference_draft on public.applicant_reference_drafts;
+create trigger guard_paused_applicant_reference_draft
+  before insert or update on public.applicant_reference_drafts
+  for each row execute function app_private.guard_paused_applicant_write();
+
+drop trigger if exists guard_paused_applicant_doctrine on public.doctrine_attempts;
+create trigger guard_paused_applicant_doctrine
+  before insert or update on public.doctrine_attempts
+  for each row execute function app_private.guard_paused_applicant_write();
+
+drop trigger if exists guard_paused_applicant_uniquely_you on app_private.uniquely_you_reflections;
+create trigger guard_paused_applicant_uniquely_you
+  before insert or update on app_private.uniquely_you_reflections
+  for each row execute function app_private.guard_paused_applicant_write();
+
+drop trigger if exists guard_paused_applicant_life_benefit on app_private.life_benefit_designations;
+create trigger guard_paused_applicant_life_benefit
+  before insert or update on app_private.life_benefit_designations
+  for each row execute function app_private.guard_paused_applicant_write();
+
+drop trigger if exists guard_paused_applicant_sit on app_private.sit_waiver_cases;
+create trigger guard_paused_applicant_sit
+  before insert or update on app_private.sit_waiver_cases
+  for each row execute function app_private.guard_paused_applicant_write();

@@ -15,6 +15,7 @@ import DoctrineAssessment from "./applicant/DoctrineAssessment";
 import SitWaiver from "./applicant/SitWaiver";
 import LiveLifeBenefit from "./applicant/LiveLifeBenefit";
 import LivePathwayStep from "./applicant/LivePathwayStep";
+import ApplicantHoldGate from "./applicant/ApplicantHoldGate";
 import AccountSettings from "./applicant/AccountSettings";
 import StaffSettings from "./staff/StaffSettings";
 import LiveStaffHome from "./staff/LiveStaffHome";
@@ -119,13 +120,13 @@ export default function App() {
         <Route path="/account/settings" element={<AccountSettings />} />
         <Route path="/settings" element={<StaffSettings />} />
         <Route path="/me" element={<ApplicantPortal />} />
-        <Route path="/me/application" element={<MinisterialApplicationPortal />} />
-        <Route path="/me/uploads" element={<LiveUploads />} />
-        <Route path="/me/references" element={<LiveReferences />} />
-        <Route path="/me/doctrine" element={<DoctrineAssessment />} />
-        <Route path="/me/sit-waiver" element={<SitWaiver />} />
-        <Route path="/me/beneficiary" element={<LiveLifeBenefit />} />
-        <Route path="/me/pathway/:sectionKey/:stepKey" element={<LivePathwayStep />} />
+        <Route path="/me/application" element={<ApplicantHoldGate><MinisterialApplicationPortal /></ApplicantHoldGate>} />
+        <Route path="/me/uploads" element={<ApplicantHoldGate><LiveUploads /></ApplicantHoldGate>} />
+        <Route path="/me/references" element={<ApplicantHoldGate><LiveReferences /></ApplicantHoldGate>} />
+        <Route path="/me/doctrine" element={<ApplicantHoldGate><DoctrineAssessment /></ApplicantHoldGate>} />
+        <Route path="/me/sit-waiver" element={<ApplicantHoldGate><SitWaiver /></ApplicantHoldGate>} />
+        <Route path="/me/beneficiary" element={<ApplicantHoldGate><LiveLifeBenefit /></ApplicantHoldGate>} />
+        <Route path="/me/pathway/:sectionKey/:stepKey" element={<ApplicantHoldGate><LivePathwayStep /></ApplicantHoldGate>} />
         <Route path="/staff" element={<LiveStaffHome />} />
         <Route path="/staff/references" element={<Navigate to="/staff" replace />} />
         <Route path="/staff/doctrine" element={<Navigate to="/staff" replace />} />

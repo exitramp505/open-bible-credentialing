@@ -8,6 +8,7 @@ const lifecycle=read("supabase/migrations/0097_staff_applicant_archive_restore_a
 const view=read("apps/web/src/staff/StaffOrientationLessons.tsx");
 const timeline=read("apps/web/src/staff/ApplicantCredentialingTimeline.tsx");
 const page=read("apps/web/src/staff/StaffApplicantPage.tsx");
+const fileActions=read("apps/web/src/staff/ApplicantFileActions.tsx");
 const client=read("apps/web/src/lib/staffApplicants.ts");
 const deletion=read("netlify/functions/staff-delete-applicant.js");
 
@@ -45,8 +46,8 @@ test("archive retains the file and can be restored, with server-side role and au
   assert.match(lifecycle,/credentialing_file_archived/);
   assert.match(lifecycle,/credentialing_file_restored/);
   assert.match(lifecycle,/set consumed_at=now\(\)/);
-  assert.match(page,/Restore applicant file/);
-  assert.match(page,/Archive applicant file/);
+  assert.match(fileActions,/Restore applicant/);
+  assert.match(fileActions,/Archive applicant/);
   assert.match(client,/staff_set_applicant_archive/);
 });
 
@@ -56,10 +57,10 @@ test("permanent deletion is master-admin-only, after archiving and name confirma
   assert.match(lifecycle,/Type the applicant name exactly to confirm deletion/);
   assert.match(lifecycle,/service_role/);
   assert.match(lifecycle,/v_file\.credentialed_at is not null/);
-  assert.match(page,/canDeleteFile=Boolean\(row\?\.workflowState==="archived"/);
-  assert.match(page,/staff\?\.roles\.some\(assignment=>assignment\.role==="national_administrator"\)/);
-  assert.match(page,/Type <strong>\{row\.applicantName\}<\/strong>/);
-  assert.match(page,/This cannot be undone/);
+  assert.match(fileActions,/const canDelete=allowDelete&&isNational&&archived/);
+  assert.match(fileActions,/role==="national_administrator"/);
+  assert.match(fileActions,/Type <strong>\{row\.applicantName\}<\/strong>/);
+  assert.match(fileActions,/This cannot be undone/);
 });
 
 test("server removes private objects before file deletion, never auth accounts",()=>{
@@ -72,5 +73,5 @@ test("server removes private objects before file deletion, never auth accounts",
   assert.match(lifecycle,/delete from public\.credential_applications/);
   assert.match(lifecycle,/credentialing_file_deleted/);
   assert.doesNotMatch(deletion,/auth\.admin\.deleteUser|delete.*auth\.users/);
-  assert.match(page,/A shared sign-in account is not deleted/);
+  assert.match(fileActions,/The shared login account will remain/);
 });

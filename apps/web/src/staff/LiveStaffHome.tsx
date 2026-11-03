@@ -37,6 +37,7 @@ export default function LiveStaffHome(){
   const [loading,setLoading]=useState(true);
   const [signedIn,setSignedIn]=useState(true);
   const [error,setError]=useState("");
+  const [notice,setNotice]=useState("");
   const [tab,setTab]=useState<Bucket>("in_process");
   const [query,setQuery]=useState("");
   const [regionFilter,setRegionFilter]=useState("all");
@@ -45,6 +46,14 @@ export default function LiveStaffHome(){
     setError("");
     try{setRows(await getStaffApplicantQueue());}
     catch(err){setError(err instanceof Error?err.message:"Could not load applicants.");}
+  }
+
+  async function afterFileAction(state:string){
+    await refresh();
+    setTab(bucketFor(state));
+    setNotice(state==="on_hold"?"Applicant placed on hold."
+      :state==="archived"?"Applicant archived; progress preserved."
+      :"Applicant restored to "+(state==="active_pathway"?"Active Pathway":state.replaceAll("_"," "))+ ".");
   }
 
   useEffect(()=>{
@@ -107,10 +116,11 @@ export default function LiveStaffHome(){
     </div>
 
     {error&&<div className="errors">{error}</div>}
+    {notice&&<p className="ok" role="status">{notice}</p>}
 
     {visible.length===0?<div className="card"><p className="muted">No applicants in this view.</p></div>:
       <div className="applicant-list">
-        {visible.map((row)=><ApplicantSummaryCard key={row.applicationId} row={row}/>)}
+        {visible.map((row)=><ApplicantSummaryCard key={row.applicationId} row={row} staff={staff} onChanged={afterFileAction}/>)}
       </div>}
   </div>;
 }

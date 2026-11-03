@@ -817,3 +817,55 @@
   opacity: .5;
   cursor: not-allowed;
 }
+
+/* Same discreet file menu on a dashboard card and inside an applicant file. */
+.staff-file-action-options {
+  display:flex;
+  flex-wrap:wrap;
+  gap:var(--obe-space-2);
+  align-items:center;
+}
+.staff-file-action-options .btn {
+  white-space:normal;
+}
+.applicant-summary-next {
+  flex-wrap:wrap;
+  align-items:flex-start;
+}
+.applicant-summary-actions {
+  margin-left:auto;
+  display:flex;
+  flex-wrap:wrap;
+  justify-content:flex-end;
+  align-items:center;
+  gap:var(--obe-space-3);
+  min-width:120px;
+}
+.applicant-summary-actions > .btn {
+  order:0;
+}
+.applicant-summary-actions .staff-file-actions-compact {
+  margin:0;
+  order:1;
+  min-width:0;
+}
+.applicant-summary-actions .staff-file-actions-compact > summary {
+  min-height:44px;
+  display:flex;
+  align-items:center;
+  padding:0 var(--obe-space-2);
+}
+.applicant-summary-actions .staff-file-actions-compact[open] {
+  order:2;
+  flex:1 1 100%;
+  min-width:min(440px,100%);
+}
+.applicant-summary-actions .staff-file-actions-compact .staff-file-actions-body {
+  width:100%;
+  min-width:0;
+}
+@media (max-width:650px) {
+  .applicant-summary-next {flex-direction:column;align-items:stretch;}
+  .applicant-summary-actions {margin-left:0;justify-content:flex-start;}
+  .applicant-summary-actions .staff-file-actions-compact[open] {min-width:100%;}
+}

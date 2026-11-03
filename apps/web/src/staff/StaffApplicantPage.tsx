@@ -3,7 +3,7 @@ import {useCallback,useEffect,useMemo,useState} from "react";
 import {Link,Navigate,useNavigate,useParams,useSearchParams} from "react-router-dom";
 import {getLiveAuthSession} from "../lib/liveApplicant";
 import {getLiveStaffContext,type LiveStaffContext,type StaffReferenceRow,getStaffApplicantReferences} from "../lib/references";
-import {getStaffApplicantQueue,getStaffApplicant,setStaffApplicantArchive,deleteArchivedStaffApplicant,type LiveStaffApplicantRow,type LiveStaffApplicant} from "../lib/staffApplicants";
+import {getStaffApplicantQueue,getStaffApplicant,type LiveStaffApplicantRow,type LiveStaffApplicant} from "../lib/staffApplicants";
 import {credentialingProgress,nextApplicantAction,prettyWorkflow} from "../lib/credentialingProgress";
 import {staffApplicantAttention} from "@shared/staff-admin-model.js";
 import {staffActivityHistory,staffRecentMilestones} from "@shared/staff-activity.js";
@@ -13,6 +13,7 @@ import ApplicantCredentialingTimeline from "./ApplicantCredentialingTimeline";
 import CredentialingPhaseTrack from "./CredentialingPhaseTrack";
 import ApplicantPortrait from "./ApplicantPortrait";
 import ApplicantNotesPanel from "./ApplicantNotesPanel";
+import ApplicantFileActions from "./ApplicantFileActions";
 import {getStaffExternalVerifications,type StaffExternalVerification} from "../lib/staffExternalVerifications";
 import "./staff-applicant-overview.css";
 
@@ -36,17 +37,9 @@ export default function StaffApplicantPage(){
   const [showAllAttention,setShowAllAttention]=useState(false);
   const [showAllMilestones,setShowAllMilestones]=useState(false);
   const [includeRoutineSaves,setIncludeRoutineSaves]=useState(false);
-  const [fileAction,setFileAction]=useState<"archive"|"restore"|"delete"|null>(null);
-  const [fileNote,setFileNote]=useState("");
-  const [fileConfirmName,setFileConfirmName]=useState("");
-  const [fileBusy,setFileBusy]=useState(false);
-  const [fileError,setFileError]=useState("");
-  const [fileNotice,setFileNotice]=useState("");
   useEffect(()=>{
     setShowAllMilestones(false);
     setIncludeRoutineSaves(false);
-    setFileAction(null);setFileNote("");setFileConfirmName("");
-    setFileError("");setFileNotice("");
   },[id]);
   const [referencesLoaded,setReferencesLoaded]=useState(false);
   const [activeTask,setActiveTask]=useState<string|null>(()=>{
@@ -155,13 +148,14 @@ export default function StaffApplicantPage(){
     return()=>{current=false;};
   },[id]);
 
+  const inactiveFile=Boolean(row&&["on_hold","archived","declined","withdrawn"].includes(row.workflowState));
   const progress=useMemo(()=>row?credentialingProgress(row):null,[row]);
   const next=useMemo(()=>row?nextApplicantAction(row):null,[row]);
-  const attention=useMemo(()=>row?staffApplicantAttention(row,references,next,external,{drCases}):[],[row,references,next,external,drCases]);
+  const attention=useMemo(()=>row&&!inactiveFile?staffApplicantAttention(row,references,next,external,{drCases}):[],[row,references,next,external,drCases,inactiveFile]);
   const worklists=useMemo(()=>row?staffAttentionWorklists(attention,staff,row,{drCases}):{mine:[],others:[]},
     [attention,staff,row,drCases]);
-  const waiting=useMemo(()=>row?applicantWaitingItems(row,references,referencesLoaded):[],
-    [row,references,referencesLoaded]);
+  const waiting=useMemo(()=>row&&!inactiveFile?applicantWaitingItems(row,references,referencesLoaded):[],
+    [row,references,referencesLoaded,inactiveFile]);
   const onlyMine=worklists.mine.length>0&&worklists.others.length===0;
   const mine=showAllAttention?worklists.mine:worklists.mine.slice(0,4);
   const others=showAllAttention?worklists.others:worklists.others.slice(0,3);
@@ -180,45 +174,6 @@ export default function StaffApplicantPage(){
     ["national_administrator","national_credentialing_committee_admin"].includes(assignment.role)
     &&!assignment.regionId&&!assignment.districtId
   ));
-
-  const canManageFile=Boolean(staff&&row&&staff.roles.some(assignment=>
-    assignment.role==="national_administrator"
-    || (assignment.role==="credentialing_manager" && assignment.regionId===row.regionId)
-  ));
-  const canArchiveFile=canManageFile&&!["approved","credentialed","awaiting_national"].includes(row?.workflowState||"");
-  const canDeleteFile=Boolean(row?.workflowState==="archived"
-    &&staff?.roles.some(assignment=>assignment.role==="national_administrator"));
-
-  async function applyFileAction(){
-    if(!row||!fileAction||fileBusy)return;
-    setFileBusy(true);setFileError("");setFileNotice("");
-    try{
-      if(fileAction==="delete"){
-        if(fileConfirmName.trim().toLowerCase()!==row.applicantName.trim().toLowerCase()){
-          throw new Error("Type the applicant's full name to confirm deletion.");
-        }
-        await deleteArchivedStaffApplicant(row.applicationId,fileConfirmName.trim());
-        navigate("/staff",{replace:true});
-        return;
-      }
-      if(fileAction==="archive"&&!fileNote.trim()){
-        throw new Error("Enter a brief reason for archiving this file.");
-      }
-      const result=await setStaffApplicantArchive(
-        row.applicationId,fileAction==="archive",
-        fileAction==="archive"?fileNote:undefined
-      );
-      setFileAction(null);setFileNote("");setFileConfirmName("");
-      await refresh();
-      setFileNotice(result.workflowState==="archived"
-        ?"File archived. You can find and restore it under Archived applicants."
-        :"File restored to its previous stage.");
-    }catch(err){
-      setFileError(err instanceof Error?err.message:"Could not update this applicant file.");
-    }finally{
-      setFileBusy(false);
-    }
-  }
 
   if(!signedIn)return <Navigate to="/login" replace/>;
   if(staff===undefined||row===undefined)return <div className="wrap page-shell page-workspace"><p className="muted">Loading credentialing file…</p></div>;
@@ -244,50 +199,9 @@ export default function StaffApplicantPage(){
           <button type="button" onClick={()=>focusTask("uploads")}>Documents</button>
           <button type="button" onClick={()=>focusTask("packet")}>Interview packet</button>
         </div>
-        {canManageFile&&<details className="staff-file-actions" open={fileAction!==null?true:undefined}>
-          <summary>File actions</summary>
-          <div className="staff-file-actions-body">
-            {!fileAction&&<>
-              {row.workflowState==="archived"
-                ?<button type="button" className="btn btn-secondary" onClick={()=>setFileAction("restore")}>Restore applicant file</button>
-                :canArchiveFile&&<button type="button" className="btn btn-secondary" onClick={()=>setFileAction("archive")}>Archive applicant file</button>}
-              {canDeleteFile&&<button type="button" className="link danger-link" onClick={()=>setFileAction("delete")}>Delete applicant file permanently</button>}
-            </>}
-            {fileAction&&<div className="staff-file-action-confirm">
-              <strong>{fileAction==="archive"?"Archive applicant file"
-                :fileAction==="restore"?"Restore applicant file"
-                :"Permanently delete applicant file"}</strong>
-              <p>{fileAction==="archive"
-                ?"Move this applicant out of the active pathway. Their completed work and documents are preserved."
-                :fileAction==="restore"
-                  ?"Return this file to the stage it was in before archiving."
-                  :"This cannot be undone. It removes the credentialing file, its lesson answers, and private uploads. A shared sign-in account is not deleted."}</p>
-              {fileAction==="archive"&&<label>Reason for archiving
-                <textarea rows={2} maxLength={600} value={fileNote} disabled={fileBusy}
-                  onChange={event=>setFileNote(event.target.value)}
-                  placeholder="Brief reason for the record…"/>
-              </label>}
-              {fileAction==="delete"&&<label>Type <strong>{row.applicantName}</strong> to confirm
-                <input value={fileConfirmName} disabled={fileBusy} autoComplete="off"
-                  onChange={event=>setFileConfirmName(event.target.value)}
-                  placeholder={row.applicantName}/>
-              </label>}
-              {fileError&&<p className="errors" role="alert">{fileError}</p>}
-              <div className="actions">
-                <button type="button" className={"btn "+(fileAction==="delete"?"staff-file-action-danger":"btn-primary")}
-                  disabled={fileBusy||(fileAction==="archive"&&!fileNote.trim())
-                    ||(fileAction==="delete"&&fileConfirmName.trim().toLowerCase()!==row.applicantName.trim().toLowerCase())}
-                  onClick={()=>void applyFileAction()}>
-                  {fileBusy?"Updating…":fileAction==="archive"?"Archive file":fileAction==="restore"?"Restore file":"Permanently delete file"}
-                </button>
-                <button type="button" className="btn btn-secondary" disabled={fileBusy}
-                  onClick={()=>{setFileAction(null);setFileError("");setFileNote("");setFileConfirmName("");}}>
-                  Cancel
-                </button>
-              </div>
-            </div>}
-          </div>
-        </details>}
+        <ApplicantFileActions key={row.applicationId} row={row} staff={staff}
+          allowDelete onChanged={async()=>{await refresh();}}
+          onDeleted={()=>navigate("/staff",{replace:true})}/>
       </div>
       <div className="applicant-status-stack">
         <div className="progress-num"><span>Status</span>{prettyWorkflow(row.workflowState)}</div>
@@ -295,7 +209,6 @@ export default function StaffApplicantPage(){
     </div>
 
     {error&&<div className="errors">{error}</div>}
-    {fileNotice&&<div className="ok" role="status">{fileNotice}</div>}
 
     {activeTask?<section className="staff-focus-heading" aria-label="Focused credentialing task">
       <button type="button" className="back-link staff-focus-back" onClick={showOverview}>← Back to applicant overview</button>
@@ -308,7 +221,7 @@ export default function StaffApplicantPage(){
         </div>
       </div>}
     </section>:<>
-      {progress&&<section className="applicant-file-progress staff-overview-progress" aria-label={"Credentialing progress: phase "+progress.phaseNumber+" of 5"}>
+      {progress&&!inactiveFile&&<section className="applicant-file-progress staff-overview-progress" aria-label={"Credentialing progress: phase "+progress.phaseNumber+" of 5"}>
         <CredentialingPhaseTrack progress={progress} compact/>
         <div className="applicant-file-progress-copy">
           <div><strong>{progress.completed?"Credentialing complete":"Current phase: "+progress.phaseLabel}</strong></div>
