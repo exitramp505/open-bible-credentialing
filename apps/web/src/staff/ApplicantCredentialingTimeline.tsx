@@ -618,7 +618,7 @@ export default function ApplicantCredentialingTimeline({
       <div className="req-row"><button className="link" type="button" onClick={()=>void loadMaterials()}>Refresh uploads</button></div>
       <ApplicantUploadsReview materials={materials} loading={materialsLoading} error={materialsError}/>
       {Boolean(materials?.documents?.length)&&externalTask("uploads","Review the submitted photo, résumé, and transcripts before marking the documents verified.")}
-    </>
+    </>}
 </Task>
         <Task id="education" number={11} title="Educational requirements verified" owner="Applicant / credentialing staff" status={educationTaskStatus} tone={externalEntry("education")?.status==="verified"?"complete":externalEntry("education")?.status==="needs_follow_up"?"attention":"manual"} open={open.has("education")} onToggle={()=>toggle("education")}>
           {externalTask("education","Check the applicant's transcripts and training records, then record the outcome below.")}
