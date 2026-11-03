@@ -20,9 +20,10 @@ export default function ApplicantLessonQuiz({
   const [busy,setBusy]=useState(false);
   const [error,setError]=useState("");
   const [feedback,setFeedback]=useState<LessonQuizResult|null>(null);
+  const [justPassed,setJustPassed]=useState(false);
   useEffect(()=>{
     let live=true;
-    setLoading(true);setError("");setQuiz(null);setAnswers({});setFeedback(null);
+    setLoading(true);setError("");setQuiz(null);setAnswers({});setFeedback(null);setJustPassed(false);
     void getApplicantLessonQuiz(sectionKey,stepKey)
       .then(result=>{
         if(!live)return;
@@ -51,7 +52,10 @@ export default function ApplicantLessonQuiz({
     try{
       const result=await submitApplicantLessonQuiz(sectionKey,stepKey,answers);
       if(result.passed){
-        onPassed();
+        // Let the applicant see their accomplishment before leaving the lesson.
+        setQuiz(current=>current?{...current,passed:true}:current);
+        setJustPassed(!result.alreadyComplete);
+        setFeedback(result);
         return;
       }
       setFeedback(result);
@@ -67,8 +71,12 @@ export default function ApplicantLessonQuiz({
   </div>;
   if(!quiz||!Array.isArray(quiz.questions)||quiz.questions.length===0)
     return <p className="errors" role="alert">The lesson questions are not available. Please contact your credentialing team.</p>;
-  if(quiz.passed)return <div className="pathway-lesson-quiz">
-    <strong className="inline-status complete">Lesson check completed</strong>
+  if(quiz.passed)return <div className="pathway-lesson-quiz pathway-quiz-success" role="status" aria-live="polite">
+    <span className="pathway-quiz-success-icon" aria-hidden="true">✓</span>
+    <div className="pathway-quiz-success-copy">
+      <strong>{justPassed?"Well done! You passed the quiz.":"Quiz completed"}</strong>
+      <p>{justPassed?"This lesson is complete. You’re ready for the next one.":"Your completed lesson and quiz are saved."}</p>
+    </div>
     <button className="btn btn-primary" type="button" onClick={onPassed}>Continue to next lesson</button>
   </div>;
 
@@ -115,13 +123,13 @@ export default function ApplicantLessonQuiz({
         </>}
         {invalid&&<p className="pathway-question-feedback" role="status" id={feedbackId}>
           {missing.has(question.id)
-            ? question.type==="open_response"?"Please write a short response before continuing.":"Select at least one answer before continuing."
-            : "Review this answer and try again."}
+            ? question.type==="open_response"?"Add a short response (at least 12 characters), then try again.":"Choose an answer to complete this quiz."
+            : "Not quite. This quiz answer is incorrect. Try again."}
         </p>}
       </fieldset>;
     })}
     {feedback&&!feedback.passed&&<p className="pathway-quiz-feedback" role="status">
-      Some questions still need attention. Review the highlighted items, then check your answers again.
+      Not quite yet. Some quiz answers were incorrect or missing. Review the red messages and try again.
     </p>}
     {error&&<p className="errors" role="alert">{error}</p>}
     <button className="btn btn-primary" type="submit" disabled={busy}>
