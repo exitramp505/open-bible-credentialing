@@ -113,7 +113,7 @@ export function ApplicantUploadsReview({materials,loading,error,kinds}:Props&{ki
   const required=kinds?KINDS.filter(kind=>kinds.includes(kind.key)):KINDS.slice(0,3);
   const done=required.filter((kind)=>docs.some((doc)=>doc.kind===kind.key)).length;
   return <div>
-    <p className="muted">{done} of {required.length} {kinds?"relevant":"standard"} document categories uploaded. Select View to preview images or PDFs without downloading. Files remain private.</p>
+    <p className="muted">{done} of {required.length} {kinds?"relevant":"required"} document {required.length===1?"type":"types"} received.</p>
     {downloadError&&<div className="errors" role="alert">{downloadError}</div>}
     <StaffResponseView title="Submitted documents" meta={docs.length+" file"+(docs.length===1?"":"s")}>
       {KINDS.filter((kind)=>(!kinds||kinds.includes(kind.key))&&(!["immigration","uniquely_you"].includes(kind.key)||displayedDocs.some((doc)=>doc.kind===kind.key))).map((kind)=>{
