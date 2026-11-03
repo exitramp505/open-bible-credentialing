@@ -71,7 +71,7 @@ export default function StaffExternalRequirement({
       </button>
     </div>}
     {error&&<div className="errors" role="alert">{error}</div>}
-    {notice&&<div className="ok" role="status">{notice}</div>}
+    {notice&&!finished&&<div className="ok" role="status">{notice}</div>}
     {!canVerify&&!finished&&<p className="muted">An authorized regional reviewer records verification.</p>}
   </div>;
 }
