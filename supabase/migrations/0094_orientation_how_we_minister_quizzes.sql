@@ -1,9 +1,10 @@
 -- New Ministers Orientation Part 3: How We Minister.
--- Six objective questions authored from the original orientation-video captions:
+-- Seven objective questions informed by source video captions and original screenshots:
 -- Mission Venture Plan: https://docs.google.com/document/d/1nM43qjMq-oqSthm1SxRPokLnE8C4Sj5v0h1tsqKOYzg/edit
 -- Global Missions: https://docs.google.com/document/d/1C6EcNE2USHID7g0YdyVypzo3uNStoc0Lzx_MDx0WW_k/edit
 -- Connections: https://docs.google.com/document/d/1HYBMS4aUpPcLEFnHubR8j-qE4XNjIRM7gQs4FUFeMSE/edit
--- These are transcript-based checks, not a claimed reconstruction of Pathwright's original quiz.
+-- Covers the original Pathwright knowledge checks while improving distractors and
+-- reinforcing indigenous ministry and the wider Great Commission. No manual grading.
 -- Existing videos, completion records, and applicant answers are not modified.
 -- Requires 0092's private bank/grade RPC, 0093's frontend-aligned quiz coverage,
 -- and a deployed frontend containing all nine lesson quiz keys.
@@ -145,6 +146,34 @@ $quiz$[
       "leaders",
       "churches"
     ]
+  },
+  {
+    "id": "mission_gospel_methods",
+    "type": "multi_select",
+    "prompt": "Which are ways Open Bible missionaries share the gospel and serve communities?",
+    "options": [
+      {
+        "id": "orphans",
+        "label": "Caring for orphans and teaching them about God's love"
+      },
+      {
+        "id": "studies",
+        "label": "Leading Bible studies with prison inmates and at-risk teens"
+      },
+      {
+        "id": "education",
+        "label": "Meeting educational and humanitarian needs after conflict or natural disasters"
+      },
+      {
+        "id": "no_relationships",
+        "label": "Avoiding relationships with local people and churches"
+      }
+    ],
+    "correct": [
+      "orphans",
+      "studies",
+      "education"
+    ]
   }
 ]$quiz$::jsonb
 from public.pathway_versions v
@@ -182,34 +211,34 @@ $quiz$[
   {
     "id": "communication_resources",
     "type": "multi_select",
-    "prompt": "Which communication or learning resources are mentioned in the Connections lesson?",
+    "prompt": "Which channels does the Connections video describe for keeping Open Bible ministers and churches informed?",
     "options": [
       {
-        "id": "current",
-        "label": "The Current e-newsletter"
+        "id": "newsletters",
+        "label": "Email updates and newsletters such as Current and MVP Monday"
       },
       {
-        "id": "message",
-        "label": "The Message of the Open Bible publication"
+        "id": "training",
+        "label": "Training materials, including WE BELIEVE and The Call of God"
       },
       {
-        "id": "website",
-        "label": "The Open Bible website"
+        "id": "websites",
+        "label": "Open Bible websites and publications"
       },
       {
-        "id": "we_believe",
-        "label": "We Believe: Core Truths for Christian Living"
+        "id": "social",
+        "label": "Social media channels"
       },
       {
-        "id": "only_private_mail",
-        "label": "A requirement to receive information only by private postal mail"
+        "id": "quarterly",
+        "label": "A required quarterly meeting for every credentialed minister"
       }
     ],
     "correct": [
-      "current",
-      "message",
-      "website",
-      "we_believe"
+      "newsletters",
+      "training",
+      "websites",
+      "social"
     ]
   }
 ]$quiz$::jsonb
