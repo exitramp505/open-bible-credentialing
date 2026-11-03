@@ -61,3 +61,13 @@ test("Part 3 quiz uses Pathwright teaching objectives with server-side grading",
   assert.deepEqual(banks[1][2].correct,["orphans","studies","education"]);
   assert.deepEqual(banks[2][1].correct,["newsletters","training","websites","social"]);
 });
+
+test("Ministerial License has no required WE BELIEVE book and application fee is $100",()=>{
+  const guide=read("docs/current-product-guide.md");
+  const review=read("docs/pathwright-31-step-content-review-2026-11-03.md");
+  assert.match(sql,/For a Ministerial License, the WE BELIEVE book is an optional study resource/);
+  assert.match(sql,/It is not required for the Ministerial License/);
+  assert.doesNotMatch(sql,/National credentialing guidance identifies the book as a doctrinal study text/);
+  assert.match(guide,/application fee is \*\*\$100\*\*/);
+  assert.match(review,/The correct current credentialing application fee is \*\*\$100\*\*/);
+});
