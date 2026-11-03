@@ -35,7 +35,7 @@ test("native course lessons no longer create manual staff external-verification 
   assert.deepEqual(staffApplicantAttention(row,[],null,[...records,{key:"education",status:"needs_follow_up"}])
     .map(x=>x.key),["external-education"]);
 });
-test("activity shows actual decisions and requirements rather than repeated generic saves",()=>{
+test("activity shows all actual decisions, including repeated reviews, without routine saves",()=>{
   const ref={requestId:"ref-1",referenceType:"denominational_leader"};
   const events=[
     {action:"doctrine_response_saved",at:"2026-11-02T18:06:00Z",details:{}},
@@ -45,10 +45,12 @@ test("activity shows actual decisions and requirements rather than repeated gene
     {action:"doctrine_essay_review_saved",at:"2026-11-02T17:02:00Z",details:{score:7}}
   ];
   const display=staffRecentMilestones(events,[ref]);
-  assert.equal(display.length,2);
+  assert.equal(display.length,3);
   assert.equal(display[0].label,"Ministerial application verified");
   assert.equal(display[1].label,"Denominational leader reference reviewed");
   assert.equal(display[1].detail,"No further action");
+  assert.equal(display[2].label,"Denominational leader reference reviewed");
+  assert.equal(display[2].detail,"No further action");
   assert.equal(display[0].at,"2026-11-03T16:00:00Z");
 });
 test("audit summaries never disclose raw confidential event payloads or email addresses",()=>{
