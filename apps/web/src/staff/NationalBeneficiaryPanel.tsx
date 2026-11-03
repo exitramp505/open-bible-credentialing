@@ -1,3 +1,4 @@
+import {formatStamp} from "../lib/format";
 import {useEffect,useState} from "react";
 import {getNationalLifeBenefit,type LifeBenefitRecord} from "../lib/lifeBenefit";
 
@@ -26,7 +27,7 @@ export default function NationalBeneficiaryPanel({applicationId}:{applicationId:
       <strong>{record.status==="submitted"?"Received by National":record.status==="draft"?"Applicant draft":"Not submitted"}</strong>
     </div>
     {record.status==="submitted"&&<>
-      <p className="muted">Submitted {record.submittedAt?new Date(record.submittedAt).toLocaleString():""} · Revision {record.revision}</p>
+      <p className="muted">Submitted {record.submittedAt?formatStamp(record.submittedAt):""} · Revision {record.revision}</p>
       <p><strong>Applicant signature:</strong> {record.signatureName}</p>
       {record.beneficiaries.map((beneficiary,index)=><div className="national-beneficiary-entry" key={index}>
         <strong>{beneficiary.priority==="primary"?"Primary":"Secondary"} beneficiary {index+1}</strong>

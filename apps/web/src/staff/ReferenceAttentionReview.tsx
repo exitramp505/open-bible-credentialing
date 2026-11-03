@@ -1,3 +1,4 @@
+import {formatStamp} from "../lib/format";
 import {useEffect,useRef,useState,type FormEvent} from "react";
 import {
   recordStaffReferenceAttentionReview,
@@ -74,7 +75,7 @@ export default function ReferenceAttentionReview({
 
     {reference.review&&<div className="reference-attention-recorded">
       <strong>{reference.review.disposition==="follow_up_required"?"Follow-up needed":"Reviewed — no further action"}</strong>
-      <span>{reference.review.recordedBy} · {new Date(reference.review.recordedAt).toLocaleString()}</span>
+      <span>{reference.review.recordedBy} · {formatStamp(reference.review.recordedAt)}</span>
       <p>{reference.review.note}</p>
     </div>}
 

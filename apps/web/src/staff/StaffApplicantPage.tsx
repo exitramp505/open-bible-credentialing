@@ -1,3 +1,4 @@
+import {formatStamp} from "../lib/format";
 import {useEffect,useMemo,useState} from "react";
 import {Link,Navigate,useParams,useSearchParams} from "react-router-dom";
 import {getLiveAuthSession} from "../lib/liveApplicant";
@@ -256,7 +257,7 @@ export default function StaffApplicantPage(){
         <ol>{[...(details?.history||[])].sort((a,b)=>new Date(b.at).getTime()-new Date(a.at).getTime())
           .slice(0,6).map((event,index)=><li key={event.at+"-"+index}>
             <span>{staffActivityLabel(event.action)}</span>
-            <time dateTime={event.at}>{new Date(event.at).toLocaleString()}</time>
+            <time dateTime={event.at}>{formatStamp(event.at)}</time>
           </li>)}</ol>
       </details>}
       <div className="staff-all-pathway-toggle">

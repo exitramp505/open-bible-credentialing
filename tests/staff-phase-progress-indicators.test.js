@@ -41,11 +41,12 @@ test("a collapsed section is complete only when every required task was resolved
 test("phase state markers are not decorative: every state has distinct text and class",()=>{
   const timeline=read("apps/web/src/staff/ApplicantCredentialingTimeline.tsx");
   const css=read("apps/web/src/staff/staff-applicant-overview.css");
-  assert.match(timeline,/state==="complete"\?"✓":state==="current"\?"•":""/);
+  assert.match(timeline,/state==="complete"\?"✓":state==="current"\?phaseNumber:""/);
   assert.match(timeline,/stateLabel=state==="complete"\?"Complete":state==="current"\?"In progress":"Not started"/);
   assert.match(timeline,/credential-phase staff-phase-/);
   assert.match(css,/\.staff-phase-marker\.complete/);
   assert.match(css,/\.staff-phase-marker\.current/);
+  assert.match(timeline,/phaseNumber=STAFF_PHASE_KEYS\.indexOf\(id\)\+1/);
   assert.match(css,/\.credential-timeline > \.credential-phase:not\(\.focused-phase\)/);
   assert.match(css,/background:#fff/);
 });

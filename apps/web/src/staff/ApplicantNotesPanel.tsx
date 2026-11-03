@@ -1,3 +1,4 @@
+import {formatStamp} from "../lib/format";
 import {FormEvent,useEffect,useMemo,useState} from "react";
 import {addStaffApplicantNote,getStaffApplicantNotes,type StaffApplicantNote} from "../lib/staffNotes";
 
@@ -93,7 +94,7 @@ export default function ApplicantNotesPanel({applicationId,onCountChange}:{appli
             <span>{note.actor}</span>
             <span className="note-on">{stageLabel(note.stageKey)}</span>
             {note.fromWorkflow && <span className="note-on file">Workflow note</span>}
-            <time dateTime={note.at}>{new Date(note.at).toLocaleString()}</time>
+            <time dateTime={note.at}>{formatStamp(note.at)}</time>
           </div>
           <p>{note.body}</p>
         </div>)}

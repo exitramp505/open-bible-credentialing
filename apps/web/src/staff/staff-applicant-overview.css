@@ -13,7 +13,7 @@
   border-radius:11px;
   background:color-mix(in srgb,var(--obe-navy) 11%,var(--obe-paper));
   color:var(--obe-navy);
-  font-size:22px;font-weight:800;
+  font-size:var(--obe-type-title-sm);font-weight:800;
   border:1px solid var(--obe-line);
 }
 .staff-applicant-avatar img { width:100%;height:100%;object-fit:cover; }
@@ -48,7 +48,7 @@
 .staff-attention-main strong { display:block;font-size:var(--obe-type-body-sm);color:var(--obe-navy); }
 .staff-attention-main small { display:block;margin-top:2px;font-size:var(--obe-type-label);color:var(--obe-muted); }
 .staff-attention-owner { font-size:var(--obe-type-label);color:var(--obe-muted);text-align:right; }
-.staff-attention-arrow {font-size:21px;color:var(--obe-muted);}
+.staff-attention-arrow {font-size:var(--obe-type-title-sm);color:var(--obe-muted);}
 .staff-attention-more {background:none;border:0;padding:8px 15px;color:var(--obe-navy);font:inherit;font-size:var(--obe-type-label);font-weight:750;cursor:pointer;text-decoration:underline;}
 .staff-applicant-attention.empty { padding:14px 15px; }
 .staff-applicant-attention.empty strong { color:var(--obe-navy);font-size:var(--obe-type-body-sm); }
@@ -211,7 +211,7 @@
   margin-top:8px;
 }
 .staff-applicant-file .staff-overview-quick-actions button {
-  min-height:29px;
+  min-height:var(--obe-touch-target);
   font-size:var(--obe-type-body-sm);
 }
 .staff-applicant-file .staff-overview-progress {
@@ -261,7 +261,7 @@
     margin:0;
   }
   .staff-applicant-file .staff-overview-progress .credentialing-phase-label {
-    font-size:var(--obe-type-micro);
+    font-size:var(--obe-type-label);
   }
 }
 @media(max-width:430px){
@@ -295,23 +295,23 @@
   border-left:3px solid var(--obe-gold);
 }
 .credential-timeline > .credential-phase .credential-phase-head {
-  grid-template-columns:24px minmax(0,1fr);
-  gap:10px;
+  grid-template-columns:29px minmax(0,1fr);
+  gap:var(--obe-space-3);
   margin:0;
   align-items:start;
 }
 .credential-timeline > .credential-phase .credential-phase-head > .staff-phase-marker {
   display:grid;
   place-items:center;
-  width:23px;
-  height:23px;
+  width:28px;
+  height:28px;
   margin:1px 0 0;
   border:2px solid var(--obe-muted);
   border-radius:50%;
   background:white;
   box-shadow:none;
   color:var(--obe-navy);
-  font-size:14px;
+  font-size:var(--obe-type-body-sm);
   font-weight:900;
   line-height:1;
 }
@@ -322,9 +322,9 @@
 }
 .credential-timeline > .credential-phase .credential-phase-head > .staff-phase-marker.current {
   border-color:var(--obe-gold);
-  background:var(--obe-gold-soft);
-  color:var(--obe-navy);
-  font-size:25px;
+  background:var(--obe-gold);
+  color:var(--obe-ink);
+  font-size:var(--obe-type-body-sm);
 }
 .credential-timeline > .credential-phase .credential-phase-toggle {
   flex-wrap:wrap;
@@ -346,8 +346,8 @@
   margin:2px 0 0;
 }
 .credential-timeline > .credential-phase:not(.focused-phase) > .credential-phase-tasks {
-  margin:12px 0 0 34px;
-  max-width:calc(100% - 34px);
+  margin:var(--obe-space-3) 0 0 41px;
+  max-width:calc(100% - 41px);
   border-radius:10px;
 }
 .credential-timeline > .credential-phase:not(.focused-phase) > .credential-phase-tasks[hidden] {
@@ -391,7 +391,7 @@
     padding:11px 12px;
   }
   .credential-timeline > .credential-phase .credential-phase-head {
-    grid-template-columns:23px minmax(0,1fr);
+    grid-template-columns:28px minmax(0,1fr);
     gap:9px;
   }
   .credential-timeline > .credential-phase:not(.focused-phase) > .credential-phase-tasks {
@@ -400,4 +400,75 @@
   }
   .staff-requirement-group-toggle .staff-requirement-meta {gap:7px;}
   .staff-requirement-status {padding:3px 7px;}
+}
+
+
+/* Admin workspace hierarchy — selected task stands apart from the cream page.
+   All hues derive from the CMC/Credentialing token palette. */
+.credential-timeline .staff-requirement-group.expanded > .staff-requirement-group-toggle {
+  background:color-mix(in srgb,var(--obe-navy) 7%,white);
+  border-bottom:1px solid var(--obe-line-strong);
+}
+.credential-timeline .staff-requirement-group.expanded > .staff-requirement-group-content {
+  background:color-mix(in srgb,var(--obe-navy) 4%,white);
+}
+.credential-timeline .credential-task.open {
+  box-shadow:inset var(--obe-space-1) 0 var(--obe-gold);
+  position:relative;
+}
+.credential-timeline .credential-task.open > .credential-task-head {
+  background:color-mix(in srgb,var(--obe-navy) 9%,white);
+  border-bottom:1px solid var(--obe-line-strong);
+  padding-left:var(--obe-space-4);
+}
+.credential-timeline .credential-task.open > .credential-task-body {
+  background:color-mix(in srgb,var(--obe-navy) 5%,white);
+  border-top:0;
+  padding:var(--obe-space-4) var(--obe-space-5) var(--obe-space-5);
+  font-size:var(--obe-type-body);
+  line-height:1.55;
+}
+.credential-timeline .credential-task.open > .credential-task-body .staff-form-review,
+.credential-timeline .credential-task.open > .credential-task-body .staff-external-current {
+  background:var(--obe-paper);
+}
+.credential-timeline .credential-task.open > .credential-task-body .muted {
+  font-size:var(--obe-type-body-sm);
+}
+.credential-timeline .credential-task.open > .credential-task-body .staff-review-evidence {
+  margin-block-start:var(--obe-space-4);
+}
+.credential-timeline .credential-phase .credential-phase-toggle .label {
+  font-size:var(--obe-type-body-sm);
+  line-height:1.45;
+}
+.credential-timeline .credential-phase .staff-phase-state {
+  font-size:var(--obe-type-caption);
+}
+.credential-timeline .credential-task-copy small {
+  font-size:var(--obe-type-caption);
+  font-weight:600;
+}
+.credential-timeline .credential-task-status {
+  font-size:var(--obe-type-label);
+}
+.credential-timeline .staff-requirement-status {
+  font-size:var(--obe-type-label);
+}
+.credential-timeline .staff-requirement-group-toggle {
+  min-height:var(--obe-touch-target);
+}
+.credential-timeline .credential-phase-toggle {
+  min-height:var(--obe-touch-target);
+}
+.staff-recent-activity summary {
+  min-height:var(--obe-touch-target);
+}
+@media(max-width:650px) {
+  .credential-timeline .credential-task.open > .credential-task-body {
+    padding:var(--obe-space-3) var(--obe-space-4);
+  }
+  .credential-timeline .credential-task.open > .credential-task-head {
+    padding-left:var(--obe-space-3);
+  }
 }

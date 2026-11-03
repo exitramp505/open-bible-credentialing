@@ -1,3 +1,4 @@
+import {formatStamp} from "../lib/format";
 import {useEffect,useState} from "react";
 import {getStaffApplicantReferences,type StaffReferenceRow} from "../lib/references";
 import {referenceAttentionReasons,referenceAttentionState,referenceQuestions} from "@shared/reference-review.js";
@@ -70,7 +71,7 @@ export default function ApplicantReferencesStep({
           <span className={attention.needsAction?"pill warn":"pill"}>{attention.label}</span>
         </summary>
         <div className="inline-substep-body">
-          <p className="muted">{row.recipientEmail}{row.submittedAt?" · Completed "+new Date(row.submittedAt).toLocaleString():""}</p>
+          <p className="muted">{row.recipientEmail}{row.submittedAt?" · Completed "+formatStamp(row.submittedAt):""}</p>
           {reasons.length>0&&<div className="staff-reference-attention">
             <strong>{attention.needsAction?"Why this reference needs attention":"Original concern — review completed"}</strong>
             <ul>{reasons.map(reason=><li key={reason.key}><strong>{reason.title}</strong>{reason.detail&&<p>{reason.detail}</p>}</li>)}</ul>
@@ -87,7 +88,7 @@ export default function ApplicantReferencesStep({
           {["queued","sent","delivered","opened"].includes(row.status)&&
             <p className="muted">Awaiting the recipient's response. The applicant can send a reminder from their References step.</p>}
           {!row.answers?<p className="muted">No confidential response has been submitted yet.</p>:
-          <StaffResponseView title="Confidential reference" meta={row.submittedAt?new Date(row.submittedAt).toLocaleString():null}>
+          <StaffResponseView title="Confidential reference" meta={row.submittedAt?formatStamp(row.submittedAt):null}>
             <ResponseSection title="Reference answers">
               {referenceQuestions(row.referenceType,row.answers).map(field=><ResponseField key={field.key} label={field.label} value={field.value}/>)}
             </ResponseSection>

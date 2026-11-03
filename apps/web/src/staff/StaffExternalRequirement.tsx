@@ -1,3 +1,4 @@
+import {formatStamp} from "../lib/format";
 import {useEffect,useState} from "react";
 import {saveStaffExternalVerification,type StaffExternalVerification,type StaffExternalStatus} from "../lib/staffExternalVerifications";
 
@@ -49,7 +50,7 @@ export default function StaffExternalRequirement({
     {(!finished||showEditor)&&<p className="muted">{source}</p>}
     <div className="staff-external-current">
       <strong>{externalStatusLabel(entry)}</strong>
-      {entry?.recordedAt&&<small>Recorded by {entry.recordedBy} · {new Date(entry.recordedAt).toLocaleString()}</small>}
+      {entry?.recordedAt&&<small>Recorded by {entry.recordedBy} · {formatStamp(entry.recordedAt)}</small>}
       {entry?.note&&<p className="prewrap">{entry.note}</p>}
     </div>
     {canVerify&&finished&&!showEditor&&
@@ -70,7 +71,7 @@ export default function StaffExternalRequirement({
       </button>
     </div>}
     {error&&<div className="errors" role="alert">{error}</div>}
-    {notice&&<div className="ok" role="status">{notice}</div>}
+    {notice&&!finished&&<div className="ok" role="status">{notice}</div>}
     {!canVerify&&!finished&&<p className="muted">An authorized regional reviewer records verification.</p>}
   </div>;
 }

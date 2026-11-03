@@ -158,9 +158,9 @@
 .staff-requirement-group-toggle:hover,.staff-requirement-group-toggle:focus-visible {
   background:color-mix(in srgb,var(--obe-navy) 4%,var(--obe-paper));
 }
-.staff-requirement-group-toggle strong { display:block;font-size:var(--obe-type-body-sm); }
-.staff-requirement-group-toggle small { display:block;color:var(--obe-muted);margin-top:2px;font-size:var(--obe-type-label); }
-.staff-requirement-chevron { color:var(--obe-muted);font-size:20px;line-height:1; }
+.staff-requirement-group-toggle strong { display:block;font-size:var(--obe-type-body);line-height:1.4; }
+.staff-requirement-group-toggle small { display:block;color:var(--obe-muted);margin-top:var(--obe-space-1);font-size:var(--obe-type-caption);line-height:1.45; }
+.staff-requirement-chevron { color:var(--obe-muted);font-size:var(--obe-type-body-lg);line-height:1; }
 .staff-requirement-group-content { border-top:1px solid var(--obe-line); }
 .staff-requirement-group-content[hidden] { display:none !important; }
 .staff-requirement-group-content>.credential-task:last-child { border-bottom:0; }
@@ -178,8 +178,8 @@
 .staff-task-workspace-handoff { display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:12px; }
 .staff-task-workspace-handoff .muted { margin:0;flex:1 1 220px; }
 .staff-external-review .staff-external-current { padding:9px 12px;border:1px solid var(--obe-line);border-radius:9px;background:var(--obe-paper); }
-.staff-external-review .staff-external-current strong { color:var(--obe-navy);font-size:var(--obe-type-body-sm);display:block; }
-.staff-external-review .staff-external-current small { color:var(--obe-muted);display:block;margin-top:3px; }
+.staff-external-review .staff-external-current strong { color:var(--obe-navy);font-size:var(--obe-type-body);display:block; }
+.staff-external-review .staff-external-current small { color:var(--obe-muted);font-size:var(--obe-type-caption);display:block;margin-top:var(--obe-space-1);line-height:1.45; }
 .staff-external-review .staff-external-current p { margin:8px 0 0; }
 .staff-external-controls { display:grid;gap:10px;margin-top:12px;max-width:600px; }
 .staff-external-controls label { display:grid;gap:4px; }
