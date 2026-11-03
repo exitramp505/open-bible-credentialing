@@ -244,6 +244,50 @@ export default function StaffApplicantPage(){
           <button type="button" onClick={()=>focusTask("uploads")}>Documents</button>
           <button type="button" onClick={()=>focusTask("packet")}>Interview packet</button>
         </div>
+        {canManageFile&&<details className="staff-file-actions" open={fileAction!==null?true:undefined}>
+          <summary>File actions</summary>
+          <div className="staff-file-actions-body">
+            {!fileAction&&<>
+              {row.workflowState==="archived"
+                ?<button type="button" className="btn btn-secondary" onClick={()=>setFileAction("restore")}>Restore applicant file</button>
+                :canArchiveFile&&<button type="button" className="btn btn-secondary" onClick={()=>setFileAction("archive")}>Archive applicant file</button>}
+              {canDeleteFile&&<button type="button" className="link danger-link" onClick={()=>setFileAction("delete")}>Delete applicant file permanently</button>}
+            </>}
+            {fileAction&&<div className="staff-file-action-confirm">
+              <strong>{fileAction==="archive"?"Archive applicant file"
+                :fileAction==="restore"?"Restore applicant file"
+                :"Permanently delete applicant file"}</strong>
+              <p>{fileAction==="archive"
+                ?"Move this applicant out of the active pathway. Their completed work and documents are preserved."
+                :fileAction==="restore"
+                  ?"Return this file to the stage it was in before archiving."
+                  :"This cannot be undone. It removes the credentialing file, its lesson answers, and private uploads. A shared sign-in account is not deleted."}</p>
+              {fileAction==="archive"&&<label>Reason for archiving
+                <textarea rows={2} maxLength={600} value={fileNote} disabled={fileBusy}
+                  onChange={event=>setFileNote(event.target.value)}
+                  placeholder="Brief reason for the record…"/>
+              </label>}
+              {fileAction==="delete"&&<label>Type <strong>{row.applicantName}</strong> to confirm
+                <input value={fileConfirmName} disabled={fileBusy} autoComplete="off"
+                  onChange={event=>setFileConfirmName(event.target.value)}
+                  placeholder={row.applicantName}/>
+              </label>}
+              {fileError&&<p className="errors" role="alert">{fileError}</p>}
+              <div className="actions">
+                <button type="button" className={"btn "+(fileAction==="delete"?"staff-file-action-danger":"btn-primary")}
+                  disabled={fileBusy||(fileAction==="archive"&&!fileNote.trim())
+                    ||(fileAction==="delete"&&fileConfirmName.trim().toLowerCase()!==row.applicantName.trim().toLowerCase())}
+                  onClick={()=>void applyFileAction()}>
+                  {fileBusy?"Updating…":fileAction==="archive"?"Archive file":fileAction==="restore"?"Restore file":"Permanently delete file"}
+                </button>
+                <button type="button" className="btn btn-secondary" disabled={fileBusy}
+                  onClick={()=>{setFileAction(null);setFileError("");setFileNote("");setFileConfirmName("");}}>
+                  Cancel
+                </button>
+              </div>
+            </div>}
+          </div>
+        </details>}
       </div>
       <div className="applicant-status-stack">
         <div className="progress-num"><span>Status</span>{prettyWorkflow(row.workflowState)}</div>
@@ -251,6 +295,7 @@ export default function StaffApplicantPage(){
     </div>
 
     {error&&<div className="errors">{error}</div>}
+    {fileNotice&&<div className="ok" role="status">{fileNotice}</div>}
 
     {activeTask?<section className="staff-focus-heading" aria-label="Focused credentialing task">
       <button type="button" className="back-link staff-focus-back" onClick={showOverview}>← Back to applicant overview</button>
