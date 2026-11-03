@@ -27,7 +27,7 @@ test("Part 2 has three existing video lessons, all with protected quiz records",
   assert.doesNotMatch(migration,/update public\.applicant_pathway_step_progress/i);
 });
 
-test("four objective questions match Pathwright screenshot choices and correct-answer flags",()=>{
+test("four objective questions preserve the teaching, with useful Partnership 1 distractors",()=>{
   assert.deepEqual(all.map(a=>a.length),[1,2,1]);
   const board=byStep.governance[0];
   assert.equal(board.type,"multi_select");
@@ -37,17 +37,16 @@ test("four objective questions match Pathwright screenshot choices and correct-a
   assert.equal(board.options.find(o=>o.id==="appointments").label,"Appoint ministers to specific churches");
 
   const privileges=byStep.partnership_1[0];
-  assert.equal(privileges.prompt,"Select the privileges of becoming credentialed with Open Bible Churches.");
-  assert.equal(privileges.options.length,10);
-  assert.deepEqual(new Set(privileges.correct),new Set(privileges.options.map(o=>o.id)));
+  assert.equal(privileges.options.length,6);
+  assert.deepEqual(privileges.correct,["mission","relationships","accountability","training"]);
+  assert.equal(privileges.correct.includes("salary"),false);
+  assert.equal(privileges.correct.includes("independence"),false);
 
   const responsibilities=byStep.partnership_1[1];
-  assert.equal(responsibilities.prompt,"Select the responsibilities of becoming credentialed with Open Bible Churches.");
-  assert.equal(responsibilities.options.length,9);
-  assert.equal(responsibilities.options.find(o=>o.id==="community").label,
-    "Participate in community, ecumenical, and inter-religious concerns.");
-  assert.equal(responsibilities.correct.includes("community"),false);
-  assert.equal(responsibilities.correct.length,8);
+  assert.equal(responsibilities.options.length,6);
+  assert.deepEqual(responsibilities.correct,["prayer","cooperation","participation","stewardship"]);
+  assert.equal(responsibilities.correct.includes("no_oversight"),false);
+  assert.equal(responsibilities.correct.includes("no_growth"),false);
 
   const safeguards=byStep.partnership_2[0];
   assert.equal(safeguards.prompt,"Select the safeguards of church bylaws.");
