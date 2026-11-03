@@ -6,9 +6,13 @@ export const WHO_WE_ARE_QUIZ_STEPS=Object.freeze([
 export const HOW_WE_FUNCTION_QUIZ_STEPS=Object.freeze([
   "governance","partnership_1","partnership_2"
 ]);
+export const HOW_WE_MINISTER_QUIZ_STEPS=Object.freeze([
+  "mission_venture_plan","global_missions","connections"
+]);
 export const ORIENTATION_QUIZ_SECTIONS=Object.freeze({
   orientation_who_we_are:WHO_WE_ARE_QUIZ_STEPS,
-  orientation_how_we_function:HOW_WE_FUNCTION_QUIZ_STEPS
+  orientation_how_we_function:HOW_WE_FUNCTION_QUIZ_STEPS,
+  orientation_how_we_minister:HOW_WE_MINISTER_QUIZ_STEPS
 });
 export function isOrientationQuizStep(sectionKey,stepKey){
   return Boolean(ORIENTATION_QUIZ_SECTIONS[sectionKey]?.includes(stepKey));
