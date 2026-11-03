@@ -1,7 +1,10 @@
 -- New Ministers Orientation: Part 2, How We Function.
 -- Source: user's Pathwright screenshots (Governance, Partnership 1, Partnership 2).
 -- Video blocks and any previously completed applicant records remain untouched.
--- Exact choice text and answer flags are preserved from the screenshots.
+-- Governance and Partnership 2 preserve the screenshot choices. Partnership 1
+-- replaces two lengthy, all-or-most-true checklists with concise comprehension
+-- checks including plausible incorrect choices; the learning objectives remain.
+-- Each question is automatically graded with a private answer key.
 -- Objective questions are scored inside the existing protected quiz RPC; no staff grading.
 do $$
 begin
@@ -47,41 +50,78 @@ insert into app_private.pathway_lesson_quizzes(pathway_version_id,section_key,st
 select v.id,'orientation_how_we_function','partnership_1',
 $quiz$[
   {
-    "id":"credentialing_privileges",
-    "type":"multi_select",
-    "prompt":"Select the privileges of becoming credentialed with Open Bible Churches.",
-    "options":[
-      {"id":"mission","label":"Ability to participate in a clear global mission"},
-      {"id":"relationships","label":"Supportive relationships"},
-      {"id":"covering","label":"Caring leadership covering and accountability"},
-      {"id":"oversight","label":"Access to experienced oversight"},
-      {"id":"training","label":"Access to diverse support and training"},
-      {"id":"opportunities","label":"Varied ministry opportunities"},
-      {"id":"voice","label":"Meaningful voice and vote"},
-      {"id":"integrity","label":"Accountable financial integrity with your contributions"},
-      {"id":"identity","label":"Recognized identity and covering"},
-      {"id":"doctrine","label":"Balanced doctrine"}
+    "id": "credentialing_privileges",
+    "type": "multi_select",
+    "prompt": "Which of these are meaningful benefits of belonging to the Open Bible family?",
+    "options": [
+      {
+        "id": "mission",
+        "label": "Joining a shared mission of making disciples, developing leaders, and multiplying churches"
+      },
+      {
+        "id": "relationships",
+        "label": "Supportive relationships with ministers and churches"
+      },
+      {
+        "id": "accountability",
+        "label": "Caring leadership, accountability, and practical support"
+      },
+      {
+        "id": "training",
+        "label": "Opportunities for ongoing learning and ministerial development"
+      },
+      {
+        "id": "salary",
+        "label": "A guaranteed salary from the national office"
+      },
+      {
+        "id": "independence",
+        "label": "Freedom from all accountability to the wider church"
+      }
     ],
-    "correct":["mission","relationships","covering","oversight","training",
-      "opportunities","voice","integrity","identity","doctrine"]
+    "correct": [
+      "mission",
+      "relationships",
+      "accountability",
+      "training"
+    ]
   },
   {
-    "id":"credentialing_responsibilities",
-    "type":"multi_select",
-    "prompt":"Select the responsibilities of becoming credentialed with Open Bible Churches.",
-    "options":[
-      {"id":"community","label":"Participate in community, ecumenical, and inter-religious concerns."},
-      {"id":"prayer","label":"Committed prayer"},
-      {"id":"faithfulness","label":"Doctrinal faithfulness"},
-      {"id":"identification","label":"Loyal identification"},
-      {"id":"cooperation","label":"Cooperative spirit"},
-      {"id":"relationships","label":"Healthy relationships"},
-      {"id":"participation","label":"Conscientious participation"},
-      {"id":"governance","label":"Responsibly govern"},
-      {"id":"giving","label":"Consistent giving"}
+    "id": "credentialing_responsibilities",
+    "type": "multi_select",
+    "prompt": "Which commitments are expected of a credentialed Open Bible minister?",
+    "options": [
+      {
+        "id": "prayer",
+        "label": "A faithful life of prayer and doctrinal integrity"
+      },
+      {
+        "id": "cooperation",
+        "label": "A cooperative spirit and healthy relationships"
+      },
+      {
+        "id": "participation",
+        "label": "Meaningful participation in the life and mission of Open Bible"
+      },
+      {
+        "id": "stewardship",
+        "label": "Responsible leadership, governance, and giving"
+      },
+      {
+        "id": "no_oversight",
+        "label": "Avoiding accountability to other ministers or church leaders"
+      },
+      {
+        "id": "no_growth",
+        "label": "Declining opportunities for continued learning or ministry growth"
+      }
     ],
-    "correct":["prayer","faithfulness","identification","cooperation",
-      "relationships","participation","governance","giving"]
+    "correct": [
+      "prayer",
+      "cooperation",
+      "participation",
+      "stewardship"
+    ]
   }
 ]$quiz$::jsonb
 from public.pathway_versions v
