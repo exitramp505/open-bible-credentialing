@@ -97,7 +97,7 @@ test("background and SIT only appear when a reviewer can act",()=>{
 
 test("external follow-up status is visible only when a matching task can resolve it",()=>{
   const actions=staffApplicantAttention(row(),[],null,[
-    {key:"orientation",status:"needs_follow_up"},
+    {key:"uniquely-you",status:"needs_follow_up"},
     {key:"application",status:"verified"},
     {key:"unknown_task",status:"needs_follow_up"}
   ]);
