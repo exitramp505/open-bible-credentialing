@@ -28,7 +28,7 @@ export default function StaffOrientationLessons({sections}:{sections:StaffNative
             <div className="staff-orientation-lesson-main">
               <strong>{lesson.title}</strong>
               {lesson.writtenAnswers?.length>0&&<details className="staff-orientation-essay">
-                <summary>View written {lesson.writtenAnswers.length===1?"response":"responses"}</summary>
+                <summary>{lesson.complete?"View written":"View saved draft"} {lesson.writtenAnswers.length===1?"response":"responses"}</summary>
                 {lesson.writtenAnswers.map((response,index)=><div key={index} className="staff-orientation-essay-answer">
                   <p className="staff-orientation-essay-question">{response.question}</p>
                   <p className="staff-orientation-essay-text">{response.answer}</p>
