@@ -40,12 +40,21 @@ export default function ApplicationFeeReviewPanel({applicationId,onChanged}:Prop
     {(!completed||showEditor)&&<p className="muted">This platform does not process or automatically reconcile payments. Check the actual payment record for the applicant in Open Bible's regional payment system before verifying.</p>}
     {loading&&<p>Loading payment report…</p>}
     {error&&<div className="errors" role="alert">{error}</div>}
-    {notice&&<div className="ok" role="status">{notice}</div>}
+    {notice&&!completed&&<div className="ok" role="status">{notice}</div>}
     {fee&&<>
-      <p><strong>Payment status:</strong> {fee.status==="not_reported"?"Not reported":fee.status==="reported"?"Applicant reports paid — please verify":fee.status==="verified"?"Verified":"Needs follow-up"}</p>
-      {fee.reportedAt&&<p className="muted">Reported: {formatStamp(fee.reportedAt)}</p>}
-      {fee.verifiedAt&&<p className="muted">Verified: {formatStamp(fee.verifiedAt)}</p>}
-      {fee.staffNote&&<p className="muted">Previous note: {fee.staffNote}</p>}
+      <p className="staff-fee-status">
+        <strong>{completed?"Payment verified":"Payment status"}</strong>
+        {completed
+          ? fee.verifiedAt&&<time dateTime={fee.verifiedAt}>{formatStamp(fee.verifiedAt)}</time>
+          : " · "+(fee.status==="not_reported"?"Not reported":fee.status==="reported"?"Applicant reports paid — please verify":"Needs follow-up")}
+      </p>
+      {!completed&&fee.reportedAt&&<p className="muted">Reported: {formatStamp(fee.reportedAt)}</p>}
+      {!completed&&fee.verifiedAt&&<p className="muted">Previously verified: {formatStamp(fee.verifiedAt)}</p>}
+      {fee.staffNote&&<p className="muted staff-fee-note">Review note: {fee.staffNote}</p>}
+      {completed&&fee.reportedAt&&<details className="staff-fee-history">
+        <summary>Payment history</summary>
+        <p className="muted">Applicant reported payment: {formatStamp(fee.reportedAt)}</p>
+      </details>}
       {completed&&!showEditor?
         <button type="button" className="btn btn-secondary staff-review-change"
           onClick={()=>setShowEditor(true)}>Change payment review</button>:
