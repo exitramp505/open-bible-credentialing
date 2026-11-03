@@ -25,7 +25,7 @@ test("all nine New Ministers Orientation lessons have native quiz coverage",()=>
   }))for(const key of keys)assert.ok(isOrientationQuizStep(section,key),section+"/"+key);
   assert.equal(isOrientationQuizStep("orientation_how_we_minister","unknown"),false);
   assert.equal(quizzes.length,3);
-  assert.deepEqual(quizzes.map(q=>q.length),[2,2,2]);
+  assert.deepEqual(quizzes.map(q=>q.length),[2,3,2]);
 });
 
 test("Part 3 answer keys are objective, private, and grounded in video transcripts",()=>{
@@ -36,8 +36,10 @@ test("Part 3 answer keys are objective, private, and grounded in video transcrip
   assert.deepEqual(byStep.mission_venture_plan[1].correct,["individual","church","region"]);
   assert.deepEqual(byStep.global_missions[0].correct,["self_supporting","self_governing","self_propagating"]);
   assert.deepEqual(byStep.global_missions[1].correct,["disciples","leaders","churches"]);
+  assert.deepEqual(byStep.global_missions[2].correct,["orphans","studies","education"]);
   assert.equal(byStep.connections[0].correct,"collaborate");
-  assert.deepEqual(byStep.connections[1].correct,["current","message","website","we_believe"]);
+  assert.deepEqual(byStep.connections[1].correct,["newsletters","training","websites","social"]);
+  assert.equal(byStep.connections[1].options.find(option=>option.id==="quarterly").label,"A required quarterly meeting for every credentialed minister");
   for(const questions of quizzes)for(const q of questions){
     assert.ok(["multi_select","single_select"].includes(q.type));
     assert.ok(Array.isArray(q.options)&&q.options.length>=4);
@@ -47,7 +49,7 @@ test("Part 3 answer keys are objective, private, and grounded in video transcrip
     assert.ok(correct.length>=1 && correct.every(id=>ids.includes(id)));
     assert.ok(q.options.length>correct.length,"Each check must include at least one plausible incorrect option");
   }
-  assert.match(migration,/The(se|y) are transcript-based checks|transcript-based checks/i);
+  assert.match(migration,/source video captions and original screenshots/i);
   assert.match(bank,/question-'correct'/);
   assert.match(bank,/guard_lesson_quiz_completion/);
   assert.match(app,/manualCompletion=step&&!quizRequired/);
