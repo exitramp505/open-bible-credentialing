@@ -582,14 +582,17 @@ export default function ApplicantCredentialingTimeline({
         <Task id="application" number={8} title="Application for Ministerial Credentials" owner="Applicant"
   status={applicationTaskStatus}
   open={open.has("application")} onToggle={()=>toggle("application")}>
-  <div className="req-row"><button className="link" type="button" onClick={()=>void loadMaterials()}>Refresh application</button></div>
   {materials?.applicationStatus==="submitted"&&externalTask("application","Review the submitted ministerial application. Record verification or any corrections required.")}
   {materials?.applicationStatus==="submitted"?
     <details className="staff-review-evidence">
       <summary>View complete submitted application</summary>
+      <div className="req-row"><button className="link" type="button" onClick={()=>void loadMaterials()}>Refresh application</button></div>
       <ApplicantFormReview materials={materials} loading={materialsLoading} error={materialsError}/>
     </details>:
-    <ApplicantFormReview materials={materials} loading={materialsLoading} error={materialsError}/>}
+    <>
+      <div className="req-row"><button className="link" type="button" onClick={()=>void loadMaterials()}>Refresh application</button></div>
+      <ApplicantFormReview materials={materials} loading={materialsLoading} error={materialsError}/>
+    </>}
 </Task>
         <Task id="fee" number={9} title="Application fee" owner="Applicant / credentialing staff"
         status={feeTaskStatus}
@@ -602,9 +605,20 @@ export default function ApplicantCredentialingTimeline({
         <Task id="uploads" number={10} title="Required document uploads" owner="Applicant"
   status={uploadsTaskStatus}
   open={open.has("uploads")} onToggle={()=>toggle("uploads")}>
-  <div className="req-row"><button className="link" type="button" onClick={()=>void loadMaterials()}>Refresh uploads</button></div>
-  <ApplicantUploadsReview materials={materials} loading={materialsLoading} error={materialsError}/>
-  {Boolean(materials?.documents?.length)&&externalTask("uploads","Review the submitted photo, résumé, and transcripts before marking the documents verified.")}
+  {externalEntry("uploads")?.status==="verified"?
+    <>
+      {externalTask("uploads","Review the submitted photo, résumé, and transcripts before marking the documents verified.")}
+      <details className="staff-review-evidence">
+        <summary>View uploaded documents</summary>
+        <div className="req-row"><button className="link" type="button" onClick={()=>void loadMaterials()}>Refresh uploads</button></div>
+        <ApplicantUploadsReview materials={materials} loading={materialsLoading} error={materialsError}/>
+      </details>
+    </>:
+    <>
+      <div className="req-row"><button className="link" type="button" onClick={()=>void loadMaterials()}>Refresh uploads</button></div>
+      <ApplicantUploadsReview materials={materials} loading={materialsLoading} error={materialsError}/>
+      {Boolean(materials?.documents?.length)&&externalTask("uploads","Review the submitted photo, résumé, and transcripts before marking the documents verified.")}
+    </>
 </Task>
         <Task id="education" number={11} title="Educational requirements verified" owner="Applicant / credentialing staff" status={educationTaskStatus} tone={externalEntry("education")?.status==="verified"?"complete":externalEntry("education")?.status==="needs_follow_up"?"attention":"manual"} open={open.has("education")} onToggle={()=>toggle("education")}>
           {externalTask("education","Check the applicant's transcripts and training records, then record the outcome below.")}
