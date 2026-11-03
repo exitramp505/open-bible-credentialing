@@ -103,7 +103,7 @@ function RequirementGroup({id,title,subtitle,expanded,onToggle,progress,children
         <span className="staff-requirement-chevron" aria-hidden="true">{expanded?"⌄":"›"}</span>
       </span>
     </button>
-    <div className="staff-requirement-group-content" id={"requirement-group-"+id} hidden={!expanded}>{children}</div>
+    <div className="staff-requirement-group-content" id={"requirement-group-"+id} hidden={!expanded}>{expanded&&children}</div>
   </section>;
 }
 
@@ -146,7 +146,7 @@ function Phase({id,title,subtitle,children,collapsed,onToggle,state}:{
         <p className="muted">{subtitle}</p>
       </div>
     </div>
-    <div id={"credential-phase-"+id} className="credential-phase-tasks" hidden={collapsed}>{children}</div>
+    <div id={"credential-phase-"+id} className="credential-phase-tasks" hidden={collapsed}>{!collapsed&&children}</div>
   </section>;
 }
 
