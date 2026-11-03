@@ -181,6 +181,45 @@ export default function StaffApplicantPage(){
     &&!assignment.regionId&&!assignment.districtId
   ));
 
+  const canManageFile=Boolean(staff&&row&&staff.roles.some(assignment=>
+    assignment.role==="national_administrator"
+    || (assignment.role==="credentialing_manager" && assignment.regionId===row.regionId)
+  ));
+  const canArchiveFile=canManageFile&&!["approved","credentialed","awaiting_national"].includes(row?.workflowState||"");
+  const canDeleteFile=Boolean(row?.workflowState==="archived"
+    &&staff?.roles.some(assignment=>assignment.role==="national_administrator"));
+
+  async function applyFileAction(){
+    if(!row||!fileAction||fileBusy)return;
+    setFileBusy(true);setFileError("");setFileNotice("");
+    try{
+      if(fileAction==="delete"){
+        if(fileConfirmName.trim().toLowerCase()!==row.applicantName.trim().toLowerCase()){
+          throw new Error("Type the applicant's full name to confirm deletion.");
+        }
+        await deleteArchivedStaffApplicant(row.applicationId,fileConfirmName.trim());
+        navigate("/staff",{replace:true});
+        return;
+      }
+      if(fileAction==="archive"&&!fileNote.trim()){
+        throw new Error("Enter a brief reason for archiving this file.");
+      }
+      const result=await setStaffApplicantArchive(
+        row.applicationId,fileAction==="archive",
+        fileAction==="archive"?fileNote:undefined
+      );
+      setFileAction(null);setFileNote("");setFileConfirmName("");
+      await refresh();
+      setFileNotice(result.workflowState==="archived"
+        ?"File archived. You can find and restore it under Archived applicants."
+        :"File restored to its previous stage.");
+    }catch(err){
+      setFileError(err instanceof Error?err.message:"Could not update this applicant file.");
+    }finally{
+      setFileBusy(false);
+    }
+  }
+
   if(!signedIn)return <Navigate to="/login" replace/>;
   if(staff===undefined||row===undefined)return <div className="wrap page-shell page-workspace"><p className="muted">Loading credentialing file…</p></div>;
   if(!staff)return <div className="wrap page-shell page-workspace"><div className="errors">This account does not have credentialing staff access.</div></div>;
