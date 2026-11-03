@@ -1,3 +1,4 @@
+import {formatStamp} from "../lib/format";
 import {useMemo,useState,useEffect} from "react";
 import {
   assignDR,completeDR,emptyDRMarriage,emptyDRPayload,isCredentialingPreview,
@@ -232,7 +233,7 @@ export default function DRCaseWorkspace({item,context,mode,onChanged}:{
       </>}
       {boardReady&&<p className="dr-next-instruction">RED review complete. The separate Divorce & Remarriage Board decision is recorded in Phase 4 — Regional decision.</p>}
       {item.reviews.length>0&&<details className="dr-history"><summary>RED review history</summary>
-        {item.reviews.map((r,i)=><div key={i}><strong>{r.recommendation}</strong><p>{r.notes}</p><small>{new Date(r.at).toLocaleString()}</small></div>)}
+        {item.reviews.map((r,i)=><div key={i}><strong>{r.recommendation}</strong><p>{r.notes}</p><small>{formatStamp(r.at)}</small></div>)}
       </details>}
     </>}
 
