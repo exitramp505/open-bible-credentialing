@@ -102,7 +102,7 @@ test("external follow-up status is visible only when a matching task can resolve
     {key:"unknown_task",status:"needs_follow_up"}
   ]);
   assert.deepEqual(actions.map(x=>x.key),["external-uniquely-you"]);
-  assert.equal(actions[0].step,"orientation");
+  assert.equal(actions[0].step,"uniquely-you");
 });
 
 test("generic continuation, applicant waiting and future unimplemented tasks are not staff alerts",()=>{
