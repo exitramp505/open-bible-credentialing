@@ -1,3 +1,4 @@
+import {formatStamp} from "../lib/format";
 import {createContext,useContext,useEffect,useMemo,useRef,useState,type ReactNode} from "react";
 import {adminPhaseIndex,adminPhaseVisualState,adminRequirementGroupVisualState,adminTaskStatusTone,requirementGroupForStep,STAFF_PHASE_KEYS} from "@shared/staff-admin-model.js";
 import {canonicalStaffTask,staffTaskPhase,referencesReviewStatus} from "@shared/staff-task-focus.js";
@@ -487,7 +488,7 @@ export default function ApplicantCredentialingTimeline({
   const marital=(answers.marital||{}) as Record<string,unknown>;
 
   const gettingAcquaintedBody=loadingDetail?<p className="muted">Loading Getting Acquainted…</p>:detail?
-    <StaffResponseView title="Getting Acquainted" meta={detail.submittedAt?new Date(detail.submittedAt).toLocaleString():null}>
+    <StaffResponseView title="Getting Acquainted" meta={detail.submittedAt?formatStamp(detail.submittedAt):null}>
       <ResponseSection title="Applicant contact">
         <ResponseField label="Legal name" value={answers.legalName}/><ResponseField label="Preferred name" value={answers.preferredName}/>
         <ResponseField label="Email" value={answers.email}/><ResponseField label="Phone" value={answers.phone}/>
