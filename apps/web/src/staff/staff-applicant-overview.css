@@ -741,3 +741,79 @@
     grid-column: 2;
   }
 }
+
+/* Secondary applicant file lifecycle controls, hidden until requested. */
+.staff-file-actions {
+  max-width: 540px;
+  margin-top: var(--obe-space-3);
+}
+.staff-file-actions > summary {
+  width: fit-content;
+  cursor: pointer;
+  color: var(--obe-muted);
+  font-size: var(--obe-type-body-sm);
+  font-weight: 650;
+  list-style-position: inside;
+}
+.staff-file-actions > summary:hover,
+.staff-file-actions > summary:focus-visible {
+  color: var(--obe-navy);
+}
+.staff-file-actions-body {
+  display: flex;
+  align-items: flex-start;
+  flex-wrap: wrap;
+  gap: var(--obe-space-3);
+  margin-top: var(--obe-space-3);
+  padding: var(--obe-space-4);
+  border: 1px solid var(--obe-line);
+  border-radius: var(--obe-radius-control);
+  background: #fff;
+}
+.staff-file-actions-body .danger-link {
+  color: #a12635;
+  font-weight: 650;
+}
+.staff-file-action-confirm {
+  width: 100%;
+  display: grid;
+  gap: var(--obe-space-3);
+}
+.staff-file-action-confirm > strong {
+  color: var(--obe-navy);
+  font-size: var(--obe-type-body);
+}
+.staff-file-action-confirm > p {
+  margin: 0;
+  color: var(--obe-muted);
+  font-size: var(--obe-type-body-sm);
+  line-height: 1.5;
+}
+.staff-file-action-confirm label {
+  font-size: var(--obe-type-body-sm);
+  font-weight: 650;
+}
+.staff-file-action-confirm textarea,
+.staff-file-action-confirm input {
+  width: 100%;
+  display: block;
+  margin-top: var(--obe-space-2);
+}
+.staff-file-action-confirm .actions {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: var(--obe-space-2);
+}
+.staff-file-action-danger {
+  color: #fff;
+  border-color: #982637;
+  background: #982637;
+}
+.staff-file-action-danger:hover:not(:disabled) {
+  background: #7e1c2b;
+}
+.staff-file-action-danger:disabled {
+  opacity: .5;
+  cursor: not-allowed;
+}
