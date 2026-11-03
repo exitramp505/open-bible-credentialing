@@ -23,6 +23,7 @@ import {getApplicantSitWaiver,type SitWaiverContext} from "../lib/sitWaiver";
 import {getApplicantApplicationFeeStatus,type ApplicationFeeStatus} from "../lib/applicationFee";
 import {getApplicantUniquelyYou,type UniquelyYouRecord} from "../lib/uniquelyYou";
 import {nativeApplicantStepRoute} from "@shared/pathway-navigation.js";
+import {isOrientationQuizStep,ORIENTATION_QUIZ_SECTIONS} from "@shared/orientation-quiz-steps.js";
 import {
   applicantStepPath,
   getApplicantPathway,
@@ -223,7 +224,7 @@ export default function LiveApplicantHome() {
             {sectionSummaries.map((section)=>{
               const expanded=sectionOpensByDefault(section.sectionKey,activeSection,section.progress,sectionChoices[section.sectionKey]);
               const done=section.progress.allDone;
-              const summary=section.progress.total===0?"View requirements":section.progress.allFinished?"Completed"
+              const summary=section.progress.total===0?"View requirements":section.progress.allFinished?(ORIENTATION_QUIZ_SECTIONS[section.sectionKey]?"Completed · Lessons and quizzes available to review":"Completed")
                 :done?"Submitted · Awaiting review":`${section.progress.done} of ${section.progress.total} done`;
               const panelId="applicant-section-"+section.sectionKey.replace(/[^a-z0-9_-]/gi,"-");
               return <section className={"card applicant-learning-section"+(done?" section-done":"")} key={section.sectionKey}>
@@ -283,7 +284,7 @@ export default function LiveApplicantHome() {
                   const stepProgress=applicantProgressForStep(step,progressState);
                   const submitted=!complete&&stepProgress.counted&&stepProgress.done;
                   const staffOwned=!["applicant","shared"].includes(step.ownerKind);
-                  const action = staffOwned?"View details":workflow?.action||(complete?"Review":submitted?"Review submission":isNext?"Continue":"Open lesson");
+                  const action = staffOwned?"View details":workflow?.action||(complete?(isOrientationQuizStep(section.sectionKey,step.stepKey)?"Review lesson & quiz":"Review"):submitted?"Review submission":isNext?"Continue":"Open lesson");
                   const description = nativeRoute==="/me/references"&&references?.denominationRequired
                     ? references.denominationSubmitted?"Additional denomination verification received":"Additional denomination verification required"
                     : nativeRoute==="/me/uploads"&&applicationComplete&&!requiredUploadsComplete
