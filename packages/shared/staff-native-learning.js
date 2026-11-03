@@ -2,6 +2,7 @@
  * never approves a credential, records a lesson, or grants access. */
 export const NATIVE_LEARNING_GROUPS={
   "pathways-intro":["pathway_to_credentials"],
+  'our-statements':['our_statements'],
   orientation:["orientation_who_we_are","orientation_how_we_function","orientation_how_we_minister"],
   "regional-orientation":["open_bible_east"]
 };
