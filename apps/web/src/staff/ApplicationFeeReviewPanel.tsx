@@ -1,3 +1,4 @@
+import {formatStamp} from "../lib/format";
 import {useEffect,useState} from "react";
 import {
   getStaffApplicationFeeStatus,reviewStaffApplicationFee,
@@ -42,8 +43,8 @@ export default function ApplicationFeeReviewPanel({applicationId,onChanged}:Prop
     {notice&&<div className="ok" role="status">{notice}</div>}
     {fee&&<>
       <p><strong>Payment status:</strong> {fee.status==="not_reported"?"Not reported":fee.status==="reported"?"Applicant reports paid — please verify":fee.status==="verified"?"Verified":"Needs follow-up"}</p>
-      {fee.reportedAt&&<p className="muted">Reported: {new Date(fee.reportedAt).toLocaleString()}</p>}
-      {fee.verifiedAt&&<p className="muted">Verified: {new Date(fee.verifiedAt).toLocaleString()}</p>}
+      {fee.reportedAt&&<p className="muted">Reported: {formatStamp(fee.reportedAt)}</p>}
+      {fee.verifiedAt&&<p className="muted">Verified: {formatStamp(fee.verifiedAt)}</p>}
       {fee.staffNote&&<p className="muted">Previous note: {fee.staffNote}</p>}
       {completed&&!showEditor?
         <button type="button" className="btn btn-secondary staff-review-change"
