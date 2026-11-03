@@ -50,7 +50,7 @@ test("unchecked and selected options cannot look server-graded correct",()=>{
 test("error guidance matches question type without exposing answer keys",()=>{
   assert.match(component,/question\.type==="open_response"/);
   assert.match(component,/Choose an answer to complete this quiz/);
-  assert.match(component,/Add a short response (at least 12 characters), then try again/);
+  assert.match(component,/Add a short response \\(at least 12 characters\\), then try again/);
   assert.match(component,/aria-describedby=\{invalid\?feedbackId:undefined\}/);
   assert.match(component,/if\(result\.passed\)/);
   assert.match(component,/submitApplicantLessonQuiz\(sectionKey,stepKey,answers\)/);
@@ -62,4 +62,14 @@ test("mobile layout remains touch-friendly and readable",()=>{
   assert.match(quizCss,/\.pathway-lesson-quiz > \.btn\s*\{\s*width:\s*100%;/);
   assert.match(rule(".pathway-lesson-option > span"),/overflow-wrap:\s*anywhere;/);
   assert.match(rule(".pathway-lesson-quiz .pathway-lesson-question textarea"),/width:\s*100%;/);
+});
+
+test("quiz completion is acknowledged before navigating away",()=>{
+  assert.match(component,/Well done! You passed the quiz/);
+  assert.match(component,/aria-live="polite"/);
+  assert.match(component,/setQuiz\(current=>current\?\{\.\.\.current,passed:true\}/);
+  assert.match(component,/onClick=\{onPassed\}/);
+  assert.match(quizCss,/\.pathway-quiz-success\s*\{/);
+  assert.match(quizCss,/\.pathway-quiz-success-icon\s*\{/);
+  assert.match(quizCss,/color:\s*#a12635;/);
 });
