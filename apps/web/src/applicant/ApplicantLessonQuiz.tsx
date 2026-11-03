@@ -1,4 +1,4 @@
-import {useEffect,useState,type FormEvent} from "react";
+import {useEffect,useId,useState,type FormEvent} from "react";
 import {
   getApplicantLessonQuiz,submitApplicantLessonQuiz,
   type LessonQuiz,type LessonQuizAnswers,type LessonQuizResult
@@ -13,6 +13,7 @@ export default function ApplicantLessonQuiz({
   stepKey:string;
   onPassed:()=>void;
 }){
+  const quizId=useId();
   const [quiz,setQuiz]=useState<LessonQuiz|null>(null);
   const [answers,setAnswers]=useState<LessonQuizAnswers>({});
   const [loading,setLoading]=useState(true);
@@ -76,13 +77,15 @@ export default function ApplicantLessonQuiz({
   return <form className="pathway-lesson-quiz" onSubmit={(event)=>void submit(event)}>
     <div className="pathway-lesson-quiz-head">
       <h2>Check your understanding</h2>
-      <p>Answer the short questions to complete this lesson and continue. You can try again if needed.</p>
+      <p>Answer each question to continue. You can try again.</p>
     </div>
     {quiz.questions.map((question,index)=>{
       const invalid=wrong.has(question.id)||missing.has(question.id);
       const value=answers[question.id];
+      const feedbackId=`${quizId}-question-${index+1}-feedback`;
       return <fieldset className={"pathway-lesson-question"+(invalid?" needs-review":"")}
-        key={question.id} aria-invalid={invalid}>
+        key={question.id} aria-invalid={invalid||undefined}
+        aria-describedby={invalid?feedbackId:undefined}>
         <legend><span className="pathway-lesson-question-number">{index+1}.</span> {question.prompt}</legend>
         {question.type==="multi_select"&&<>
           <p className="pathway-question-hint">Select all that apply.</p>
@@ -110,8 +113,10 @@ export default function ApplicantLessonQuiz({
             placeholder="Your response…"
             onChange={event=>update(question.id,event.target.value)}/>
         </>}
-        {invalid&&<p className="pathway-question-feedback" role="status">
-          {missing.has(question.id)?"Please write a short response before continuing.":"Review this answer and try again."}
+        {invalid&&<p className="pathway-question-feedback" role="status" id={feedbackId}>
+          {missing.has(question.id)
+            ? question.type==="open_response"?"Please write a short response before continuing.":"Select at least one answer before continuing."
+            : "Review this answer and try again."}
         </p>}
       </fieldset>;
     })}
