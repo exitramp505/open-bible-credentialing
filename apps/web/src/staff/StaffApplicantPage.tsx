@@ -79,7 +79,6 @@ export default function StaffApplicantPage(){
 
   function showOverview(){
     setActiveTask(null);
-    setShowFullPathway(false);
     setAttentionOrigin(null);
     setFocusStep(null);
   }
