@@ -364,7 +364,7 @@ function StepEditor({
   );
   const [externalUrl,setExternalUrl]=useState(String(step.config?.externalUrl||""));
   const [conditionSource,setConditionSource]=useState<PathwayConditionSource>(
-    initialRule.source==="ministerial_application"?"ministerial_application":"getting_acquainted"
+    initialRule.source==="ministerial_application"?"ministerial_application":initialRule.source==="region"?"region":"getting_acquainted"
   );
   const [conditionFieldKey,setConditionFieldKey]=useState(String(initialRule.field||""));
   const [conditionOperator,setConditionOperator]=useState<PathwayConditionOperator>(
@@ -391,7 +391,7 @@ function StepEditor({
         : String(step.config?.nativeRoute||"")
     );
     setExternalUrl(String(step.config?.externalUrl||""));
-    setConditionSource(rule.source==="ministerial_application"?"ministerial_application":"getting_acquainted");
+    setConditionSource(rule.source==="ministerial_application"?"ministerial_application":rule.source==="region"?"region":"getting_acquainted");
     setConditionFieldKey(String(rule.field||""));
     setConditionOperator(
       ["equals","not_equals","is_true","is_false","is_set","is_not_set"].includes(String(rule.operator))
@@ -426,7 +426,7 @@ function StepEditor({
   function conditionRule(){
     if(mode!=="conditional")return {};
     const field=conditionField(conditionSource,conditionFieldKey);
-    if(!field)throw new Error("Choose which applicant answer controls this conditional step.");
+    if(!field)throw new Error("Choose a condition field for this step.");
 
     const rule:Record<string,unknown>={
       source:conditionSource,
@@ -514,16 +514,16 @@ function StepEditor({
         {mode==="conditional"&&<div className="pathway-condition-editor">
           <div className="pathway-condition-heading">
             <strong>Show this step when…</strong>
-            <span>Choose one applicant answer. More advanced multi-condition logic can be added later.</span>
+            <span>Choose the relevant region or applicant response. More advanced multi-condition logic can be added later.</span>
           </div>
           <label>Source
             <select value={conditionSource} onChange={(e)=>changeConditionSource(e.target.value as PathwayConditionSource)}>
               {Object.entries(PATHWAY_CONDITION_SOURCE_LABELS).map(([key,label])=><option key={key} value={key}>{label}</option>)}
             </select>
           </label>
-          <label>Applicant answer
+          <label>{conditionSource==="region"?"Region field":"Applicant answer"}
             <select value={conditionFieldKey} onChange={(e)=>changeConditionField(e.target.value)}>
-              <option value="">Choose an answer…</option>
+              <option value="">Choose a field…</option>
               {availableConditionFields.map((field)=><option key={field.key} value={field.key}>{field.label.replace(/^.* · /,"")}</option>)}
             </select>
           </label>
