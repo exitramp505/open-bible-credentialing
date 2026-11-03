@@ -23,7 +23,7 @@ test("long question headings never collide with a fieldset border",()=>{
   assert.match(rule(".pathway-lesson-question legend"),/width:\s*100%;/);
   assert.match(rule(".pathway-lesson-question legend"),/padding:\s*0;/);
   assert.match(rule(".pathway-lesson-question legend"),/white-space:\s*normal;/);
-  assert.match(rule(".pathway-lesson-question + .pathway-lesson-question"),/border-top:\s*1px/);
+  assert.doesNotMatch(quizCss,/\.pathway-lesson-question \+ \.pathway-lesson-question\s*\{/);
 });
 
 test("all quiz choices override general form-label spacing and weight",()=>{
