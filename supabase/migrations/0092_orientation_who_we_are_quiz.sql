@@ -32,8 +32,12 @@ begin
       and b.content->>'url'='https://youtu.be/EQcw7J2Ewgw'
       and b.archived_at is null
   ) then
+    -- Two hops avoid transient collisions with the unique step/sort index.
     update public.pathway_step_blocks
-      set sort_order=sort_order+40
+      set sort_order=sort_order+1000
+    where pathway_step_id=v_first and archived_at is null;
+    update public.pathway_step_blocks
+      set sort_order=sort_order-960
     where pathway_step_id=v_first and archived_at is null;
     insert into public.pathway_step_blocks(pathway_step_id,block_type,content,sort_order)
     values
