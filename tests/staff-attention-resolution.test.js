@@ -101,7 +101,7 @@ test("external follow-up status is visible only when a matching task can resolve
     {key:"application",status:"verified"},
     {key:"unknown_task",status:"needs_follow_up"}
   ]);
-  assert.deepEqual(actions.map(x=>x.key),["external-orientation"]);
+  assert.deepEqual(actions.map(x=>x.key),["external-uniquely-you"]);
   assert.equal(actions[0].step,"orientation");
 });
 
