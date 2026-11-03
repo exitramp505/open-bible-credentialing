@@ -49,7 +49,7 @@ test("unchecked and selected options cannot look server-graded correct",()=>{
 
 test("error guidance matches question type without exposing answer keys",()=>{
   assert.match(component,/question\.type==="open_response"/);
-  assert.match(component,/Select at least one answer before continuing/);
+  assert.match(component,/Choose an answer to complete this quiz/);
   assert.match(component,/Please write a short response before continuing/);
   assert.match(component,/aria-describedby=\{invalid\?feedbackId:undefined\}/);
   assert.match(component,/if\(result\.passed\)/);
