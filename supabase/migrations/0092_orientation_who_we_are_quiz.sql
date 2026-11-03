@@ -6,6 +6,7 @@ do $$
 declare
   v_id uuid;
   v_first uuid;
+  v_believe uuid;
 begin
   select id into v_id from public.pathway_versions
   where version_label='2026.1' and revision_number=2 and status='published';
@@ -54,8 +55,37 @@ begin
     description='Part 1 · Who We Are. Watch the Mission, Vision & Values orientation and complete the brief lesson questions.',
     updated_at=now()
   where st.id=v_first;
+
+  -- Retain the We Believe video, with the optional official book resource
+  -- introduced in the historical Pathwright content.
+  select st.id into v_believe
+  from public.pathway_steps st join public.pathway_sections ps
+    on ps.id=st.pathway_section_id
+  where ps.pathway_version_id=v_id and ps.section_key='orientation_who_we_are'
+    and st.step_key='we_believe';
+  if v_believe is null then raise exception 'We Believe orientation lesson not found'; end if;
+  if not exists(
+    select 1 from public.pathway_step_blocks b
+    where b.pathway_step_id=v_believe and b.block_type='link'
+      and b.content->>'url'='https://www.openbible.org/resources/training-materials/we-believe'
+      and b.archived_at is null
+  ) then
+    update public.pathway_step_blocks
+       set sort_order=sort_order+1000
+     where pathway_step_id=v_believe and archived_at is null;
+    update public.pathway_step_blocks
+       set sort_order=sort_order-960
+     where pathway_step_id=v_believe and archived_at is null;
+    insert into public.pathway_step_blocks(pathway_step_id,block_type,content,sort_order)
+    values
+      (v_believe,'paragraph',jsonb_build_object('text',
+        'WE BELIEVE: Core Truths for Christian Living is a resource for pastors, leaders, members, and new believers to explore the foundational doctrines reflected in Open Bible’s Statement of Faith.'),10),
+      (v_believe,'link',jsonb_build_object(
+        'url','https://www.openbible.org/resources/training-materials/we-believe',
+        'label','Learn more about the optional WE BELIEVE book'),20);
+  end if;
 end;
-$$;
+$;
 
 -- Private quiz questions and answer keys. Neither the correct choices nor an
 -- applicant's written answers are exposed via direct table access or public content blocks.
