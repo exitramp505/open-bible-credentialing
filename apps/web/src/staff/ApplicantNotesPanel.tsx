@@ -1,5 +1,5 @@
 import {formatStamp} from "../lib/format";
-import {FormEvent,useEffect,useMemo,useState} from "react";
+import {FormEvent,useEffect,useState} from "react";
 import {addStaffApplicantNote,getStaffApplicantNotes,type StaffApplicantNote} from "../lib/staffNotes";
 
 const STAGES=[
@@ -30,6 +30,7 @@ export default function ApplicantNotesPanel({applicationId,onCountChange}:{appli
   const [stage,setStage]=useState("");
   const [loading,setLoading]=useState(true);
   const [busy,setBusy]=useState(false);
+  const [showAll,setShowAll]=useState(false);
   const [error,setError]=useState("");
 
   async function refresh() {
@@ -47,22 +48,13 @@ export default function ApplicantNotesPanel({applicationId,onCountChange}:{appli
     return()=>{current=false;};
   },[applicationId,onCountChange]);
 
-  const grouped=useMemo(()=>{
-    const map=new Map<string,StaffApplicantNote[]>();
-    for(const note of notes){
-      const key=note.stageKey || "";
-      map.set(key,[...(map.get(key)||[]),note]);
-    }
-    return map;
-  },[notes]);
-
   async function save(event:FormEvent) {
     event.preventDefault();
     if(!body.trim()) return;
     setBusy(true);setError("");
     try {
       const next=await addStaffApplicantNote(applicationId,body.trim(),stage || null);
-      setNotes(next);setBody("");onCountChange?.(next.length);
+      setNotes(next);setBody("");setStage("");onCountChange?.(next.length);
     } catch(err) {
       setError(err instanceof Error?err.message:"Could not save note.");
     } finally {setBusy(false);}
@@ -74,33 +66,39 @@ export default function ApplicantNotesPanel({applicationId,onCountChange}:{appli
     {error && <div className="errors panel-notice">{error}</div>}
 
     <form className="applicant-note-form" onSubmit={(event)=>void save(event)}>
-      <div className="row">
-        <label>Attach to
-          <select value={stage} onChange={(event)=>setStage(event.target.value)}>
-            {STAGES.map(([value,label])=><option key={value || "file"} value={value}>{label}</option>)}
-          </select>
-        </label>
-      </div>
-      <label>Note
-        <textarea value={body} onChange={(event)=>setBody(event.target.value)} placeholder="Add a staff note to this applicant file." />
+      <label htmlFor="applicant-staff-note">New note
+        <textarea id="applicant-staff-note" rows={3} value={body}
+          onChange={(event)=>setBody(event.target.value)}
+          placeholder="Record a decision, follow-up, or helpful context for another reviewer."/>
       </label>
-      <button className="btn btn-secondary" disabled={busy || !body.trim()}>{busy?"Saving…":"Save note"}</button>
+      <div className="staff-note-compose-actions">
+        <button className="btn btn-secondary" disabled={busy || !body.trim()}>{busy?"Saving…":"Save staff note"}</button>
+        <details className="staff-note-stage">
+          <summary>{stage?"Related to: "+stageLabel(stage):"Attach to a section (optional)"}</summary>
+          <label htmlFor="applicant-note-stage">Pathway section
+            <select id="applicant-note-stage" value={stage} onChange={(event)=>setStage(event.target.value)}>
+              {STAGES.map(([value,label])=><option key={value || "file"} value={value}>{label}</option>)}
+            </select>
+          </label>
+        </details>
+      </div>
     </form>
-
-    {notes.length===0 ? <p className="muted panel-empty">No staff notes yet.</p> :
+    {notes.length===0?<p className="muted panel-empty">No staff notes recorded.</p>:
       <div className="note-list applicant-note-list">
-        {notes.map((note)=><div className="applicant-note" key={note.id}>
+        <h3>Notes <span className="muted">({notes.length})</span></h3>
+        {(showAll?notes:notes.slice(0,3)).map(note=><article className="applicant-note" key={note.id}>
           <div className="note-meta">
             <span>{note.actor}</span>
-            <span className="note-on">{stageLabel(note.stageKey)}</span>
-            {note.fromWorkflow && <span className="note-on file">Workflow note</span>}
+            {note.stageKey&&<span className="note-on">{stageLabel(note.stageKey)}</span>}
+            {note.fromWorkflow&&<span className="note-on file">Workflow note</span>}
             <time dateTime={note.at}>{formatStamp(note.at)}</time>
           </div>
           <p>{note.body}</p>
-        </div>)}
-      </div>
-    }
-
-    {grouped.size>1 && <p className="muted panel-help">Notes stay attached to the applicant and can also be tied to the step they concern.</p>}
+        </article>)}
+        {notes.length>3&&<button type="button" className="link staff-notes-more"
+          onClick={()=>setShowAll(value=>!value)}>
+          {showAll?"Show recent notes only":"View all "+notes.length+" notes"}
+        </button>}
+      </div>}
   </div>;
 }
