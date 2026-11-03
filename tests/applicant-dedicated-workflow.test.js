@@ -79,7 +79,7 @@ test("applicant-owned and externally verified requirements stay visible",()=>{
     "Uniquely You profile"
   ]) assert.match(timeline,new RegExp(label.replace(/[.*+?^$\{\}()|[\]\\]/g,"\\$&")));
   assert.match(timeline,/externalTask\("education"/);
-  assert.match(timeline,/externalTask\("orientation"/);
+  assert.match(timeline,/nativeLearningBody\("orientation"\)/);
 });
 
 test("conditional requirements remain visible instead of disappearing",()=>{
