@@ -4419,15 +4419,11 @@ form .row { gap: var(--obe-space-4); }
   border: 0;
   background: transparent;
 }
-.pathway-lesson-question + .pathway-lesson-question {
-  padding-top: var(--obe-space-4);
-  border-top: 1px solid var(--obe-line);
-}
 .pathway-lesson-question legend {
   display: block;
   float: none;
   width: 100%;
-  margin: 0 0 var(--obe-space-3);
+  margin: 0 0 var(--obe-space-2);
   padding: 0;
   color: var(--obe-navy);
   font-size: var(--obe-type-body);
