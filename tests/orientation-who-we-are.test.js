@@ -59,10 +59,10 @@ test("prior completion unlocks later lessons but incomplete prior quizzes do not
 });
 
 test("applicant UI cannot use generic mark-complete for a quiz lesson",()=>{
-  assert.match(applicant,/quizRequired=isWhoWeAreQuizStep\(sectionKey,stepKey\)/);
+  assert.match(applicant,/quizRequired=isOrientationQuizStep\(sectionKey,stepKey\)/);
   assert.match(applicant,/manualCompletion=step&&!quizRequired/);
   assert.match(applicant,/if\(quizRequired\)/);
-  assert.match(applicant,/whoWeArePrerequisite\(section,stepKey\)/);
+  assert.match(applicant,/orientationPrerequisite\(section,stepKey\)/);
   assert.match(applicant,/ApplicantLessonQuiz sectionKey=\{sectionKey\}/);
   assert.match(quizUI,/submitApplicantLessonQuiz/);
   assert.match(quizUI,/result\.passed/);
