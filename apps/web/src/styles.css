@@ -4384,106 +4384,150 @@ form .row { gap: var(--obe-space-4); }
 .doctrine-save-status .link { min-height: auto; text-decoration: underline; }
 
 
-/* Native orientation knowledge checks: clear, accessible, consistent with
-   existing CMC type and color tokens; no extra ornamental panels. */
+/* Native orientation knowledge checks.
+   Unlike ordinary forms, options are compact selectable rows. Reset inherited
+   form-label margins/weight and global input padding; never imply that a
+   selected (but ungraded) answer is already correct. */
 .pathway-lesson-quiz {
-  display:grid;
-  gap:var(--obe-space-4);
-  padding-top:var(--obe-space-5);
-  border-top:1px solid var(--obe-line);
-  max-width:var(--obe-measure);
+  display: grid;
+  gap: var(--obe-space-5);
+  width: 100%;
+  max-width: var(--obe-measure);
+  min-width: 0;
+  padding-top: var(--obe-space-5);
+  border-top: 1px solid var(--obe-line);
 }
 .pathway-lesson-quiz-head h2 {
-  margin:0 0 var(--obe-space-2);
-  color:var(--obe-navy);
-  font-size:var(--obe-type-title-sm);
+  margin: 0 0 var(--obe-space-2);
+  color: var(--obe-navy);
+  font-size: var(--obe-type-title-sm);
 }
 .pathway-lesson-quiz-head p {
-  margin:0;
-  font-size:var(--obe-type-body);
-  color:var(--obe-muted);
-  line-height:1.55;
+  margin: 0;
+  color: var(--obe-muted);
+  font-size: var(--obe-type-body);
+  line-height: 1.55;
 }
+/* Keep the native fieldset/legend grouping for screen readers, but do not
+   draw a border through long, wrapping question headings. */
 .pathway-lesson-question {
-  min-width:0;
-  margin:0;
-  border:1px solid var(--obe-line);
-  border-radius:var(--obe-radius-card);
-  background:#fff;
-  padding:var(--obe-space-4);
+  display: block;
+  min-inline-size: 0;
+  width: 100%;
+  margin: 0;
+  padding: 0;
+  border: 0;
+  background: transparent;
+}
+.pathway-lesson-question + .pathway-lesson-question {
+  padding-top: var(--obe-space-4);
+  border-top: 1px solid var(--obe-line);
 }
 .pathway-lesson-question legend {
-  padding:0 var(--obe-space-2);
-  color:var(--obe-navy);
-  font-size:var(--obe-type-body);
-  line-height:1.5;
-  font-weight:750;
+  display: block;
+  float: none;
+  width: 100%;
+  margin: 0 0 var(--obe-space-3);
+  padding: 0;
+  color: var(--obe-navy);
+  font-size: var(--obe-type-body);
+  font-weight: 750;
+  line-height: 1.5;
+  white-space: normal;
 }
 .pathway-lesson-question-number {
-  color:var(--obe-muted);
-  font-variant-numeric:tabular-nums;
+  color: var(--obe-muted);
+  font-variant-numeric: tabular-nums;
 }
-.pathway-question-hint {
-  display:block;
-  margin:0 0 var(--obe-space-3);
-  color:var(--obe-muted);
-  font-size:var(--obe-type-body-sm);
+.pathway-lesson-quiz .pathway-question-hint {
+  display: block;
+  margin: 0 0 var(--obe-space-2);
+  color: var(--obe-muted);
+  font-size: var(--obe-type-body-sm);
+  font-weight: 500;
+  line-height: 1.45;
 }
 .pathway-lesson-options {
-  display:grid;
-  gap:var(--obe-space-2);
+  display: grid;
+  gap: var(--obe-space-2);
+  min-width: 0;
 }
-.pathway-lesson-option {
-  display:flex;
-  align-items:center;
-  gap:var(--obe-space-3);
-  min-height:var(--obe-touch-target);
-  padding:var(--obe-space-2) var(--obe-space-3);
-  background:color-mix(in srgb,var(--obe-navy) 3%,white);
-  border:1px solid var(--obe-line);
-  border-radius:var(--obe-radius-control);
-  cursor:pointer;
-  font-size:var(--obe-type-body);
-  line-height:1.45;
+.pathway-lesson-quiz label.pathway-lesson-option {
+  display: flex;
+  align-items: center;
+  gap: var(--obe-space-3);
+  min-width: 0;
+  min-height: var(--obe-touch-target);
+  margin: 0;
+  padding: 9px 12px;
+  border: 1px solid var(--obe-line);
+  border-radius: var(--obe-radius-control);
+  background: #fafaf9;
+  color: var(--obe-ink);
+  cursor: pointer;
+  font-size: var(--obe-type-body-sm);
+  font-weight: 600;
+  line-height: 1.45;
 }
-.pathway-lesson-option:has(input:checked) {
-  background:var(--obe-complete-soft);
-  border-color:var(--obe-complete-border);
+.pathway-lesson-option > span {
+  flex: 1;
+  min-width: 0;
+  overflow-wrap: anywhere;
 }
-.pathway-lesson-option:focus-within {
-  outline:var(--obe-focus-ring);
-  outline-offset:1px;
+/* Selection is not the same as a correct answer: reserve green for actual
+   completion and use a neutral navy tint until the server grades the quiz. */
+.pathway-lesson-quiz label.pathway-lesson-option:has(input:checked) {
+  background: color-mix(in srgb, var(--obe-navy) 6%, white);
+  border-color: color-mix(in srgb, var(--obe-navy) 35%, var(--obe-line));
 }
-.pathway-lesson-option input {
-  flex:none;
-  accent-color:var(--obe-complete);
-  width:18px;
-  height:18px;
+.pathway-lesson-quiz label.pathway-lesson-option:focus-within {
+  outline: var(--obe-focus-ring);
+  outline-offset: 2px;
 }
-.pathway-lesson-question textarea {
-  display:block;
-  width:100%;
-  min-height:110px;
-  background:#fff;
-  font-size:var(--obe-type-body);
+.pathway-lesson-quiz .pathway-lesson-option input[type="checkbox"],
+.pathway-lesson-quiz .pathway-lesson-option input[type="radio"] {
+  flex: 0 0 18px;
+  display: block;
+  width: 18px;
+  height: 18px;
+  min-height: 0;
+  margin: 0;
+  padding: 0;
+  accent-color: var(--obe-navy);
 }
-.pathway-lesson-question.needs-review {
-  border-color:var(--obe-gold);
+.pathway-lesson-quiz .pathway-lesson-question textarea {
+  display: block;
+  width: 100%;
+  min-height: 100px;
+  margin: 0;
+  background: var(--obe-paper);
+  font-size: var(--obe-type-body);
+  line-height: 1.5;
+}
+.pathway-lesson-question.needs-review legend {
+  color: var(--obe-gold-text);
 }
 .pathway-question-feedback,
 .pathway-quiz-feedback {
-  margin:var(--obe-space-2) 0 0;
-  color:var(--obe-gold-text);
-  font-size:var(--obe-type-body-sm);
-  line-height:1.5;
+  margin: var(--obe-space-2) 0 0;
+  color: var(--obe-gold-text);
+  font-size: var(--obe-type-body-sm);
+  line-height: 1.5;
 }
 .pathway-lesson-quiz > .btn {
-  justify-self:start;
-  min-height:var(--obe-touch-target);
+  justify-self: start;
+  min-height: var(--obe-touch-target);
 }
-@media(max-width:650px) {
-  .pathway-lesson-question {padding:var(--obe-space-3);}
-  .pathway-lesson-quiz > .btn {width:100%;}
+@media (max-width: 650px) {
+  .pathway-lesson-quiz {
+    gap: var(--obe-space-4);
+  }
+  .pathway-lesson-quiz label.pathway-lesson-option {
+    padding: 10px 12px;
+  }
+  .pathway-lesson-quiz > .btn {
+    width: 100%;
+  }
 }
 
 
