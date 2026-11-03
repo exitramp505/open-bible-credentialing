@@ -77,7 +77,7 @@ test("applicant UI autogrades on server and never exposes generic completion but
   const ui=read("apps/web/src/applicant/ApplicantLessonQuiz.tsx");
   assert.match(ui,/submitApplicantLessonQuiz\(sectionKey,stepKey,answers\)/);
   assert.match(ui,/if\(result\.passed\)/);
-  assert.match(ui,/Review this answer and try again/);
+  assert.match(ui,/Not quite. This quiz answer is incorrect. Try again./);
   assert.doesNotMatch(ui,/manual grading|staff review required/i);
   const sql=read("supabase/migrations/0092_orientation_who_we_are_quiz.sql");
   assert.match(sql,/question-'correct'/);
