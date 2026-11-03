@@ -1,3 +1,4 @@
+import {formatStamp} from "../lib/format";
 import { useEffect, useState } from "react";
 import { Link } from "react-router-dom";
 import {
@@ -156,6 +157,6 @@ export default function BackgroundCheckPanel({ applicationId,onChanged }: { appl
       <details><summary>Replace this request</summary><p className="muted">Use this if the provider request must be cancelled and started again. The old case remains in the audit history.</p><label>Reason<textarea value={note} onChange={(event) => setNote(event.target.value)} /></label><div className="actions"><button className="btn btn-secondary" disabled={busy} type="button" onClick={() => void act("cancel_and_replace")}>Cancel and create replacement</button></div></details>
     </div>}
 
-    {context.events.length > 0 && <details className="panel-section activity-details"><summary>Background check activity</summary>{context.events.map((event, index) => <div className="req-row" key={`${event.at}-${index}`}><span>{pretty(event.type)}</span><span className="muted">{new Date(event.at).toLocaleString()}</span></div>)}</details>}
+    {context.events.length > 0 && <details className="panel-section activity-details"><summary>Background check activity</summary>{context.events.map((event, index) => <div className="req-row" key={`${event.at}-${index}`}><span>{pretty(event.type)}</span><span className="muted">{formatStamp(event.at)}</span></div>)}</details>}
   </section>;
 }
