@@ -1,3 +1,4 @@
+import {formatStamp} from "../lib/format";
 import {useRef,useState} from "react";
 import {MINISTERIAL_APPLICATION_SECTIONS,visibleApplicationField} from "@shared/ministerial-application.js";
 import {ResponseField,ResponseSection,StaffResponseView} from "../components/StaffResponseView";
@@ -6,7 +7,7 @@ import {staffDocumentPreviewKind} from "@shared/staff-document-preview.js";
 import StaffDocumentPreview from "./StaffDocumentPreview";
 
 type Props = { materials: StaffApplicantMaterials|null; loading:boolean; error:string };
-function stamp(value:string|null) { return value ? new Date(value).toLocaleString() : null; }
+function stamp(value:string|null) { return value ? formatStamp(value) : null; }
 
 export function ApplicantFormReview({materials,loading,error}:Props) {
   if(loading)return <p className="muted">Loading submitted application…</p>;
