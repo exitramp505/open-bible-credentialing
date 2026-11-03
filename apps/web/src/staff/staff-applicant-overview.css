@@ -472,3 +472,143 @@
     padding-left:var(--obe-space-3);
   }
 }
+
+
+/* Applicant admin uses the cream canvas outside its working surfaces.
+ * Inside panels: white paper, slate structure and the established amber/green
+ * semantic status colors. No additional brand palette. */
+.staff-applicant-file .staff-overview-progress,
+.staff-applicant-file .staff-applicant-attention,
+.staff-applicant-file .staff-applicant-waiting,
+.staff-applicant-file .staff-recent-activity,
+.staff-applicant-file .staff-notes-workspace {
+  background:#fff;
+}
+.staff-applicant-file .staff-requirement-group:not(.expanded) > .staff-requirement-group-toggle {
+  background:color-mix(in srgb,var(--obe-navy) 3%,white);
+}
+.staff-applicant-file .staff-requirement-group.expanded > .staff-requirement-group-toggle {
+  background:color-mix(in srgb,var(--obe-navy) 9%,white);
+}
+.staff-applicant-file .staff-requirement-group.expanded > .staff-requirement-group-content {
+  background:color-mix(in srgb,var(--obe-navy) 4%,white);
+}
+.staff-applicant-file .credential-task:not(.open) > .credential-task-head {
+  background:transparent;
+}
+.staff-applicant-file .credential-task.open > .credential-task-head {
+  background:color-mix(in srgb,var(--obe-navy) 10%,white);
+}
+.staff-applicant-file .credential-task.open > .credential-task-body {
+  background:color-mix(in srgb,var(--obe-navy) 5%,white);
+}
+.staff-applicant-file .credential-task-body .staff-external-current,
+.staff-applicant-file .credential-task-body .staff-form-review,
+.staff-applicant-file .staff-response-entry {
+  background:#fff;
+}
+.staff-applicant-file .staff-native-learning {
+  border:1px solid var(--obe-line);
+  border-radius:var(--obe-radius-control);
+  padding:var(--obe-space-4);
+  background:#fff;
+}
+.staff-applicant-file .staff-native-learning strong {
+  color:var(--obe-navy);
+  font-size:var(--obe-type-body);
+}
+.staff-applicant-file .staff-native-learning p {
+  margin:var(--obe-space-1) 0 0;
+  font-size:var(--obe-type-body-sm);
+}
+.staff-notes-workspace {
+  border:1px solid var(--obe-line);
+  border-radius:var(--obe-radius-control);
+  overflow:hidden;
+  scroll-margin-top:var(--obe-space-7);
+  margin:var(--obe-space-4) 0;
+}
+.staff-notes-workspace-toggle {
+  display:flex;
+  align-items:center;
+  justify-content:space-between;
+  width:100%;
+  min-height:var(--obe-touch-target);
+  padding:var(--obe-space-3) var(--obe-space-4);
+  border:0;
+  background:transparent;
+  color:var(--obe-navy);
+  text-align:left;
+  font:inherit;
+  cursor:pointer;
+}
+.staff-notes-workspace-toggle strong {
+  font-size:var(--obe-type-body);
+}
+.staff-notes-workspace-toggle small {
+  margin-inline-start:var(--obe-space-2);
+  color:var(--obe-muted);
+  font-size:var(--obe-type-caption);
+}
+.staff-notes-workspace-toggle:focus-visible {
+  outline:var(--obe-focus-ring);
+  outline-offset:-3px;
+}
+.staff-notes-workspace-content {
+  padding:var(--obe-space-4);
+  border-top:1px solid var(--obe-line);
+  background:color-mix(in srgb,var(--obe-navy) 3%,white);
+}
+.staff-notes-workspace-content[hidden] {display:none!important;}
+.staff-notes-workspace-content .applicant-note-form {
+  display:grid;
+  gap:var(--obe-space-3);
+  border:0;
+  padding:0 0 var(--obe-space-4);
+  background:transparent;
+}
+.staff-notes-workspace-content .applicant-note-form > label {
+  display:grid;
+  gap:var(--obe-space-2);
+  font-size:var(--obe-type-body-sm);
+  font-weight:700;
+}
+.staff-notes-workspace-content .applicant-note-form textarea {
+  min-height:var(--obe-space-8);
+  background:#fff;
+}
+.staff-note-compose-actions {
+  display:flex;
+  align-items:center;
+  gap:var(--obe-space-4);
+  flex-wrap:wrap;
+}
+.staff-note-compose-actions .btn {margin:0;}
+.staff-note-stage {flex:1 1 220px;max-width:480px;}
+.staff-note-stage summary {
+  cursor:pointer;
+  color:var(--obe-muted);
+  font-size:var(--obe-type-body-sm);
+}
+.staff-note-stage label {display:grid;gap:var(--obe-space-2);margin-top:var(--obe-space-2);font-size:var(--obe-type-body-sm);}
+.staff-note-stage select {background:#fff;}
+.staff-notes-workspace-content .applicant-note-list {margin:0;}
+.staff-notes-workspace-content .applicant-note-list h3 {margin:0 0 var(--obe-space-2);font-size:var(--obe-type-body);color:var(--obe-navy);}
+.staff-notes-workspace-content .applicant-note {background:#fff;}
+.staff-notes-workspace-content .applicant-note p {font-size:var(--obe-type-body);line-height:1.55;}
+.staff-notes-more {min-height:var(--obe-touch-target);}
+.staff-applicant-file .staff-recent-activity {margin:var(--obe-space-4) 0;}
+.staff-applicant-file .staff-recent-activity summary {min-height:var(--obe-touch-target);font-size:var(--obe-type-body-sm);}
+.staff-applicant-file .staff-recent-activity li>small {
+  display:block;
+  font-size:var(--obe-type-caption);
+  color:var(--obe-muted);
+}
+.staff-applicant-file .staff-recent-activity li>time {
+  font-size:var(--obe-type-caption);
+}
+@media(max-width:650px){
+  .staff-notes-workspace-content {padding:var(--obe-space-3);}
+  .staff-note-compose-actions {align-items:stretch;}
+  .staff-note-compose-actions .btn {width:100%;}
+}
