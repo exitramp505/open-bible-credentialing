@@ -1,5 +1,5 @@
-/** Curated staff file milestones; never replace or mutate the underlying audit log.
- * Keystroke saves and duplicate retries are omitted from this short overview. */
+/** Read-only staff activity presentation, never an edit to the underlying audit log.
+ * Keep routine saves out of the summary; the complete record is available on demand. */
 const REQUIREMENT_LABELS={
   application:"Ministerial application",uploads:"Applicant documents",education:"Education",
   "pathways-intro":"Pathway introduction",orientation:"New Ministers Orientation",
@@ -10,12 +10,15 @@ const REFERENCE_LABELS={
   employer:"Employer reference",individual:"Personal reference",
   denominational_leader:"Denominational leader reference",denomination:"Denominational leader reference"
 };
-const ignored=new Set([
-  "doctrine_response_saved","doctrine_essay_review_saved","reference_autosave",
-  "reference_reminder_sending","pathway_step_progress_saved"
-]);
+const ROUTINE_ACTIONS={
+  doctrine_response_saved:"Doctrinal assessment response saved",
+  doctrine_essay_review_saved:"Doctrinal essay review saved",
+  reference_autosave:"Reference draft saved",
+  reference_reminder_sending:"Reference reminder requested",
+  pathway_step_progress_saved:"Lesson progress saved"
+};
 function meaningfulEvent(event,references){
-  if(!event||!event.action||ignored.has(event.action))return null;
+  if(!event||!event.action)return null;
   const d=event.details&&typeof event.details==="object"?event.details:{};
   const requirement=REQUIREMENT_LABELS[d.requirement]||null;
   const ref=Array.isArray(references)?references.find(r=>r.requestId===d.request_id):null;
@@ -36,6 +39,20 @@ function meaningfulEvent(event,references){
     case "reference_submitted":
       return {label:reference+" received",detail:d.reference_set_complete?"All requested references received":null,
         distinct:event.action+"|"+(d.request_id||"unknown")};
+    case "resend_invite":
+      return {label:"Credentialing invitation resent",distinct:event.action};
+    case "reference_requests_queued":
+      return {label:"Ministerial references requested",
+        detail:Number.isInteger(d.count)&&d.count>0?d.count+" requested":null,
+        distinct:event.action};
+    case "doctrine_attempt_started":
+      return {label:"Doctrinal assessment started",
+        detail:Number.isInteger(d.attempt_number)&&d.attempt_number>0?"Attempt "+d.attempt_number:null,
+        distinct:event.action};
+    case "pathway_lesson_quiz_passed":
+      return {label:"Orientation lesson check completed",
+        detail:typeof d.step_key==="string"?d.step_key.replaceAll("_"," "):null,
+        distinct:event.action+"|"+d.step_key};
     case "application_fee_verified":return {label:"Application fee verified",distinct:event.action};
     case "application_fee_reported":return {label:"Applicant reported fee payment",distinct:event.action};
     case "getting_acquainted_submitted":return {label:"Getting Acquainted submitted",distinct:event.action};
@@ -59,16 +76,39 @@ function meaningfulEvent(event,references){
     default:return null;
   }
 }
-export function staffRecentMilestones(events,references=[],limit=6){
-  const seen=new Set(),result=[];
-  const sorted=[...(Array.isArray(events)?events:[])].sort((a,b)=>
-    new Date(b.at).getTime()-new Date(a.at).getTime());
-  for(const event of sorted){
-    const displayed=meaningfulEvent(event,references);
-    if(!displayed||!Number.isFinite(Date.parse(event.at))||seen.has(displayed.distinct))continue;
-    seen.add(displayed.distinct);
-    result.push({key:displayed.distinct+"|"+event.at,label:displayed.label,detail:displayed.detail||null,at:event.at});
-    if(result.length>=limit)break;
+
+/** Every meaningful recorded event, including repeated reviews and reminders.
+ * This list is not arbitrarily capped or deduplicated: older decisions matter. */
+export function staffRecentMilestones(events,references=[],limit=Infinity){
+  return staffActivityHistory(events,references).slice(0,limit);
+}
+
+/** Include routine saves for an exhaustive audit view; show safe descriptions
+ * only, never audit detail payloads or confidential submitted answers. */
+export function staffActivityHistory(events,references=[],options={}){
+  const includeRoutine=Boolean(options.includeRoutine);
+  const sorted=[...(Array.isArray(events)?events:[])]
+    .map((event,index)=>({event,index}))
+    .sort((a,b)=>new Date(b.event.at).getTime()-new Date(a.event.at).getTime()||a.index-b.index);
+  const result=[];
+  for(const {event,index} of sorted){
+    if(!event||!Number.isFinite(Date.parse(event.at)))continue;
+    let displayed=meaningfulEvent(event,references);
+    if(!displayed&&includeRoutine){
+      const routine=ROUTINE_ACTIONS[event.action];
+      displayed={
+        label:routine||"Other activity recorded",
+        detail:null,
+        distinct:event.action||"other"
+      };
+    }
+    if(!displayed)continue;
+    result.push({
+      key:displayed.distinct+"|"+event.at+"|"+index,
+      label:displayed.label,
+      detail:displayed.detail||null,
+      at:event.at
+    });
   }
   return result;
 }

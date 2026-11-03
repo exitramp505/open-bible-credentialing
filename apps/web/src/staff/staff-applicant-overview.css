@@ -612,3 +612,39 @@
   .staff-note-compose-actions {align-items:stretch;}
   .staff-note-compose-actions .btn {width:100%;}
 }
+
+
+/* A six-item glance can expand to every recorded milestone, and optionally
+ * routine saves; keep the long audit history outside the daily task flow. */
+.staff-applicant-file .staff-recent-activity .staff-activity-controls {
+  display:flex;
+  flex-direction:column;
+  align-items:flex-start;
+  gap:var(--obe-space-2);
+  padding:var(--obe-space-3) var(--obe-space-4);
+  border-top:1px solid var(--obe-line);
+}
+.staff-applicant-file .staff-activity-expand {
+  min-height:var(--obe-touch-target);
+  font-size:var(--obe-type-body-sm);
+  font-weight:700;
+}
+.staff-applicant-file .staff-activity-routine {
+  display:flex;
+  align-items:center;
+  gap:var(--obe-space-2);
+  min-height:var(--obe-touch-target);
+  font-size:var(--obe-type-body-sm);
+  color:var(--obe-muted);
+  cursor:pointer;
+}
+.staff-applicant-file .staff-activity-routine input {
+  width:18px;
+  height:18px;
+  accent-color:var(--obe-navy);
+}
+.staff-applicant-file .staff-activity-empty {
+  margin:0;
+  padding:var(--obe-space-3) var(--obe-space-4);
+  font-size:var(--obe-type-body-sm);
+}
