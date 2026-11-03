@@ -3,7 +3,7 @@ import { useEffect, useId, useRef, useState } from "react";
 /** Responsive navigation shared by applicant reading and assessment flows. */
 export default function ApplicantStepNavigation({ label, items, current, onSelect, scrollCue = false }: {
   label: string;
-  items: { key: string; title: string; complete?: boolean; status?: string }[];
+  items: { key: string; title: string; complete?: boolean; status?: string; locked?: boolean }[];
   current: number;
   onSelect: (index: number) => void;
   scrollCue?: boolean;
@@ -33,12 +33,12 @@ export default function ApplicantStepNavigation({ label, items, current, onSelec
   return <nav className="applicant-step-nav" aria-label={label}>
     <label htmlFor={selectId}>{label}</label>
     <select id={selectId} value={current} onChange={(event) => onSelect(Number(event.target.value))}>
-      {items.map((item, index) => <option key={item.key} value={index}>{item.title}{item.status ? " · " + item.status : item.complete ? " · Complete" : ""}</option>)}
+      {items.map((item, index) => <option key={item.key} value={index} disabled={item.locked}>{item.title}{item.locked?" · Locked":item.status ? " · " + item.status : item.complete ? " · Complete" : ""}</option>)}
     </select>
     <ol ref={listRef} onScroll={scrollCue ? measureScroll : undefined}>{items.map((item, index) => <li key={item.key}>
-      <button type="button" className={item.complete ? "complete" : ""} aria-current={current === index ? "step" : undefined} onClick={() => onSelect(index)}>
+      <button type="button" className={item.complete ? "complete" : ""} disabled={item.locked} aria-current={current === index ? "step" : undefined} onClick={() => onSelect(index)}>
         <span aria-hidden="true">{item.complete ? "✓" : index + 1}</span>
-        <span>{item.title}{(item.status || item.complete !== undefined) && <small>{item.status || (item.complete ? "Complete" : "To complete")}</small>}</span>
+        <span>{item.title}{(item.status || item.complete !== undefined) && <small>{item.locked ? "Complete previous lesson" : item.status || (item.complete ? "Complete" : "To complete")}</small>}</span>
       </button>
     </li>)}</ol>
     {scrollCue && <p className="applicant-step-scroll-cue" role="status">
