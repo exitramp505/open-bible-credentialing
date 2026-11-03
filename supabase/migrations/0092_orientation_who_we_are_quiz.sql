@@ -303,7 +303,7 @@ begin
     v_answer:=p_answers->v_id;
     if v_id is null or length(v_id)>100 then raise exception 'Invalid quiz definition'; end if;
     if v_kind='multi_select' then
-      if jsonb_typeof(v_answer)<>'array' or jsonb_array_length(v_answer)>20 then
+      if coalesce(jsonb_typeof(v_answer),'')<>'array' or jsonb_array_length(v_answer)>20 then
         v_wrong:=v_wrong||jsonb_build_array(v_id);
       else
         select coalesce(array_agg(distinct x.option order by x.option),array[]::text[])
@@ -324,7 +324,7 @@ begin
         v_clean:=v_clean||jsonb_build_object(v_id,v_answer);
       end if;
     elsif v_kind='open_response' then
-      if jsonb_typeof(v_answer)<>'string' or
+      if coalesce(jsonb_typeof(v_answer),'')<>'string' or
         char_length(trim(v_answer#>>'{}'))<12 then
         v_missing:=v_missing||jsonb_build_array(v_id);
       elsif char_length(v_answer#>>'{}')>4000 then
