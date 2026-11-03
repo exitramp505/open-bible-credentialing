@@ -39,6 +39,7 @@ export default function StaffApplicantPage(){
     return task&&staffTaskPhase(task)?task:null;
   });
   const [notesOpen,setNotesOpen]=useState(initialStep==="notes");
+  const [notesEverOpened,setNotesEverOpened]=useState(initialStep==="notes");
   const [notesCount,setNotesCount]=useState<number|null>(null);
   const updateNoteCount=useCallback((count:number)=>setNotesCount(count),[]);
   const [attentionOrigin,setAttentionOrigin]=useState<string|null>(null);
@@ -49,6 +50,7 @@ export default function StaffApplicantPage(){
       setActiveTask(null);
       setFocusStep(null);
       setNotesOpen(true);
+      setNotesEverOpened(true);
       requestAnimationFrame(()=>requestAnimationFrame(()=>
         document.getElementById("staff-notes")?.scrollIntoView({behavior:"smooth",block:"start"})));
       return;
@@ -67,6 +69,8 @@ export default function StaffApplicantPage(){
     const task=initialStep?canonicalStaffTask(initialStep):null;
     const available=task&&staffTaskPhase(task)?task:null;
     setNotesOpen(task==="notes");
+    if(task==="notes")setNotesEverOpened(true);
+    setNotesCount(null);
     setActiveTask(available);
     setFocusStep(available);
     setFocusRequest(value=>value+1);
@@ -277,13 +281,13 @@ export default function StaffApplicantPage(){
     <section className="staff-notes-workspace" id="staff-notes">
       <button type="button" className="staff-notes-workspace-toggle"
         aria-expanded={notesOpen} aria-controls="staff-notes-content"
-        onClick={()=>setNotesOpen(value=>!value)}>
+        onClick={()=>{setNotesOpen(value=>!value);setNotesEverOpened(true);}}>
         <span><strong>Staff notes</strong>
           <small>{notesCount===null?row.noteCount||0:notesCount} recorded</small></span>
         <span aria-hidden="true">{notesOpen?"−":"+"}</span>
       </button>
-      {notesOpen&&<div id="staff-notes-content" className="staff-notes-workspace-content">
-        <ApplicantNotesPanel applicationId={id} onCountChange={updateNoteCount}/>
+      {notesEverOpened&&<div id="staff-notes-content" className="staff-notes-workspace-content" hidden={!notesOpen}>
+        <ApplicantNotesPanel key={id} applicationId={id} onCountChange={updateNoteCount}/>
       </div>}
     </section>
     {!activeTask&&milestones.length>0&&<details className="staff-recent-activity">
