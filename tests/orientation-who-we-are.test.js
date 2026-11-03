@@ -66,7 +66,7 @@ test("applicant UI cannot use generic mark-complete for a quiz lesson",()=>{
   assert.match(applicant,/ApplicantLessonQuiz sectionKey=\{sectionKey\}/);
   assert.match(quizUI,/submitApplicantLessonQuiz/);
   assert.match(quizUI,/result\.passed/);
-  assert.match(quizUI,/Review this answer and try again/);
+  assert.match(quizUI,/Not quite. This quiz answer is incorrect. Try again./);
   assert.doesNotMatch(quizUI,/correct\s*[:=]\s*\[/);
   const navigation=read("apps/web/src/components/ApplicantStepNavigation.tsx");
   assert.match(navigation,/disabled=\{item\.locked\}/);
