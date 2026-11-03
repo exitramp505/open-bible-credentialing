@@ -85,7 +85,7 @@ begin
         'label','Learn more about the optional WE BELIEVE book'),20);
   end if;
 end;
-$;
+$$;
 
 -- Private quiz questions and answer keys. Neither the correct choices nor an
 -- applicant's written answers are exposed via direct table access or public content blocks.
