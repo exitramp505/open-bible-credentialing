@@ -84,8 +84,7 @@ export const ACTIONABLE_STAFF_STEPS=new Set([
 ]);
 
 export const EXTERNAL_ACTION_STEPS=new Set([
-  "application","uploads","education","pathways-intro","orientation",
-  "regional-orientation","uniquely-you"
+  "application","uploads","education","uniquely-you"
 ]);
 
 const DR_FINISHED=new Set(["resolved_approved","cancelled"]);
