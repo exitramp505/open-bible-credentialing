@@ -77,7 +77,7 @@ test("live management tools are embedded inside the dedicated applicant timeline
   assert.match(timeline, /<BackgroundCheckPanel applicationId=/);
   assert.match(timeline, /<InterviewCommitteePanel applicationId=/);
   assert.match(timeline, /<InterviewWorkspacePanel applicationId=/);
-  assert.match(timeline, /<ApplicantNotesPanel applicationId=/);
+  assert.match(applicantPage, /<ApplicantNotesPanel key=\{id\} applicationId=/);
 });
 
 test("staff notes are persistent, can be file or step notes, and preserve workflow notes", () => {
@@ -86,7 +86,7 @@ test("staff notes are persistent, can be file or step notes, and preserve workfl
   assert.match(migration, /ae\.details->>'note'/);
   assert.match(migration, /'fromWorkflow',from_workflow/);
   assert.match(notes, /Attach to/);
-  assert.match(notes, /Add a staff note to this applicant file/);
+  assert.match(notes, /Record a decision, follow-up, or helpful context for another reviewer/);
 });
 
 test("account settings support changing name, email, and password", () => {
