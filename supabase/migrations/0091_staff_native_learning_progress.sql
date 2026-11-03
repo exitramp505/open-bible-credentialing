@@ -28,6 +28,7 @@ begin
       on ps.pathway_version_id=a.pathway_version_id
       and ps.section_key in (
         'pathway_to_credentials',
+        'our_statements',
         'orientation_who_we_are',
         'orientation_how_we_function',
         'orientation_how_we_minister',
