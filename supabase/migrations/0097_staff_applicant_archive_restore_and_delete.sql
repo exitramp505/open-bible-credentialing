@@ -223,3 +223,60 @@ revoke all on function public.server_delete_archived_staff_applicant(uuid,uuid,t
   from public,anon,authenticated;
 grant execute on function public.server_delete_archived_staff_applicant(uuid,uuid,text)
   to service_role;
+
+-- Archive must stop new applicant uploads, replacements and removals even
+-- if a previously signed-in applicant still has a browser storage token.
+-- Restrictive policies complement existing applicant ownership policies;
+-- other storage buckets and service_role housekeeping are unaffected.
+create policy "block_archived_credentialing_upload_insert"
+on storage.objects as restrictive for insert to authenticated
+with check(
+  bucket_id<>'credentialing-uploads'
+  or exists(
+    select 1
+    from public.credential_applications a
+    join public.people p on p.id=a.person_id
+    where a.id::text=(storage.foldername(name))[3]
+      and p.user_id=(select auth.uid())
+      and a.workflow_state<>'archived'
+  )
+);
+
+create policy "block_archived_credentialing_upload_update"
+on storage.objects as restrictive for update to authenticated
+using(
+  bucket_id<>'credentialing-uploads'
+  or exists(
+    select 1
+    from public.credential_applications a
+    join public.people p on p.id=a.person_id
+    where a.id::text=(storage.foldername(name))[3]
+      and p.user_id=(select auth.uid())
+      and a.workflow_state<>'archived'
+  )
+)
+with check(
+  bucket_id<>'credentialing-uploads'
+  or exists(
+    select 1
+    from public.credential_applications a
+    join public.people p on p.id=a.person_id
+    where a.id::text=(storage.foldername(name))[3]
+      and p.user_id=(select auth.uid())
+      and a.workflow_state<>'archived'
+  )
+);
+
+create policy "block_archived_credentialing_upload_delete"
+on storage.objects as restrictive for delete to authenticated
+using(
+  bucket_id<>'credentialing-uploads'
+  or exists(
+    select 1
+    from public.credential_applications a
+    join public.people p on p.id=a.person_id
+    where a.id::text=(storage.foldername(name))[3]
+      and p.user_id=(select auth.uid())
+      and a.workflow_state<>'archived'
+  )
+);
