@@ -4485,3 +4485,32 @@ form .row { gap: var(--obe-space-4); }
   .pathway-lesson-question {padding:var(--obe-space-3);}
   .pathway-lesson-quiz > .btn {width:100%;}
 }
+
+
+/* Applicants who finished an orientation video before quizzes were introduced
+   can revisit the new knowledge checks without losing credited progress. */
+.pathway-quiz-review {
+  margin-top:var(--obe-space-5);
+  border-top:1px solid var(--obe-line);
+}
+.pathway-quiz-review > summary {
+  display:flex;
+  align-items:center;
+  flex-wrap:wrap;
+  gap:var(--obe-space-2);
+  min-height:var(--obe-touch-target);
+  padding:var(--obe-space-3) 0;
+  color:var(--obe-navy);
+  cursor:pointer;
+  font-size:var(--obe-type-body);
+  font-weight:750;
+}
+.pathway-quiz-review > summary small {
+  font-size:var(--obe-type-caption);
+  font-weight:500;
+  color:var(--obe-muted);
+}
+.pathway-quiz-review > summary:focus-visible {
+  outline:var(--obe-focus-ring);
+  outline-offset:2px;
+}
