@@ -1,9 +1,9 @@
 import {formatStamp} from "../lib/format";
 import {useCallback,useEffect,useMemo,useState} from "react";
-import {Link,Navigate,useParams,useSearchParams} from "react-router-dom";
+import {Link,Navigate,useNavigate,useParams,useSearchParams} from "react-router-dom";
 import {getLiveAuthSession} from "../lib/liveApplicant";
 import {getLiveStaffContext,type LiveStaffContext,type StaffReferenceRow,getStaffApplicantReferences} from "../lib/references";
-import {getStaffApplicantQueue,getStaffApplicant,type LiveStaffApplicantRow,type LiveStaffApplicant} from "../lib/staffApplicants";
+import {getStaffApplicantQueue,getStaffApplicant,setStaffApplicantArchive,deleteArchivedStaffApplicant,type LiveStaffApplicantRow,type LiveStaffApplicant} from "../lib/staffApplicants";
 import {credentialingProgress,nextApplicantAction,prettyWorkflow} from "../lib/credentialingProgress";
 import {staffApplicantAttention} from "@shared/staff-admin-model.js";
 import {staffActivityHistory,staffRecentMilestones} from "@shared/staff-activity.js";
@@ -17,6 +17,7 @@ import {getStaffExternalVerifications,type StaffExternalVerification} from "../l
 import "./staff-applicant-overview.css";
 
 export default function StaffApplicantPage(){
+  const navigate=useNavigate();
   const {id=""}=useParams();
   const [params]=useSearchParams();
   const initialStep=params.get("step");
@@ -35,9 +36,17 @@ export default function StaffApplicantPage(){
   const [showAllAttention,setShowAllAttention]=useState(false);
   const [showAllMilestones,setShowAllMilestones]=useState(false);
   const [includeRoutineSaves,setIncludeRoutineSaves]=useState(false);
+  const [fileAction,setFileAction]=useState<"archive"|"restore"|"delete"|null>(null);
+  const [fileNote,setFileNote]=useState("");
+  const [fileConfirmName,setFileConfirmName]=useState("");
+  const [fileBusy,setFileBusy]=useState(false);
+  const [fileError,setFileError]=useState("");
+  const [fileNotice,setFileNotice]=useState("");
   useEffect(()=>{
     setShowAllMilestones(false);
     setIncludeRoutineSaves(false);
+    setFileAction(null);setFileNote("");setFileConfirmName("");
+    setFileError("");setFileNotice("");
   },[id]);
   const [referencesLoaded,setReferencesLoaded]=useState(false);
   const [activeTask,setActiveTask]=useState<string|null>(()=>{
