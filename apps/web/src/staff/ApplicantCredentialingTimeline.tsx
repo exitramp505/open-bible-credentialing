@@ -126,9 +126,10 @@ function Phase({id,title,subtitle,children,collapsed,onToggle,state}:{
     <div className="credential-phase-tasks">{children}</div>
   </section>;
   const stateLabel=state==="complete"?"Complete":state==="current"?"In progress":"Not started";
+  const phaseNumber=STAFF_PHASE_KEYS.indexOf(id)+1;
   return <section className={"credential-phase staff-phase-"+state+(collapsed?" phase-collapsed":"")}>
     <div className="credential-phase-head">
-      <span className={"staff-phase-marker "+state} aria-hidden="true">{state==="complete"?"✓":state==="current"?"•":""}</span>
+      <span className={"staff-phase-marker "+state} aria-hidden="true">{state==="complete"?"✓":state==="current"?phaseNumber:""}</span>
       <div>
         <button type="button" className="credential-phase-toggle" onClick={onToggle}
           aria-expanded={!collapsed} aria-controls={"credential-phase-"+id}
