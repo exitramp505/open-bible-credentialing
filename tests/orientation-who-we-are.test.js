@@ -22,8 +22,9 @@ test("Who We Are contains exactly the three lessons from the supplied screenshot
   assert.match(migration,/Now that you have applied for ministerial credentials/);
   assert.match(migration,/EQcw7J2Ewgw/);
   assert.match(migration,/Mission, Vision & Values Orientation/);
-  assert.match(migration,/Heritage & Horizons/);
-  assert.match(migration,/We Believe/);
+  const imported=read("supabase/migrations/0065_new_minister_orientation_videos.sql");
+  assert.match(imported,/Heritage & Horizons/);
+  assert.match(imported,/We Believe/);
 });
 
 test("the three orientation checks match supplied choices and keep answers private",()=>{
