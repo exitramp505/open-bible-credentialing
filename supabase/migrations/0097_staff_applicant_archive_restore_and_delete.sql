@@ -1,0 +1,225 @@
+-- Credentialing applicant-file lifecycle.
+-- Archive is reversible and stops applicant pathway access. Destructive removal
+-- requires prior archival, a typed name, National Administrator authorization,
+-- and successful private-storage cleanup from the production server function.
+
+create or replace function app_private.staff_set_applicant_archive(
+  p_application_id uuid,p_archive boolean,p_note text default null
+) returns jsonb
+language plpgsql security definer set search_path=''
+as $$
+declare
+  v_file public.credential_applications%rowtype;
+  v_region uuid;
+  v_actor uuid:=(select auth.uid());
+  v_restore text;
+begin
+  if v_actor is null then raise exception 'Authentication required'; end if;
+  select * into v_file
+    from public.credential_applications where id=p_application_id for update;
+  if v_file.id is null
+    or not app_private.current_staff_can_view_application(p_application_id) then
+    raise exception 'Applicant file unavailable';
+  end if;
+  v_region:=coalesce(v_file.region_id,v_file.suggested_region_id);
+  if not (
+    app_private.user_is_national_admin()
+    or app_private.user_has_role('credentialing_manager',v_region)
+  ) then
+    raise exception 'A credentialing manager is required for file actions';
+  end if;
+
+  if p_archive then
+    if v_file.workflow_state='archived' then
+      return jsonb_build_object('workflowState','archived','unchanged',true);
+    end if;
+    if v_file.workflow_state in ('approved','credentialed','awaiting_national') then
+      raise exception 'A nationally approved or credentialed file cannot be archived here';
+    end if;
+    if nullif(trim(coalesce(p_note,'')),'') is null then
+      raise exception 'Enter a short reason for archiving this file';
+    end if;
+    update public.credential_applications
+    set prior_workflow_state=v_file.workflow_state,
+      workflow_state='archived',updated_at=now()
+    where id=p_application_id;
+    -- An unused invitation must not create access to a newly archived file.
+    update public.application_invites
+    set consumed_at=now()
+    where application_id=p_application_id and consumed_at is null;
+    insert into public.audit_events(
+      person_id,application_id,actor_user_id,action,details
+    ) values(v_file.person_id,p_application_id,v_actor,'credentialing_file_archived',
+      jsonb_build_object('previousState',v_file.workflow_state,'reason',trim(p_note)));
+    return jsonb_build_object('workflowState','archived');
+  end if;
+
+  if v_file.workflow_state<>'archived' then
+    raise exception 'Only an archived file can be restored';
+  end if;
+  v_restore:=v_file.prior_workflow_state;
+  if v_restore is null or v_restore in ('archived','approved','credentialed','awaiting_national') then
+    raise exception 'This file has no safe prior stage to restore';
+  end if;
+  update public.credential_applications
+  set workflow_state=v_restore,prior_workflow_state=null,updated_at=now()
+  where id=p_application_id;
+  insert into public.audit_events(person_id,application_id,actor_user_id,action,details)
+  values(v_file.person_id,p_application_id,v_actor,'credentialing_file_restored',
+    jsonb_build_object('restoredState',v_restore));
+  return jsonb_build_object('workflowState',v_restore);
+end;
+$$;
+revoke all on function app_private.staff_set_applicant_archive(uuid,boolean,text)
+  from public,anon,authenticated;
+grant execute on function app_private.staff_set_applicant_archive(uuid,boolean,text)
+  to authenticated;
+
+create or replace function public.staff_set_applicant_archive(
+  p_application_id uuid,p_archive boolean,p_note text default null
+) returns jsonb
+language sql security invoker set search_path=''
+as $$
+  select app_private.staff_set_applicant_archive(
+    p_application_id,p_archive,p_note
+  );
+$$;
+revoke all on function public.staff_set_applicant_archive(uuid,boolean,text)
+  from public,anon;
+grant execute on function public.staff_set_applicant_archive(uuid,boolean,text)
+  to authenticated;
+
+-- Service-only validation. p_actor_user_id comes from auth.getUser() against
+-- the supplied bearer token, NOT from the browser. Never trust this function
+-- to a browser-authenticated role.
+create or replace function app_private.staff_can_permanently_delete_file(
+  p_application_id uuid,p_actor_user_id uuid,p_confirm_name text
+) returns boolean
+language plpgsql security definer set search_path=''
+as $$
+declare
+  v_file public.credential_applications%rowtype;
+  v_name text;
+begin
+  if not exists(
+    select 1
+    from public.role_assignments r
+    join public.user_accounts ua on ua.id=r.user_id
+    where r.user_id=p_actor_user_id
+      and ua.status='active'
+      and r.role_key='national_administrator'
+      and r.region_id is null and r.district_id is null
+      and r.starts_at<=current_date
+      and (r.ends_at is null or r.ends_at>=current_date)
+  ) then
+    raise exception 'Only a National Administrator may delete a credentialing file';
+  end if;
+  select * into v_file
+  from public.credential_applications
+  where id=p_application_id;
+  if v_file.id is null or v_file.workflow_state<>'archived' then
+    raise exception 'Archive the applicant file before requesting permanent deletion';
+  end if;
+  if v_file.prior_workflow_state in ('approved','credentialed','awaiting_national')
+    or v_file.credentialed_at is not null then
+    raise exception 'A nationally approved or credentialed file cannot be deleted here';
+  end if;
+  select coalesce(nullif(trim(p.preferred_name),''),p.legal_name)
+  into v_name from public.people p where p.id=v_file.person_id;
+  if nullif(trim(coalesce(p_confirm_name,'')),'') is null
+    or lower(trim(p_confirm_name)) is distinct from lower(trim(v_name)) then
+    raise exception 'Type the applicant name exactly to confirm deletion';
+  end if;
+  return true;
+end;
+$$;
+revoke all on function app_private.staff_can_permanently_delete_file(uuid,uuid,text)
+  from public,anon,authenticated;
+grant execute on function app_private.staff_can_permanently_delete_file(uuid,uuid,text)
+  to service_role;
+
+create or replace function public.server_staff_applicant_delete_manifest(
+  p_application_id uuid,p_actor_user_id uuid,p_confirm_name text
+) returns jsonb
+language plpgsql security definer set search_path=''
+as $$
+declare v_paths jsonb;
+begin
+  perform app_private.staff_can_permanently_delete_file(
+    p_application_id,p_actor_user_id,p_confirm_name
+  );
+
+  select coalesce(jsonb_agg(jsonb_build_object(
+    'bucket',o.bucket_id,'path',o.name
+  )),'[]'::jsonb) into v_paths
+  from storage.objects o
+  join public.credential_applications a on a.id=p_application_id
+  join public.people p on p.id=a.person_id
+  where
+    (o.bucket_id='credentialing-uploads'
+      and p.user_id is not null
+      and o.name like p.user_id::text||'/'||p.id::text||'/'||a.id::text||'/%')
+    or (o.bucket_id='credentialing-restricted'
+      and o.name like 'background/'||a.id::text||'/%');
+  return jsonb_build_object('storageItems',v_paths);
+end;
+$$;
+revoke all on function public.server_staff_applicant_delete_manifest(uuid,uuid,text)
+  from public,anon,authenticated;
+grant execute on function public.server_staff_applicant_delete_manifest(uuid,uuid,text)
+  to service_role;
+
+create or replace function public.server_delete_archived_staff_applicant(
+  p_application_id uuid,p_actor_user_id uuid,p_confirm_name text
+) returns jsonb
+language plpgsql security definer set search_path=''
+as $$
+declare
+  v_file public.credential_applications%rowtype;
+  v_count integer;
+begin
+  perform app_private.staff_can_permanently_delete_file(
+    p_application_id,p_actor_user_id,p_confirm_name
+  );
+  select * into v_file from public.credential_applications
+  where id=p_application_id for update;
+  if v_file.id is null or v_file.workflow_state<>'archived' then
+    raise exception 'The file is no longer archived';
+  end if;
+
+  -- The Storage API deletes physical objects first. Never delete the database
+  -- record while related uploads or restricted background reports remain.
+  select count(*) into v_count
+  from storage.objects o
+  join public.people p on p.id=v_file.person_id
+  where
+    (o.bucket_id='credentialing-uploads' and p.user_id is not null
+      and o.name like p.user_id::text||'/'||p.id::text||'/'||v_file.id::text||'/%')
+    or (o.bucket_id='credentialing-restricted'
+      and o.name like 'background/'||v_file.id::text||'/%');
+  if v_count>0 then
+    raise exception 'Remove the attached private files before deleting this applicant';
+  end if;
+
+  -- These six legacy foreign keys do not cascade. Other application-owned
+  -- data (lessons, assessment, packets, reports and references) cascades.
+  delete from public.transition_idempotency where application_id=p_application_id;
+  delete from public.review_assignments where application_id=p_application_id;
+  delete from public.form_submissions where application_id=p_application_id;
+  delete from public.exception_cases where application_id=p_application_id;
+  delete from public.application_invites where application_id=p_application_id;
+  delete from public.audit_events where application_id=p_application_id;
+  delete from public.credential_applications where id=p_application_id;
+
+  -- Leave a minimal accountability record without a surviving application
+  -- foreign key. The person's shared sign-in/account is deliberately retained.
+  insert into public.audit_events(actor_user_id,action,details)
+  values(p_actor_user_id,'credentialing_file_deleted',
+    jsonb_build_object('deletedApplicationId',p_application_id::text));
+  return jsonb_build_object('deleted',true);
+end;
+$$;
+revoke all on function public.server_delete_archived_staff_applicant(uuid,uuid,text)
+  from public,anon,authenticated;
+grant execute on function public.server_delete_archived_staff_applicant(uuid,uuid,text)
+  to service_role;
