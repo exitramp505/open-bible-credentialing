@@ -6,7 +6,7 @@ import {getLiveStaffContext,type LiveStaffContext,type StaffReferenceRow,getStaf
 import {getStaffApplicantQueue,getStaffApplicant,type LiveStaffApplicantRow,type LiveStaffApplicant} from "../lib/staffApplicants";
 import {credentialingProgress,nextApplicantAction,prettyWorkflow} from "../lib/credentialingProgress";
 import {staffApplicantAttention} from "@shared/staff-admin-model.js";
-import {staffRecentMilestones} from "@shared/staff-activity.js";
+import {staffActivityHistory,staffRecentMilestones} from "@shared/staff-activity.js";
 import {staffAttentionWorklists,applicantWaitingItems,canonicalStaffTask,staffTaskPhase} from "@shared/staff-task-focus.js";
 import {getDRContext,type DRCase} from "../lib/drWorkflow";
 import ApplicantCredentialingTimeline from "./ApplicantCredentialingTimeline";
@@ -33,6 +33,12 @@ export default function StaffApplicantPage(){
   const [focusStep,setFocusStep]=useState<string|null>(null);
   const [focusRequest,setFocusRequest]=useState(0);
   const [showAllAttention,setShowAllAttention]=useState(false);
+  const [showAllMilestones,setShowAllMilestones]=useState(false);
+  const [includeRoutineSaves,setIncludeRoutineSaves]=useState(false);
+  useEffect(()=>{
+    setShowAllMilestones(false);
+    setIncludeRoutineSaves(false);
+  },[id]);
   const [referencesLoaded,setReferencesLoaded]=useState(false);
   const [activeTask,setActiveTask]=useState<string|null>(()=>{
     const task=initialStep?canonicalStaffTask(initialStep):null;
@@ -154,6 +160,12 @@ export default function StaffApplicantPage(){
   const taskJustResolved=Boolean(activeTask&&attentionOrigin===activeTask&&!currentRequiresAction&&!refreshing);
   const nextMine=worklists.mine.find(item=>canonicalStaffTask(item.step)!==activeTask)||null;
   const milestones=useMemo(()=>staffRecentMilestones(details?.history,references),[details?.history,references]);
+  const allActivity=useMemo(()=>staffActivityHistory(details?.history,references,{includeRoutine:true}),
+    [details?.history,references]);
+  const routineCount=allActivity.length-milestones.length;
+  const displayedActivity=showAllMilestones
+    ?includeRoutineSaves?allActivity:milestones
+    :milestones.slice(0,6);
   const nationalOnlyTask=activeTask==="sit"||activeTask==="life-beneficiary";
   const canViewNationalPrivate=Boolean(staff?.roles.some(assignment=>
     ["national_administrator","national_credentialing_committee_admin"].includes(assignment.role)
@@ -289,13 +301,27 @@ export default function StaffApplicantPage(){
         <ApplicantNotesPanel key={id} applicationId={id} onCountChange={updateNoteCount}/>
       </div>}
     </section>
-    {!activeTask&&milestones.length>0&&<details className="staff-recent-activity">
-      <summary>Recent decisions and milestones</summary>
-      <ol>{milestones.map(event=><li key={event.key}>
+    {!activeTask&&allActivity.length>0&&<details className="staff-recent-activity">
+      <summary>Recent decisions and milestones <small>{milestones.length} meaningful events</small></summary>
+      {displayedActivity.length>0&&<ol>{displayedActivity.map(event=><li key={event.key}>
         <span>{event.label}</span>
         {event.detail&&<small>{event.detail}</small>}
         <time dateTime={event.at}>{formatStamp(event.at)}</time>
-      </li>)}</ol>
+      </li>)}</ol>}
+      {showAllMilestones&&displayedActivity.length===0&&<p className="muted staff-activity-empty">
+        No milestones recorded yet. Routine system activity is available below.
+      </p>}
+      {(milestones.length>6||routineCount>0)&&<div className="staff-activity-controls">
+        <button type="button" className="link staff-activity-expand"
+          onClick={()=>{setShowAllMilestones(value=>!value);setIncludeRoutineSaves(false);}}>
+          {showAllMilestones?"Show latest six":"Show all "+milestones.length+" meaningful events"}
+        </button>
+        {showAllMilestones&&routineCount>0&&<label className="staff-activity-routine">
+          <input type="checkbox" checked={includeRoutineSaves}
+            onChange={event=>setIncludeRoutineSaves(event.target.checked)}/>
+          Include {routineCount} routine saves and system events (complete log)
+        </label>}
+      </div>}
     </details>}
   </div>;
 }
