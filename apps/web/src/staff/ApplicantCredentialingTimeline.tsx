@@ -24,7 +24,8 @@ import NationalBeneficiaryPanel from "./NationalBeneficiaryPanel";
 import InterviewPacketPanel from "./InterviewPacketPanel";
 import InterviewCommitteePanel from "./InterviewCommitteePanel";
 import InterviewWorkspacePanel from "./InterviewWorkspacePanel";
-import ApplicantNotesPanel from "./ApplicantNotesPanel";
+import {getStaffNativeLearningProgress,type StaffNativeLearningSection} from "../lib/staffNativeLearning";
+import {nativeLearningSummary} from "@shared/staff-native-learning.js";
 import DRReviewPanel from "./DRReviewPanel";
 import ApplicationFeeReviewPanel from "./ApplicationFeeReviewPanel";
 import ApplicantStatementReflectionsPanel from "./ApplicantStatementReflectionsPanel";
@@ -102,7 +103,7 @@ function RequirementGroup({id,title,subtitle,expanded,onToggle,progress,children
         <span className="staff-requirement-chevron" aria-hidden="true">{expanded?"⌄":"›"}</span>
       </span>
     </button>
-    <div className="staff-requirement-group-content" id={"requirement-group-"+id} hidden={!expanded}>{children}</div>
+    <div className="staff-requirement-group-content" id={"requirement-group-"+id} hidden={!expanded}>{expanded&&children}</div>
   </section>;
 }
 
@@ -145,7 +146,7 @@ function Phase({id,title,subtitle,children,collapsed,onToggle,state}:{
         <p className="muted">{subtitle}</p>
       </div>
     </div>
-    <div id={"credential-phase-"+id} className="credential-phase-tasks" hidden={collapsed}>{children}</div>
+    <div id={"credential-phase-"+id} className="credential-phase-tasks" hidden={collapsed}>{!collapsed&&children}</div>
   </section>;
 }
 
@@ -267,8 +268,6 @@ export default function ApplicantCredentialingTimeline({
   const [expandedGroups,setExpandedGroups]=useState<Set<string>>(()=>
     new Set([requirementGroupForStep(nextApplicantAction(row).step)||"application"])
   );
-  const [notesOpen,setNotesOpen]=useState(false);
-  useEffect(()=>{if(focusedTask==="notes")setNotesOpen(true);},[focusedTask]);
   const [busy,setBusy]=useState(false);
   const [error,setError]=useState("");
   const [notice,setNotice]=useState("");
@@ -277,13 +276,15 @@ export default function ApplicantCredentialingTimeline({
   const [actionNote,setActionNote]=useState("");
   const [inviteUrl,setInviteUrl]=useState("");
   const [inviteFeedback,setInviteFeedback]=useState<{type:"error"|"success";message:string}|null>(null);
-  const [noteCount,setNoteCount]=useState(row.noteCount||0);
   const [applicationFee,setApplicationFee]=useState<ApplicationFeeStatus|null>(null);
   const [materials,setMaterials]=useState<StaffApplicantMaterials|null>(null);
   const [materialsLoading,setMaterialsLoading]=useState(true);
   const [materialsError,setMaterialsError]=useState("");
   const [externalRecords,setExternalRecords]=useState<StaffExternalVerification[]>([]);
   const [externalError,setExternalError]=useState("");
+  const [nativeLearning,setNativeLearning]=useState<StaffNativeLearningSection[]>([]);
+  const [nativeLearningLoaded,setNativeLearningLoaded]=useState(false);
+  const [nativeLearningError,setNativeLearningError]=useState("");
 
   const roles=useMemo(()=>new Set(staff.roles.map((item)=>item.role)),[staff.roles]);
   const canManage=roles.has("national_administrator")||roles.has("credentialing_manager");
@@ -335,7 +336,49 @@ export default function ApplicantCredentialingTimeline({
     catch(err){setExternalError(err instanceof Error?err.message:"Could not load external verifications.");}
   }
   useEffect(()=>{void loadExternal();},[row.applicationId]);
+  async function loadNativeLearning(){
+    setNativeLearningLoaded(false);
+    try{
+      setNativeLearning(await getStaffNativeLearningProgress(row.applicationId));
+      setNativeLearningError("");
+    }catch(err){
+      setNativeLearningError(err instanceof Error?err.message:"Native learning progress is not available.");
+    }finally{setNativeLearningLoaded(true);}
+  }
+  useEffect(()=>{void loadNativeLearning();},[row.applicationId]);
   function externalEntry(key:string){return externalRecords.find(entry=>entry.key===key)||null;}
+  function learningSummary(key:string){
+    return nativeLearningSummary(nativeLearning,key,nativeLearningLoaded&&!nativeLearningError);
+  }
+  function learningStatus(key:string){
+    const summary=learningSummary(key);
+    const legacy=externalEntry(key)?.status==="verified";
+    if(legacy&&!summary?.complete)return "Verified previously";
+    if(nativeLearningError)return "Progress unavailable";
+    return summary?.label||"Checking progress";
+  }
+  function learningTone(key:string):TaskStatusTone {
+    const summary=learningSummary(key);
+    if(summary?.complete||externalEntry(key)?.status==="verified")return "complete";
+    if(summary?.completed>0)return "active";
+    return "waiting";
+  }
+  function nativeLearningBody(key:string){
+    const summary=learningSummary(key);
+    if(nativeLearningError)return <div role="status" className="staff-native-learning">
+      <p>Lesson progress could not be loaded.</p>
+      <button type="button" className="btn btn-secondary" onClick={()=>void loadNativeLearning()}>Retry progress</button>
+    </div>;
+    if(!nativeLearningLoaded)return <p className="muted">Checking saved lesson progress…</p>;
+    if(!summary?.available)return <div className="staff-native-learning">
+      <p className="muted">This pathway version does not have native completion records for this section.</p>
+      {externalTask(key,"Older pathway content may require a historical completion review.")}
+    </div>;
+    return <div className="staff-native-learning">
+      <strong>{summary.complete?"All "+summary.total+" lessons completed":summary.label}</strong>
+      <p className="muted">Recorded from the applicant's pathway. No additional staff verification is needed.</p>
+    </div>;
+  }
   function toggleGroup(key:string){
     setExpandedGroups(current=>{const next=new Set(current);if(next.has(key))next.delete(key);else next.add(key);return next;});
   }
@@ -386,10 +429,8 @@ export default function ApplicantCredentialingTimeline({
   // Written-reflection completion is not supplied by this staff summary.
   // Do not mark the learning group complete based on unrelated verifications.
   const learningGroupProgress=groupProgress([
-    "waiting",
-    ...["pathways-intro","orientation","regional-orientation","uniquely-you"].map(key=>
-      adminTaskStatusTone(externalStatusLabel(externalEntry(key)))
-    )
+    ...["pathways-intro","our-statements","orientation","regional-orientation"].map(key=>learningTone(key)),
+    adminTaskStatusTone(externalStatusLabel(externalEntry("uniquely-you")))
   ]);
 
   function taskIdForStep(step:string){
@@ -405,11 +446,6 @@ export default function ApplicantCredentialingTimeline({
     // There is only one interview workspace; scheduling and report shortcuts
     // should open that workspace rather than duplicate its forms.
     const id=["schedule","interview-report"].includes(requestedId)?"interview":requestedId;
-    if(id==="notes"){
-      setNotesOpen(true);
-      requestAnimationFrame(()=>requestAnimationFrame(()=>document.getElementById("task-notes")?.scrollIntoView({behavior:"smooth",block:"start"})));
-      return;
-    }
     const group=["sit","life-beneficiary"].includes(id)?null:requirementGroupForStep(id);
     if(group)setExpandedGroups(current=>new Set(current).add(group));
     const phase1=["ga","routing","district-review","red-intake","account"];
@@ -435,7 +471,7 @@ export default function ApplicantCredentialingTimeline({
   }
 
   async function refreshDetail(){
-    await loadDetail();
+    await Promise.all([loadDetail(),loadNativeLearning()]);
     await onChanged?.();
   }
 
@@ -549,14 +585,6 @@ export default function ApplicantCredentialingTimeline({
     {error&&<div className="errors">{error}</div>}
     {notice&&<div className="ok">{notice}</div>}
     {externalError&&<p className="muted staff-external-error" role="status">External verification status could not be loaded. Other applicant records remain available.</p>}
-    {(!focusedTask||focusedTask==="notes")&&<section className="staff-file-notes-shortcut" id="task-notes">
-      <button className="staff-file-notes-toggle" type="button" aria-expanded={notesOpen}
-        onClick={()=>setNotesOpen(current=>!current)}>
-        <span><strong>Staff notes</strong> <small>{noteCount} recorded</small></span>
-        <span aria-hidden="true">{notesOpen?"⌄":"›"}</span>
-      </button>
-      {notesOpen&&<div className="staff-file-notes-body"><ApplicantNotesPanel applicationId={row.applicationId} onCountChange={setNoteCount}/></div>}
-    </section>}
     <Phase id="entry" state={phaseVisualState("entry")} collapsed={collapsedPhases.has("entry")} onToggle={()=>togglePhase("entry")} title="Phase 1 · Entry & approval" subtitle="Initial inquiry, regional routing, and authorization to enter the credentialing pathway.">
       <Task id="ga" number={1} title="Getting Acquainted submitted" owner="Applicant" status={intakeStatus(row,"submitted")} open={open.has("ga")} onToggle={()=>toggle("ga")}>{gettingAcquaintedBody}</Task>
       <Task id="routing" number={2} title="Regional routing & district assignment" owner="Regional credentialing staff" status={intakeStatus(row,"routing")} open={open.has("routing")} onToggle={()=>toggle("routing")}>{routingBody}</Task>
@@ -636,14 +664,14 @@ export default function ApplicantCredentialingTimeline({
         <Task id="dr" number={19} title="Divorce & Remarriage review" owner="Assigned interviewer / RED" status={drTaskStatus} tone={row.drOpenCount>0?"attention":"not-required"} open={open.has("dr")} onToggle={()=>toggle("dr")}>{isNationalCommitteeAdmin?<p className="muted">This confidential review is handled by the regional credentialing team.</p>:<DRReviewPanel applicationId={row.applicationId} onChanged={refreshDetail}/>}</Task>
       </RequirementGroup>
       <RequirementGroup id="learning" progress={learningGroupProgress} title="Learning & orientation" subtitle="Written reflections, orientation, pathway content, and profile" expanded={expandedGroups.has("learning")} onToggle={()=>toggleGroup("learning")}>
-        <Task id="pathways-intro" number={6} title="Pathways to Credentials introduction" owner="Applicant" status={externalStatusLabel(externalEntry("pathways-intro"))} tone={externalEntry("pathways-intro")?.status==="verified"?"complete":externalEntry("pathways-intro")?.status==="needs_follow_up"?"attention":"manual"} open={open.has("pathways-intro")} onToggle={()=>toggle("pathways-intro")}>{externalTask("pathways-intro","Confirm the applicant completed the introductory Pathways to Credentials content.")}</Task>
-        <Task id="our-statements" number={7} title="Our Statements" owner="Applicant" status="Written reflections" tone="active" open={open.has("our-statements")} onToggle={()=>toggle("our-statements")}>
+        <Task id="pathways-intro" number={6} title="Pathways to Credentials introduction" owner="Applicant" status={learningStatus("pathways-intro")} tone={learningTone("pathways-intro")} open={open.has("pathways-intro")} onToggle={()=>toggle("pathways-intro")}>{nativeLearningBody("pathways-intro")}</Task>
+        <Task id="our-statements" number={7} title="Our Statements" owner="Applicant" status={learningStatus("our-statements")} tone={learningTone("our-statements")} open={open.has("our-statements")} onToggle={()=>toggle("our-statements")}>
         {canReviewStatements
           ?<ApplicantStatementReflectionsPanel applicationId={row.applicationId}/>
           :<p className="muted">The credentialing office reviews the applicant's written responses to the readings.</p>}
       </Task>
-        <Task id="orientation" number={13} title="New Ministers Orientation" owner="Applicant" status={externalStatusLabel(externalEntry("orientation"))} tone={externalEntry("orientation")?.status==="verified"?"complete":externalEntry("orientation")?.status==="needs_follow_up"?"attention":"manual"} open={open.has("orientation")} onToggle={()=>toggle("orientation")}>{externalTask("orientation","Verify New Ministers Orientation completion against Pathwright before recording the outcome.")}</Task>
-        <Task id="regional-orientation" number={15} title="Regional / Open Bible East pathway information" owner="Applicant" status={externalStatusLabel(externalEntry("regional-orientation"))} tone={externalEntry("regional-orientation")?.status==="verified"?"complete":externalEntry("regional-orientation")?.status==="needs_follow_up"?"attention":"manual"} open={open.has("regional-orientation")} onToggle={()=>toggle("regional-orientation")}>{externalTask("regional-orientation","Confirm the regional pathway content was completed before recording verification.")}</Task>
+        <Task id="orientation" number={13} title="New Ministers Orientation" owner="Applicant" status={learningStatus("orientation")} tone={learningTone("orientation")} open={open.has("orientation")} onToggle={()=>toggle("orientation")}>{nativeLearningBody("orientation")}</Task>
+        <Task id="regional-orientation" number={15} title="Regional / Open Bible East pathway information" owner="Applicant" status={learningStatus("regional-orientation")} tone={learningTone("regional-orientation")} open={open.has("regional-orientation")} onToggle={()=>toggle("regional-orientation")}>{nativeLearningBody("regional-orientation")}</Task>
         <Task id="uniquely-you" number={16} title="Uniquely You profile" owner="Applicant"
           status={externalEntry("uniquely-you")?.status==="verified"?"Verified"
             :externalEntry("uniquely-you")?.status==="needs_follow_up"?"Needs follow-up"

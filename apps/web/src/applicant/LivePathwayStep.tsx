@@ -17,6 +17,8 @@ import {getLiveAuthSession} from "../lib/liveApplicant";
 import {getApplicantDoctrineContext,type ApplicantDoctrineContext} from "../lib/doctrine";
 import PathwayContentBlocks from "../components/PathwayContentBlocks";
 import ApplicantApplicationFee from "./ApplicantApplicationFee";
+import ApplicantLessonQuiz from "./ApplicantLessonQuiz";
+import {isWhoWeAreQuizStep,whoWeArePrerequisite} from "@shared/orientation-quiz-steps.js";
 import UniquelyYouReport from "./UniquelyYouReport";
 import {STATEMENT_REFLECTION_PROMPTS,isStatementReflectionStep,validStatementReflection} from "@shared/statement-reflection-prompts.js";
 import {getApplicantStatementReflection,saveApplicantStatementReflection} from "../lib/statementReflections";
@@ -112,6 +114,9 @@ export default function LivePathwayStep(){
   const section=useMemo(()=>pathway?.sections.find((item)=>item.sectionKey===sectionKey)||null,[pathway,sectionKey]);
   const step=useMemo(()=>section?.steps.find((item)=>item.stepKey===stepKey)||null,[section,stepKey]);
   const next=pathway&&step?nextApplicantPathwayAction(pathway,sectionKey,stepKey):null;
+  const quizRequired=isWhoWeAreQuizStep(sectionKey,stepKey);
+  const prerequisite=section?whoWeArePrerequisite(section,stepKey):null;
+  const lessonSteps=section?.steps.filter(isNativeLearningStep)||[];
   const currentComplete=Boolean(step?.complete||completedNow);
   const profileUrl=step?.externalUrl || String(step?.blocks.find(block=>block.blockType==="link")?.content.url||"");
   const nextIsDoctrine=next?.route==="/me/doctrine";
@@ -125,7 +130,7 @@ export default function LivePathwayStep(){
     :next?.route==="/me/beneficiary"?"Open beneficiary form"
     :"Continue to next lesson";
   const buttonLabel=step?.blocks.find((block)=>block.blockType==="acknowledgement")?.content.buttonLabel;
-  const manualCompletion=step?canManuallyCompletePathwayStep(step):false;
+  const manualCompletion=step&&!quizRequired?canManuallyCompletePathwayStep(step):false;
   const reflectionPrompt=requiresReflection
     ? STATEMENT_REFLECTION_PROMPTS[stepKey as keyof typeof STATEMENT_REFLECTION_PROMPTS] : null;
   const responseReady=!requiresReflection||(reflectionLoaded&&validStatementReflection(reflectionText));
@@ -133,6 +138,10 @@ export default function LivePathwayStep(){
 
   async function complete(){
     if(!step||!section)return;
+    if(quizRequired){
+      setError("Complete the lesson questions to continue.");
+      return;
+    }
     if(requiresReflection&&(!reflectionLoaded||!validStatementReflection(reflectionText))){
       setReflectionError("Please share a short response to the reading before continuing.");
       document.getElementById("statement-reflection")?.focus();
@@ -155,9 +164,24 @@ export default function LivePathwayStep(){
     finally{setBusy(false);}
   }
 
+  function lessonPassed(){
+    setCompletedNow(true);
+    if(next&&canContinue)navigate(next.route);
+    else navigate("/me");
+  }
+
   if(!signedIn)return <Navigate to="/login" replace/>;
   if(loading)return <div className="wrap page-shell page-form"><p className="muted">Loading pathway content…</p></div>;
   if(!pathway||!section||!step||!isNativeLearningStep(step))return <div className="wrap page-shell page-form"><ApplicantPageHeader title={<>Pathway step</>}></ApplicantPageHeader><div className="errors">{error||"This pathway step is not available."}</div><Link className="btn btn-secondary" to="/me">Back to my pathway</Link></div>;
+
+  if(prerequisite)return <div className="wrap page-shell page-form applicant-content-page">
+    <ApplicantPageHeader title={<>Complete the previous lesson</>} eyebrow="New Ministers Orientation — Who We Are">
+      <p className="lede">Finish the verification questions for {publicPathwayTitle(prerequisite.title)} before proceeding to this lesson.</p>
+    </ApplicantPageHeader>
+    <Link className="btn btn-primary" to={applicantStepPath(sectionKey,prerequisite.stepKey)}>
+      Open {publicPathwayTitle(prerequisite.title)}
+    </Link>
+  </div>;
 
   return <div className="wrap page-shell page-form applicant-content-page">
     <ApplicantPageHeader title={isUniquelyYou?"Uniquely You Profiler":publicPathwayTitle(step.title)} eyebrow={publicPathwayTitle(section.title)}>
@@ -171,13 +195,22 @@ export default function LivePathwayStep(){
 
     {!isUniquelyYou&&<details className="applicant-lesson-outline">
       <summary>In this section <span>{publicPathwayTitle(section.title)}</span></summary>
-      <ApplicantStepNavigation label="Section lessons" current={section.steps.filter(isNativeLearningStep).findIndex((item) => item.stepKey === stepKey)}
-        items={section.steps.filter(isNativeLearningStep).map((item) => ({ key: item.stepKey, title: publicPathwayTitle(item.title), complete: item.complete }))}
-        onSelect={(index) => navigate(applicantStepPath(sectionKey, section.steps.filter(isNativeLearningStep)[index].stepKey))} />
+      <ApplicantStepNavigation label="Section lessons" current={lessonSteps.findIndex(item=>item.stepKey===stepKey)}
+        items={lessonSteps.map(item=>({
+          key:item.stepKey,title:publicPathwayTitle(item.title),complete:item.complete,
+          locked:Boolean(whoWeArePrerequisite(section,item.stepKey))
+        }))}
+        onSelect={index=>{
+          const chosen=lessonSteps[index];
+          if(!chosen||whoWeArePrerequisite(section,chosen.stepKey))return;
+          navigate(applicantStepPath(sectionKey,chosen.stepKey));
+        }}/>
     </details>}
     {isUniquelyYou&&<UniquelyYouReport profileUrl={profileUrl}/>}
     {!isUniquelyYou&&<article className="card pathway-content-surface">
       <PathwayContentBlocks blocks={step.blocks}/>
+      {quizRequired&&!currentComplete&&
+        <ApplicantLessonQuiz sectionKey={sectionKey} stepKey={stepKey} onPassed={lessonPassed}/>}
       {requiresReflection&&reflectionPrompt&&<section className="statement-reflection" aria-labelledby="statement-reflection-title">
         <p className="eyebrow">Your response</p>
         <h2 id="statement-reflection-title">A moment to reflect</h2>
@@ -207,7 +240,7 @@ export default function LivePathwayStep(){
         : step.externalUrl&&!/jotform\.com/i.test(step.externalUrl)&&<p className="pathway-content-link"><a className="btn btn-secondary" href={step.externalUrl} target="_blank" rel="noreferrer">{pathwayStepActionLabel(step)}</a></p>}
     </article>}
 
-    {!isUniquelyYou&&!(step.stepKey==="application_fee"&&step.stepType==="payment")&&<div className="pathway-content-completion">
+    {!isUniquelyYou&&(!quizRequired||currentComplete)&&!(step.stepKey==="application_fee"&&step.stepType==="payment")&&<div className="pathway-content-completion">
       <div className="pathway-next-explanation">
         {currentComplete&&!stillNeedsResponse
           ? <span className="inline-status complete">Completed</span>

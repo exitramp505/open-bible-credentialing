@@ -11,7 +11,7 @@ test("Uniquely You shows a single external link, private PDF upload, and four re
   assert.match(page,/isUniquelyYou=sectionKey==="information_forms"&&stepKey==="uniquely_you"/);
   assert.match(page,/isUniquelyYou&&<UniquelyYouReport profileUrl=\{profileUrl\}\/>/);
   assert.match(page,/!isUniquelyYou&&<article className="card pathway-content-surface">/);
-  assert.match(page,/!isUniquelyYou&&!\(step\.stepKey==="application_fee"/);
+  assert.match(page,/!isUniquelyYou&&\(!quizRequired\|\|currentComplete\)/);
   assert.match(ui,/Actions → Download Report → Full Report/);
   assert.match(ui,/Open Uniquely You/);
   assert.equal((ui.match(/href=\{profileUrl\}/g)||[]).length,1);

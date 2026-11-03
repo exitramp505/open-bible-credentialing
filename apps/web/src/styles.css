@@ -4382,3 +4382,106 @@ form .row { gap: var(--obe-space-4); }
 .doctrine-save-status { min-height: 22px; margin-top: 7px; font-size: var(--obe-type-caption); color: var(--obe-muted); }
 .doctrine-save-status.error { color: #a12b20; }
 .doctrine-save-status .link { min-height: auto; text-decoration: underline; }
+
+
+/* Native orientation knowledge checks: clear, accessible, consistent with
+   existing CMC type and color tokens; no extra ornamental panels. */
+.pathway-lesson-quiz {
+  display:grid;
+  gap:var(--obe-space-4);
+  padding-top:var(--obe-space-5);
+  border-top:1px solid var(--obe-line);
+  max-width:var(--obe-measure);
+}
+.pathway-lesson-quiz-head h2 {
+  margin:0 0 var(--obe-space-2);
+  color:var(--obe-navy);
+  font-size:var(--obe-type-title-sm);
+}
+.pathway-lesson-quiz-head p {
+  margin:0;
+  font-size:var(--obe-type-body);
+  color:var(--obe-muted);
+  line-height:1.55;
+}
+.pathway-lesson-question {
+  min-width:0;
+  margin:0;
+  border:1px solid var(--obe-line);
+  border-radius:var(--obe-radius-card);
+  background:#fff;
+  padding:var(--obe-space-4);
+}
+.pathway-lesson-question legend {
+  padding:0 var(--obe-space-2);
+  color:var(--obe-navy);
+  font-size:var(--obe-type-body);
+  line-height:1.5;
+  font-weight:750;
+}
+.pathway-lesson-question-number {
+  color:var(--obe-muted);
+  font-variant-numeric:tabular-nums;
+}
+.pathway-question-hint {
+  display:block;
+  margin:0 0 var(--obe-space-3);
+  color:var(--obe-muted);
+  font-size:var(--obe-type-body-sm);
+}
+.pathway-lesson-options {
+  display:grid;
+  gap:var(--obe-space-2);
+}
+.pathway-lesson-option {
+  display:flex;
+  align-items:center;
+  gap:var(--obe-space-3);
+  min-height:var(--obe-touch-target);
+  padding:var(--obe-space-2) var(--obe-space-3);
+  background:color-mix(in srgb,var(--obe-navy) 3%,white);
+  border:1px solid var(--obe-line);
+  border-radius:var(--obe-radius-control);
+  cursor:pointer;
+  font-size:var(--obe-type-body);
+  line-height:1.45;
+}
+.pathway-lesson-option:has(input:checked) {
+  background:var(--obe-complete-soft);
+  border-color:var(--obe-complete-border);
+}
+.pathway-lesson-option:focus-within {
+  outline:var(--obe-focus-ring);
+  outline-offset:1px;
+}
+.pathway-lesson-option input {
+  flex:none;
+  accent-color:var(--obe-complete);
+  width:18px;
+  height:18px;
+}
+.pathway-lesson-question textarea {
+  display:block;
+  width:100%;
+  min-height:110px;
+  background:#fff;
+  font-size:var(--obe-type-body);
+}
+.pathway-lesson-question.needs-review {
+  border-color:var(--obe-gold);
+}
+.pathway-question-feedback,
+.pathway-quiz-feedback {
+  margin:var(--obe-space-2) 0 0;
+  color:var(--obe-gold-text);
+  font-size:var(--obe-type-body-sm);
+  line-height:1.5;
+}
+.pathway-lesson-quiz > .btn {
+  justify-self:start;
+  min-height:var(--obe-touch-target);
+}
+@media(max-width:650px) {
+  .pathway-lesson-question {padding:var(--obe-space-3);}
+  .pathway-lesson-quiz > .btn {width:100%;}
+}

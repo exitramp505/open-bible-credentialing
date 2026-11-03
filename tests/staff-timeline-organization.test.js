@@ -11,11 +11,12 @@ test("only current phase and chosen requirement group expand by default",()=>{
  assert.match(timeline,/RequirementGroup id="assessment"/);
  assert.match(timeline,/RequirementGroup id="learning"/);
 });
-test("quick links reveal hidden groups or staff notes before scrolling",()=>{
+test("quick links reveal hidden groups and staff notes have one dedicated panel",()=>{
  assert.match(timeline,/setExpandedGroups\(current=>new Set\(current\)\.add\(group\)\)/);
- assert.match(timeline,/if\(id==="notes"\)/);
- assert.match(timeline,/setNotesOpen\(true\)/);
- assert.ok(timeline.indexOf('className="staff-file-notes-shortcut"')<timeline.indexOf('<Phase id="entry"'));
+ const page=read("apps/web/src/staff/StaffApplicantPage.tsx");
+ assert.match(page,/setNotesOpen\(true\)/);
+ assert.match(page,/className="staff-notes-workspace"/);
+ assert.doesNotMatch(timeline,/staff-file-notes-shortcut/);
 });
 test("single interview workspace is rendered exactly once",()=>{
  assert.equal((timeline.match(/<InterviewWorkspacePanel applicationId=\{row\.applicationId\}/g)||[]).length,1);
@@ -27,7 +28,7 @@ test("applicant submission and received documents are not marked verified",()=>{
  assert.doesNotMatch(timeline,/materials\?\.applicationStatus==="submitted"\?"Complete"/);
 });
 test("external requirements have a staff reviewer and timestamp model",()=>{
- for(const key of ["pathways-intro","education","orientation","regional-orientation","uniquely-you"]){
+ for(const key of ["education","uniquely-you"]){
   assert.ok(timeline.includes('externalTask("'+key+'"'),key);
  }
  const ui=read("apps/web/src/staff/StaffExternalRequirement.tsx");

@@ -97,12 +97,12 @@ test("background and SIT only appear when a reviewer can act",()=>{
 
 test("external follow-up status is visible only when a matching task can resolve it",()=>{
   const actions=staffApplicantAttention(row(),[],null,[
-    {key:"orientation",status:"needs_follow_up"},
+    {key:"uniquely-you",status:"needs_follow_up"},
     {key:"application",status:"verified"},
     {key:"unknown_task",status:"needs_follow_up"}
   ]);
-  assert.deepEqual(actions.map(x=>x.key),["external-orientation"]);
-  assert.equal(actions[0].step,"orientation");
+  assert.deepEqual(actions.map(x=>x.key),["external-uniquely-you"]);
+  assert.equal(actions[0].step,"uniquely-you");
 });
 
 test("generic continuation, applicant waiting and future unimplemented tasks are not staff alerts",()=>{

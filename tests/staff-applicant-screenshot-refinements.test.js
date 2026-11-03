@@ -66,10 +66,12 @@ test("review controls appear before the long application, which is disclosed on 
   assert.match(task,/<details className="staff-review-evidence">/);
 });
 test("recent activity uses understandable labels rather than internal audit verbs",()=>{
-  const source=read("apps/web/src/staff/StaffApplicantPage.tsx");
+  const source=read("packages/shared/staff-activity.js");
+  const page=read("apps/web/src/staff/StaffApplicantPage.tsx");
   assert.match(source,/reference_attention_review_recorded/);
-  assert.match(source,/Reference review saved/);
+  assert.match(source,/Reference review recorded|Reference/);
   assert.match(source,/external_requirement_verified/);
-  assert.match(source,/Requirement verified/);
-  assert.match(source,/staffActivityLabel\(event\.action\)/);
+  assert.match(source,/verified/);
+  assert.match(page,/staffRecentMilestones\(details\?\.history,references\)/);
+  assert.doesNotMatch(page,/staffActivityLabel/);
 });

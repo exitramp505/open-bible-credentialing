@@ -11,8 +11,8 @@ test("overview focuses on action items and keeps the full five-phase record avai
   assert.match(page,/Waiting on other reviewers/);
   assert.match(page,/Waiting on applicant or references/);
   assert.match(page,/focusedTask=\{activeTask\}/);
-  assert.match(page,/View full credentialing pathway/);
-  assert.match(page,/showFullPathway/);
+  assert.doesNotMatch(page,/View full credentialing pathway|Hide full credentialing pathway|showFullPathway/);
+  assert.match(page,/<ApplicantCredentialingTimeline/);
   assert.match(page,/taskJustResolved/);
   assert.match(page,/Next: \{nextMine\.title\}/);
   assert.match(page,/Back to applicant overview/);
@@ -73,13 +73,13 @@ test("direct focused links cannot expose National-only forms to regional roles",
 test("focused task headings are not inert buttons and stale deep links have a fallback",()=>{
   assert.match(timeline,/focused===id\?/);
   assert.match(timeline,/role="heading" aria-level=\{3\}/);
-  assert.match(page,/task&&\(task==="notes"\|\|staffTaskPhase\(task\)\)/);
-  assert.match(page,/if\(task!=="notes"&&!staffTaskPhase\(task\)\)/);
+  assert.match(page,/task&&staffTaskPhase\(task\)/);
+  assert.match(page,/if\(!staffTaskPhase\(task\)\)/);
 });
 
 test("switching applicants or shared task links resets the focused workspace",()=>{
   assert.match(page,/\},\[id,initialStep\]\);/);
   assert.match(page,/setActiveTask\(available\)/);
   assert.match(page,/setAttentionOrigin\(null\)/);
-  assert.match(page,/setShowFullPathway\(false\)/);
+  assert.match(page,/setNotesOpen\(task==="notes"\)/);
 });

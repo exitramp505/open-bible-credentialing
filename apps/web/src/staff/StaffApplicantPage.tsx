@@ -1,27 +1,20 @@
 import {formatStamp} from "../lib/format";
-import {useEffect,useMemo,useState} from "react";
+import {useCallback,useEffect,useMemo,useState} from "react";
 import {Link,Navigate,useParams,useSearchParams} from "react-router-dom";
 import {getLiveAuthSession} from "../lib/liveApplicant";
 import {getLiveStaffContext,type LiveStaffContext,type StaffReferenceRow,getStaffApplicantReferences} from "../lib/references";
 import {getStaffApplicantQueue,getStaffApplicant,type LiveStaffApplicantRow,type LiveStaffApplicant} from "../lib/staffApplicants";
 import {credentialingProgress,nextApplicantAction,prettyWorkflow} from "../lib/credentialingProgress";
 import {staffApplicantAttention} from "@shared/staff-admin-model.js";
+import {staffRecentMilestones} from "@shared/staff-activity.js";
 import {staffAttentionWorklists,applicantWaitingItems,canonicalStaffTask,staffTaskPhase} from "@shared/staff-task-focus.js";
 import {getDRContext,type DRCase} from "../lib/drWorkflow";
 import ApplicantCredentialingTimeline from "./ApplicantCredentialingTimeline";
 import CredentialingPhaseTrack from "./CredentialingPhaseTrack";
 import ApplicantPortrait from "./ApplicantPortrait";
+import ApplicantNotesPanel from "./ApplicantNotesPanel";
 import {getStaffExternalVerifications,type StaffExternalVerification} from "../lib/staffExternalVerifications";
 import "./staff-applicant-overview.css";
-
-// Presentation labels for the high-volume audit events shown in the screenshot.
-// The underlying immutable event actions and details remain unchanged.
-function staffActivityLabel(action:string){
-  const label=String(action||"").toLowerCase().replaceAll(/[^a-z0-9]+/g,"_");
-  if(label==="reference_attention_review_recorded")return "Reference review saved";
-  if(label==="external_requirement_verified")return "Requirement verified";
-  return prettyWorkflow(action).replace(/^Red /,"RED ");
-}
 
 export default function StaffApplicantPage(){
   const {id=""}=useParams();
@@ -43,18 +36,27 @@ export default function StaffApplicantPage(){
   const [referencesLoaded,setReferencesLoaded]=useState(false);
   const [activeTask,setActiveTask]=useState<string|null>(()=>{
     const task=initialStep?canonicalStaffTask(initialStep):null;
-    return task&&(task==="notes"||staffTaskPhase(task))?task:null;
+    return task&&staffTaskPhase(task)?task:null;
   });
-  const [showFullPathway,setShowFullPathway]=useState(false);
+  const [notesOpen,setNotesOpen]=useState(initialStep==="notes");
+  const [notesEverOpened,setNotesEverOpened]=useState(initialStep==="notes");
+  const [notesCount,setNotesCount]=useState<number|null>(null);
+  const updateNoteCount=useCallback((count:number)=>setNotesCount(count),[]);
   const [attentionOrigin,setAttentionOrigin]=useState<string|null>(null);
 
   function focusTask(step:string,fromAttention=false) {
     const task=canonicalStaffTask(step);
-    if(task!=="notes"&&!staffTaskPhase(task)){
-      setActiveTask(null);setShowFullPathway(true);return;
+    if(task==="notes"){
+      setActiveTask(null);
+      setFocusStep(null);
+      setNotesOpen(true);
+      setNotesEverOpened(true);
+      requestAnimationFrame(()=>requestAnimationFrame(()=>
+        document.getElementById("staff-notes")?.scrollIntoView({behavior:"smooth",block:"start"})));
+      return;
     }
+    if(!staffTaskPhase(task)){setActiveTask(null);return;}
     setActiveTask(task);
-    setShowFullPathway(false);
     setAttentionOrigin(fromAttention?task:null);
     setFocusStep(task);
     setFocusRequest(value=>value+1);
@@ -65,17 +67,18 @@ export default function StaffApplicantPage(){
     // React Router may reuse this page when navigating between applicants or
     // changing a shared ?step= link. Never carry the prior applicant's focus.
     const task=initialStep?canonicalStaffTask(initialStep):null;
-    const available=task&&(task==="notes"||staffTaskPhase(task))?task:null;
+    const available=task&&staffTaskPhase(task)?task:null;
+    setNotesOpen(task==="notes");
+    if(task==="notes")setNotesEverOpened(true);
+    setNotesCount(null);
     setActiveTask(available);
     setFocusStep(available);
     setFocusRequest(value=>value+1);
     setAttentionOrigin(null);
-    setShowFullPathway(false);
   },[id,initialStep]);
 
   function showOverview(){
     setActiveTask(null);
-    setShowFullPathway(false);
     setAttentionOrigin(null);
     setFocusStep(null);
   }
@@ -150,6 +153,7 @@ export default function StaffApplicantPage(){
   const currentRequiresAction=attention.some(item=>canonicalStaffTask(item.step)===activeTask);
   const taskJustResolved=Boolean(activeTask&&attentionOrigin===activeTask&&!currentRequiresAction&&!refreshing);
   const nextMine=worklists.mine.find(item=>canonicalStaffTask(item.step)!==activeTask)||null;
+  const milestones=useMemo(()=>staffRecentMilestones(details?.history,references),[details?.history,references]);
   const nationalOnlyTask=activeTask==="sit"||activeTask==="life-beneficiary";
   const canViewNationalPrivate=Boolean(staff?.roles.some(assignment=>
     ["national_administrator","national_credentialing_committee_admin"].includes(assignment.role)
@@ -175,7 +179,7 @@ export default function StaffApplicantPage(){
           {details?.phone&&<a href={"tel:"+details.phone.replace(/[^\d+]/g,"")}>{details.phone}</a>}
         </div>
         <div className="staff-overview-quick-actions">
-          <button type="button" onClick={()=>focusTask("notes")}>Staff notes ({row.noteCount||0})</button>
+          <button type="button" onClick={()=>focusTask("notes")}>Add staff note</button>
           <button type="button" onClick={()=>focusTask("application")}>Application</button>
           <button type="button" onClick={()=>focusTask("uploads")}>Documents</button>
           <button type="button" onClick={()=>focusTask("packet")}>Interview packet</button>
@@ -252,23 +256,9 @@ export default function StaffApplicantPage(){
         </div>)}
       </section>}
       {referencesError&&<p className="muted staff-overview-caveat" role="status">{referencesError} Refresh to retry; other statuses remain visible.</p>}
-      {Boolean(details?.history?.length)&&<details className="staff-recent-activity">
-        <summary>Recent activity</summary>
-        <ol>{[...(details?.history||[])].sort((a,b)=>new Date(b.at).getTime()-new Date(a.at).getTime())
-          .slice(0,6).map((event,index)=><li key={event.at+"-"+index}>
-            <span>{staffActivityLabel(event.action)}</span>
-            <time dateTime={event.at}>{formatStamp(event.at)}</time>
-          </li>)}</ol>
-      </details>}
-      <div className="staff-all-pathway-toggle">
-        <button type="button" className="btn btn-secondary" onClick={()=>setShowFullPathway(value=>!value)}
-          aria-expanded={showFullPathway} aria-controls="staff-full-pathway">
-          {showFullPathway?"Hide full credentialing pathway":"View full credentialing pathway"}
-        </button>
-      </div>
     </>}
 
-    {(activeTask||showFullPathway)&&<div id="staff-full-pathway" className={activeTask?"staff-focused-workspace":""}>
+    <div id="staff-full-pathway" className={activeTask?"staff-focused-workspace":""}>
       {nationalOnlyTask&&!canViewNationalPrivate?
         <section className="staff-focus-restricted" role="status">
           <strong>National Office access required</strong>
@@ -286,6 +276,26 @@ export default function StaffApplicantPage(){
         referencesAvailable={referencesLoaded}
         onChanged={refresh}
       />}
-    </div>}
+    </div>
+    <section className="staff-notes-workspace" id="staff-notes">
+      <button type="button" className="staff-notes-workspace-toggle"
+        aria-expanded={notesOpen} aria-controls="staff-notes-content"
+        onClick={()=>{setNotesOpen(value=>!value);setNotesEverOpened(true);}}>
+        <span><strong>Staff notes</strong>
+          <small>{notesCount===null?row.noteCount||0:notesCount} recorded</small></span>
+        <span aria-hidden="true">{notesOpen?"−":"+"}</span>
+      </button>
+      {notesEverOpened&&<div id="staff-notes-content" className="staff-notes-workspace-content" hidden={!notesOpen}>
+        <ApplicantNotesPanel key={id} applicationId={id} onCountChange={updateNoteCount}/>
+      </div>}
+    </section>
+    {!activeTask&&milestones.length>0&&<details className="staff-recent-activity">
+      <summary>Recent decisions and milestones</summary>
+      <ol>{milestones.map(event=><li key={event.key}>
+        <span>{event.label}</span>
+        {event.detail&&<small>{event.detail}</small>}
+        <time dateTime={event.at}>{formatStamp(event.at)}</time>
+      </li>)}</ol>
+    </details>}
   </div>;
 }
