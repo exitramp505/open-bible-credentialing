@@ -50,7 +50,7 @@ test("unchecked and selected options cannot look server-graded correct",()=>{
 test("error guidance matches question type without exposing answer keys",()=>{
   assert.match(component,/question\.type==="open_response"/);
   assert.match(component,/Choose an answer to complete this quiz/);
-  assert.match(component,/Add a short response \\(at least 12 characters\\), then try again/);
+  assert.ok(component.includes("Add a short response (at least 12 characters), then try again."));
   assert.match(component,/aria-describedby=\{invalid\?feedbackId:undefined\}/);
   assert.match(component,/if\(result\.passed\)/);
   assert.match(component,/submitApplicantLessonQuiz\(sectionKey,stepKey,answers\)/);
