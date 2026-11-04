@@ -4659,6 +4659,7 @@ form .row { gap: var(--obe-space-4); }
   .applicant-management-list .applicant-summary-next {flex-wrap:wrap;gap:12px;}
   .applicant-management-list .applicant-summary-actions {width:100%;}
   .applicant-management-list .applicant-progress-copy {flex-wrap:wrap;gap:4px;}
+  .staff-settings-page .settings-nav {display:none;}
   .staff-settings-mobile-nav {display:grid;gap:8px;font-size:var(--obe-type-body-sm);font-weight:700;}
   .staff-settings-mobile-nav select {margin:0;background:#fff;}
   .staff-settings-page .settings-layout {gap:16px;}

@@ -211,7 +211,8 @@ export default function StaffApplicantPage(){
   ));
 
   if(!signedIn)return <Navigate to="/login" replace/>;
-  if(staff===undefined||row===undefined)return <div className="wrap page-shell page-workspace"><p className="muted">Loading credentialing file…</p></div>;
+  if(error&&(!staff||!row))return <div className="wrap page-shell page-workspace"><h1>Applicant file unavailable</h1><p className="errors" role="alert">{error}</p><button className="btn btn-secondary" onClick={()=>window.location.reload()}>Try again</button> <Link className="back-link" to="/staff">Back to applicants</Link></div>;
+  if(staff===undefined||row===undefined)return <div className="wrap page-shell page-workspace"><p className="muted" role="status">Loading credentialing file…</p></div>;
   if(!staff)return <div className="wrap page-shell page-workspace"><div className="errors">This account does not have credentialing staff access.</div></div>;
   if(!row)return <div className="wrap page-shell page-workspace"><div className="errors">{error||"Applicant not found, or this file is not visible to your staff role."}</div><Link className="btn btn-secondary" to="/staff">Back to applicants</Link></div>;
 
@@ -316,13 +317,6 @@ export default function StaffApplicantPage(){
         </div>
       </div>}
     </section>:<>
-      {progress&&!inactiveFile&&<section className="applicant-file-progress staff-overview-progress" aria-label={"Credentialing progress: phase "+progress.phaseNumber+" of 5"}>
-        <CredentialingPhaseTrack progress={progress} compact/>
-        <div className="applicant-file-progress-copy">
-          <div><strong>{progress.completed?"Credentialing complete":"Current phase: "+progress.phaseLabel}</strong></div>
-        </div>
-      </section>}
-
       {attention.length>0&&<section className="staff-applicant-attention" aria-label="Applicant action queue">
         <div className="staff-applicant-attention-title">
           <div className="staff-applicant-attention-heading">
@@ -368,6 +362,13 @@ export default function StaffApplicantPage(){
           <strong>{item.title}</strong><span>{item.detail}</span>
         </div>)}
       </section>}
+      {progress&&!inactiveFile&&<section className="applicant-file-progress staff-overview-progress" aria-label={"Credentialing progress: phase "+progress.phaseNumber+" of 5"}>
+        <CredentialingPhaseTrack progress={progress} compact/>
+        <div className="applicant-file-progress-copy">
+          <div><strong>{progress.completed?"Credentialing complete":"Current phase: "+progress.phaseLabel}</strong></div>
+        </div>
+      </section>}
+
       {referencesError&&<p className="muted staff-overview-caveat" role="status">{referencesError} Refresh to retry; other statuses remain visible.</p>}
     </>}
 
