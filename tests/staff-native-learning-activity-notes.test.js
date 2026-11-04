@@ -67,7 +67,7 @@ test("staff pathway no longer requires a separate show/hide button",()=>{
   assert.match(page,/<ApplicantCredentialingTimeline/);
   assert.match(page,/Recent decisions/);
   assert.match(page,/staffRecentMilestones\(details\?\.history,references\)/);
-  assert.ok(page.indexOf('className="staff-file-control-center"')<page.indexOf('<ApplicantCredentialingTimeline'));
+  assert.ok(page.indexOf('className="staff-file-control-workspace"')<page.indexOf('<ApplicantCredentialingTimeline'));
 });
 test("notes use one workspace; collapse preserves typed draft",()=>{
   const page=read("apps/web/src/staff/StaffApplicantPage.tsx");

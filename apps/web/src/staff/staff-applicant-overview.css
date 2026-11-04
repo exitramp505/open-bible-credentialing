@@ -1099,100 +1099,118 @@
 }
 
 
-/* One accessible control center for the staff applicant file.
-   Navigation stays one click away; notes, activity and management share one
-   drawer instead of occupying three unrelated positions on the page. */
-.staff-applicant-file .staff-file-control-center {
-  margin: 0 0 var(--obe-space-4);
-  padding: var(--obe-space-4);
-  border: 1px solid var(--obe-line);
-  border-radius: 16px;
-  background: #fff;
-  box-shadow: 0 2px 8px rgba(32,50,59,.035);
-  scroll-margin-top: 102px;
-}
-.staff-file-control-heading {
-  margin-bottom: var(--obe-space-3);
-}
-.staff-file-control-heading h2 {
-  margin: 0;
-  color: var(--obe-navy);
-  font-size: var(--obe-type-body);
-  font-weight: 800;
-}
-.staff-file-control-groups {
-  display: grid;
-  grid-template-columns: minmax(0,1.08fr) minmax(0,1fr);
-  gap: var(--obe-space-5);
-}
-.staff-file-control-group {
-  min-width: 0;
-}
-.staff-file-control-group + .staff-file-control-group {
-  padding-left: var(--obe-space-5);
-  border-left: 1px solid var(--obe-line);
-}
-.staff-file-control-group-label {
-  display: block;
-  margin-bottom: var(--obe-space-2);
-  color: var(--obe-muted);
-  font-size: var(--obe-type-micro);
-  font-weight: 800;
-  letter-spacing: .07em;
-}
-.staff-file-control-buttons {
+/* Applicant tools: one header dropdown, working panels only when requested.
+   The applicant's next action and full pathway stay visible by default. */
+.staff-applicant-file .staff-applicant-overview-head .applicant-status-stack {
+  position: relative;
   display: flex;
-  flex-wrap: wrap;
+  flex-direction: column;
+  align-items: flex-end;
+  justify-self: end;
   gap: var(--obe-space-2);
 }
-.staff-file-control-button {
+.staff-applicant-tools-menu-wrap {
+  position: relative;
+  z-index: 20;
+}
+.staff-applicant-tools-trigger {
   display: inline-flex;
   align-items: center;
   justify-content: center;
   gap: var(--obe-space-2);
   min-height: var(--obe-touch-target);
-  padding: 9px 13px;
+  padding: 8px 14px;
   border: 1px solid var(--obe-line);
   border-radius: var(--obe-radius-control);
-  background: var(--staff-work-soft,#f8fafb);
+  background: #fff;
   color: var(--obe-navy);
   font: inherit;
-  font-size: var(--obe-type-caption);
+  font-size: var(--obe-type-body-sm);
   font-weight: 750;
-  line-height: 1.3;
   cursor: pointer;
-  white-space: normal;
 }
-.staff-file-control-button small {
-  display: inline-grid;
-  place-items: center;
-  min-width: 22px;
-  padding: 2px 5px;
-  border-radius: 999px;
-  background: #e9eef0;
-  color: var(--obe-muted);
-  font-size: var(--obe-type-label);
-  line-height: 1.3;
-}
-.staff-file-control-button:hover {
-  background: #edf3f5;
+.staff-applicant-tools-trigger:hover,
+.staff-applicant-tools-trigger[aria-expanded="true"] {
+  background: #f3f6f7;
   border-color: var(--obe-line-strong);
 }
-.staff-file-control-button:focus-visible,
+.staff-applicant-tools-trigger:focus-visible,
+.staff-applicant-tools-menu button:focus-visible,
 .staff-file-control-close:focus-visible {
   outline: var(--obe-focus-ring);
   outline-offset: 3px;
 }
-.staff-file-control-button.is-active {
-  border-color: color-mix(in srgb,var(--obe-navy) 45%,white);
-  background: color-mix(in srgb,var(--obe-navy) 9%,white);
+.staff-applicant-tools-menu {
+  position: absolute;
+  top: calc(100% + 8px);
+  right: 0;
+  z-index: 25;
+  width: min(300px, calc(100vw - 32px));
+  padding: var(--obe-space-2);
+  border: 1px solid var(--obe-line);
+  border-radius: 12px;
+  background: #fff;
+  box-shadow: 0 12px 32px rgba(27,43,54,.16);
+  text-align: left;
 }
-.staff-file-control-drawer {
-  margin-top: var(--obe-space-4);
-  padding-top: var(--obe-space-4);
-  border-top: 1px solid var(--obe-line);
+.staff-applicant-tools-menu[hidden] { display: none!important; }
+.staff-applicant-tools-menu-label {
+  display: block;
+  margin: var(--obe-space-2) var(--obe-space-2) var(--obe-space-1);
+  color: var(--obe-muted);
+  font-size: var(--obe-type-micro);
+  font-weight: 800;
+  letter-spacing: .06em;
 }
-.staff-file-control-drawer[hidden] { display: none!important; }
+.staff-applicant-tools-menu button {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: var(--obe-space-2);
+  width: 100%;
+  min-height: var(--obe-touch-target);
+  padding: 9px 12px;
+  border: 0;
+  border-radius: var(--obe-radius-control);
+  background: transparent;
+  color: var(--obe-navy);
+  text-align: left;
+  font: inherit;
+  font-size: var(--obe-type-body-sm);
+  font-weight: 650;
+  cursor: pointer;
+}
+.staff-applicant-tools-menu button:hover {
+  background: var(--staff-work-soft,#f8fafb);
+}
+.staff-applicant-tools-menu button small {
+  display: inline-grid;
+  place-items: center;
+  min-width: 22px;
+  padding: 2px 6px;
+  border-radius: 999px;
+  background: #edf1f3;
+  color: var(--obe-muted);
+  font-size: var(--obe-type-label);
+}
+.staff-applicant-tools-menu-divider {
+  height: 1px;
+  margin: var(--obe-space-2) 4px;
+  background: var(--obe-line);
+}
+.staff-applicant-file .staff-file-control-workspace {
+  width: min(100%, 780px);
+  margin: 0 0 var(--obe-space-4) auto;
+  padding: var(--obe-space-4);
+  border: 1px solid var(--obe-line);
+  border-radius: 14px;
+  background: #fff;
+  box-shadow: 0 2px 8px rgba(32,50,59,.035);
+  scroll-margin-top: 102px;
+}
+.staff-applicant-file .staff-file-control-workspace[hidden] { display: none!important; }
+.staff-file-control-workspace:focus { outline: none; }
+.staff-file-control-workspace:focus-visible { outline: var(--obe-focus-ring); outline-offset: 3px; }
 .staff-file-control-drawer-heading {
   display: flex;
   align-items: center;
@@ -1218,61 +1236,61 @@
   cursor: pointer;
 }
 .staff-file-control-close:hover { color: var(--obe-navy); }
-.staff-applicant-file .staff-file-control-drawer .staff-notes-workspace-content {
+.staff-applicant-file .staff-file-control-workspace .staff-notes-workspace-content {
   padding: 0;
   border: 0;
   background: #fff;
 }
-.staff-applicant-file .staff-file-control-drawer .staff-recent-activity-embedded {
+.staff-applicant-file .staff-file-control-workspace .staff-recent-activity-embedded {
   margin: 0;
   border: 0;
   border-radius: 0;
   background: #fff;
 }
-.staff-file-control-drawer .staff-recent-activity-embedded ol {
+.staff-file-control-workspace .staff-recent-activity-embedded ol {
   margin: 0;
   padding: 0;
   border: 0;
   list-style: none;
 }
-.staff-file-control-drawer .staff-recent-activity-embedded li {
+.staff-file-control-workspace .staff-recent-activity-embedded li {
   padding: var(--obe-space-3) 0;
   display: grid;
   grid-template-columns: minmax(0,1fr) auto;
   gap: 2px var(--obe-space-4);
 }
-.staff-file-control-drawer .staff-recent-activity-embedded li > small {
+.staff-file-control-workspace .staff-recent-activity-embedded li > small {
   grid-column: 1/-1;
   color: var(--obe-muted);
   font-size: var(--obe-type-caption);
   overflow-wrap: anywhere;
 }
-.staff-file-control-drawer .staff-recent-activity-embedded li > time {
+.staff-file-control-workspace .staff-recent-activity-embedded li > time {
   grid-column: 2;
   grid-row: 1;
-  white-space: nowrap;
   color: var(--obe-muted);
+  white-space: nowrap;
 }
-.staff-file-control-drawer .staff-recent-activity-embedded .staff-activity-controls {
+.staff-file-control-workspace .staff-recent-activity-embedded .staff-activity-controls {
   padding: var(--obe-space-3) 0 0;
 }
-.staff-file-control-drawer .staff-file-actions-embedded {
+.staff-file-control-workspace .staff-file-actions-embedded {
   margin: 0;
   max-width: none;
 }
-.staff-file-control-drawer .staff-file-actions-embedded .staff-file-actions-body {
+.staff-file-control-workspace .staff-file-actions-embedded .staff-file-actions-body {
   margin: 0;
   padding: 0;
   border: 0;
   border-radius: 0;
   background: transparent;
 }
-.staff-file-control-drawer .staff-file-actions-embedded .staff-file-action-options {
+.staff-file-control-workspace .staff-file-actions-embedded .staff-file-action-options {
   display: flex;
   flex-wrap: wrap;
   gap: var(--obe-space-2);
 }
-.staff-file-control-drawer .staff-file-actions-embedded .staff-file-action-confirm {
+.staff-file-control-workspace .staff-file-actions-embedded .staff-file-action-confirm {
   max-width: 620px;
   margin-top: var(--obe-space-2);
   padding: var(--obe-space-4);
@@ -1280,22 +1298,23 @@
   border-radius: var(--obe-radius-control);
   background: var(--staff-work-soft,#f8fafb);
 }
-@media (max-width: 850px) {
-  .staff-file-control-groups {
-    grid-template-columns: minmax(0,1fr);
-    gap: var(--obe-space-3);
-  }
-  .staff-file-control-group + .staff-file-control-group {
-    padding: var(--obe-space-3) 0 0;
-    border-left: 0;
-    border-top: 1px solid var(--obe-line);
+@media (max-width: 800px) {
+  .staff-applicant-file .staff-applicant-overview-head .applicant-status-stack {
+    justify-self: end;
+    align-items: flex-end;
   }
 }
 @media (max-width: 650px) {
-  .staff-applicant-file .staff-file-control-center { padding: var(--obe-space-3); }
-  .staff-file-control-button { flex: 1 1 auto; }
-  .staff-file-control-drawer .staff-recent-activity-embedded li { grid-template-columns: minmax(0,1fr); }
-  .staff-file-control-drawer .staff-recent-activity-embedded li > time {
+  .staff-applicant-file .staff-applicant-overview-head .applicant-status-stack {
+    justify-self: start;
+    align-items: flex-start;
+  }
+  .staff-applicant-tools-menu { left: 0; right: auto; }
+  .staff-applicant-file .staff-file-control-workspace { padding: var(--obe-space-3); }
+  .staff-file-control-workspace .staff-recent-activity-embedded li {
+    grid-template-columns: minmax(0,1fr);
+  }
+  .staff-file-control-workspace .staff-recent-activity-embedded li > time {
     grid-column: 1;
     grid-row: auto;
   }

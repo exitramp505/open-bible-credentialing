@@ -15,7 +15,7 @@ test("quick links reveal hidden groups and staff notes have one dedicated panel"
  assert.match(timeline,/setExpandedGroups\(current=>new Set\(current\)\.add\(group\)\)/);
  const page=read("apps/web/src/staff/StaffApplicantPage.tsx");
  assert.match(page,/setToolsPanel\("notes"\)/);
- assert.match(page,/className="staff-file-control-center"/);
+ assert.match(page,/className="staff-file-control-workspace"/);
  assert.match(page,/hidden=\{toolsPanel!=="notes"\}/);
  assert.doesNotMatch(timeline,/staff-file-notes-shortcut/);
 });

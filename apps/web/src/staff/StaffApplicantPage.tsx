@@ -1,5 +1,5 @@
 import {formatStamp} from "../lib/format";
-import {useCallback,useEffect,useMemo,useState} from "react";
+import {useCallback,useEffect,useMemo,useRef,useState} from "react";
 import {Link,Navigate,useNavigate,useParams,useSearchParams} from "react-router-dom";
 import {getLiveAuthSession} from "../lib/liveApplicant";
 import {getLiveStaffContext,type LiveStaffContext,type StaffReferenceRow,getStaffApplicantReferences} from "../lib/references";
@@ -47,12 +47,37 @@ export default function StaffApplicantPage(){
     return task&&staffTaskPhase(task)?task:null;
   });
   const [toolsPanel,setToolsPanel]=useState<"notes"|"decisions"|"manage"|null>(initialStep==="notes"?"notes":null);
+  const [toolsMenuOpen,setToolsMenuOpen]=useState(false);
+  const toolsMenuRef=useRef<HTMLDivElement|null>(null);
+  const toolsMenuButtonRef=useRef<HTMLButtonElement|null>(null);
   const [notesEverOpened,setNotesEverOpened]=useState(initialStep==="notes");
   const [notesCount,setNotesCount]=useState<number|null>(null);
   const updateNoteCount=useCallback((count:number)=>setNotesCount(count),[]);
   const [attentionOrigin,setAttentionOrigin]=useState<string|null>(null);
 
+  useEffect(()=>{
+    if(!toolsMenuOpen)return;
+    function onOutsideClick(event:PointerEvent){
+      if(event.target instanceof Node&&!toolsMenuRef.current?.contains(event.target)){
+        setToolsMenuOpen(false);
+      }
+    }
+    function onEscape(event:KeyboardEvent){
+      if(event.key==="Escape"){
+        setToolsMenuOpen(false);
+        toolsMenuButtonRef.current?.focus();
+      }
+    }
+    document.addEventListener("pointerdown",onOutsideClick);
+    document.addEventListener("keydown",onEscape);
+    return ()=>{
+      document.removeEventListener("pointerdown",onOutsideClick);
+      document.removeEventListener("keydown",onEscape);
+    };
+  },[toolsMenuOpen]);
+
   function focusTask(step:string,fromAttention=false) {
+    setToolsMenuOpen(false);
     const task=canonicalStaffTask(step);
     if(task==="notes"){
       setActiveTask(null);
@@ -79,6 +104,7 @@ export default function StaffApplicantPage(){
     const task=initialStep?canonicalStaffTask(initialStep):null;
     const available=task&&staffTaskPhase(task)?task:null;
     setToolsPanel(task==="notes"?"notes":null);
+    setToolsMenuOpen(false);
     setNotesEverOpened(task==="notes");
     setNotesCount(null);
     setActiveTask(available);
@@ -92,9 +118,12 @@ export default function StaffApplicantPage(){
     setAttentionOrigin(null);
     setFocusStep(null);
   }
-  function toggleTools(panel:"notes"|"decisions"|"manage"){
-    setToolsPanel(current=>current===panel?null:panel);
+  function openToolsPanel(panel:"notes"|"decisions"|"manage"){
+    setToolsPanel(panel);
+    setToolsMenuOpen(false);
     if(panel==="notes")setNotesEverOpened(true);
+    requestAnimationFrame(()=>requestAnimationFrame(()=>
+      document.getElementById("staff-applicant-tools")?.focus()));
   }
   async function refresh(){
     setRefreshing(true);
@@ -204,53 +233,45 @@ export default function StaffApplicantPage(){
       </div>
       <div className="applicant-status-stack">
         <div className="progress-num"><span>Status</span>{prettyWorkflow(row.workflowState)}</div>
+        <div className="staff-applicant-tools-menu-wrap" ref={toolsMenuRef}>
+          <button ref={toolsMenuButtonRef} type="button" className="staff-applicant-tools-trigger"
+            aria-expanded={toolsMenuOpen} aria-controls="staff-applicant-tools-menu"
+            onClick={()=>setToolsMenuOpen(open=>!open)}>
+            Tools <span aria-hidden="true">⌄</span>
+          </button>
+          <div id="staff-applicant-tools-menu" role="group" aria-label="Applicant tools"
+            className="staff-applicant-tools-menu" hidden={!toolsMenuOpen}>
+            <span className="staff-applicant-tools-menu-label">GO TO</span>
+            <button type="button" onClick={()=>focusTask("application")}>
+              Application <span aria-hidden="true">↗</span>
+            </button>
+            <button type="button" onClick={()=>focusTask("uploads")}>
+              Documents <span aria-hidden="true">↗</span>
+            </button>
+            <button type="button" onClick={()=>focusTask("packet")}>
+              Interview packet <span aria-hidden="true">↗</span>
+            </button>
+            <div className="staff-applicant-tools-menu-divider" role="separator"/>
+            <span className="staff-applicant-tools-menu-label">STAFF RECORD</span>
+            <button type="button" onClick={()=>openToolsPanel("notes")}>
+              Staff notes {(notesCount??row.noteCount??0)>0&&<small>{notesCount??row.noteCount}</small>}
+            </button>
+            <button type="button" onClick={()=>openToolsPanel("decisions")}>
+              Recent decisions
+            </button>
+            {canManageTools&&<button type="button" onClick={()=>openToolsPanel("manage")}>
+              Manage file
+            </button>}
+          </div>
+        </div>
       </div>
     </div>
 
     {error&&<div className="errors">{error}</div>}
 
-    <section className="staff-file-control-center" id="staff-applicant-tools" aria-label="Applicant tools">
-      <div className="staff-file-control-heading">
-        <h2>Applicant tools</h2>
-      </div>
-      <div className="staff-file-control-groups">
-        <div className="staff-file-control-group" role="group" aria-label="Go to applicant work">
-          <span className="staff-file-control-group-label">GO TO</span>
-          <div className="staff-file-control-buttons">
-            <button type="button" className="staff-file-control-button" onClick={()=>focusTask("application")}>
-              Application <span aria-hidden="true">↗</span>
-            </button>
-            <button type="button" className="staff-file-control-button" onClick={()=>focusTask("uploads")}>
-              Documents <span aria-hidden="true">↗</span>
-            </button>
-            <button type="button" className="staff-file-control-button" onClick={()=>focusTask("packet")}>
-              Interview packet <span aria-hidden="true">↗</span>
-            </button>
-          </div>
-        </div>
-        <div className="staff-file-control-group" role="group" aria-label="Staff records and file management">
-          <span className="staff-file-control-group-label">STAFF RECORD</span>
-          <div className="staff-file-control-buttons">
-            <button type="button" className={"staff-file-control-button"+(toolsPanel==="notes"?" is-active":"")}
-              aria-expanded={toolsPanel==="notes"} aria-controls="staff-file-control-drawer"
-              onClick={()=>toggleTools("notes")}>
-              Staff notes <small>{notesCount===null?row.noteCount||0:notesCount}</small>
-            </button>
-            <button type="button" className={"staff-file-control-button"+(toolsPanel==="decisions"?" is-active":"")}
-              aria-expanded={toolsPanel==="decisions"} aria-controls="staff-file-control-drawer"
-              onClick={()=>toggleTools("decisions")}>
-              Recent decisions <small>{milestones.length}</small>
-            </button>
-            {canManageTools&&<button type="button"
-              className={"staff-file-control-button"+(toolsPanel==="manage"?" is-active":"")}
-              aria-expanded={toolsPanel==="manage"} aria-controls="staff-file-control-drawer"
-              onClick={()=>toggleTools("manage")}>
-              Hold / archive
-            </button>}
-          </div>
-        </div>
-      </div>
-      <div id="staff-file-control-drawer" className="staff-file-control-drawer" hidden={!toolsPanel}>
+    <section className="staff-file-control-workspace" id="staff-applicant-tools"
+      aria-label="Applicant tool details" tabIndex={-1} hidden={!toolsPanel}>
+      <div className="staff-file-control-workspace-content">
         <div className="staff-file-control-drawer-heading">
           <h3>{toolsPanel==="notes"?"Staff notes":toolsPanel==="decisions"?"Recent decisions":"Manage applicant"}</h3>
           <button type="button" className="staff-file-control-close" aria-label="Close applicant tools panel"
