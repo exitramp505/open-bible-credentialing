@@ -6,6 +6,15 @@ import "./staff-applicant-overview.css";
 
 type FileAction="hold"|"resume"|"archive"|"restore"|"delete";
 
+export function canManageApplicantFile(row:LiveStaffApplicantRow,staff:LiveStaffContext){
+  return staff.roles.some(assignment=>
+    assignment.role==="national_administrator"&&!assignment.regionId
+  )||staff.roles.some(assignment=>
+    assignment.role==="credentialing_manager"
+      &&Boolean(row.regionId)&&assignment.regionId===row.regionId
+  );
+}
+
 function fileActionError(err:unknown){
   const code=typeof err==="object"&&err!==null&&"code" in err?String(err.code):"";
   const message=err instanceof Error?err.message:String(err||"");
@@ -20,11 +29,12 @@ function actionLabel(action:FileAction){
 }
 
 export default function ApplicantFileActions({
-  row,staff,compact=false,allowDelete=false,onChanged,onDeleted
+  row,staff,compact=false,embedded=false,allowDelete=false,onChanged,onDeleted
 }:{
   row:LiveStaffApplicantRow;
   staff:LiveStaffContext;
   compact?:boolean;
+  embedded?:boolean;
   allowDelete?:boolean;
   onChanged:(state:string)=>void|Promise<void>;
   onDeleted?:()=>void;
@@ -37,9 +47,7 @@ export default function ApplicantFileActions({
   const [notice,setNotice]=useState("");
 
   const isNational=staff.roles.some(assignment=>assignment.role==="national_administrator"&&!assignment.regionId);
-  const canManage=isNational||staff.roles.some(assignment=>
-    assignment.role==="credentialing_manager"&&Boolean(row.regionId)&&assignment.regionId===row.regionId
-  );
+  const canManage=canManageApplicantFile(row,staff);
   if(!canManage)return null;
 
   const closed=["awaiting_national","approved","credentialed"].includes(row.workflowState);
@@ -84,9 +92,7 @@ export default function ApplicantFileActions({
     }
   }
 
-  return <details className={"staff-file-actions"+(compact?" staff-file-actions-compact":"")} open={action?true:undefined}>
-    <summary>{compact?"Manage":"File actions"}</summary>
-    <div className="staff-file-actions-body">
+  const content=<div className="staff-file-actions-body">
       {!action&&<div className="staff-file-action-options">
         {canChange&&!archived&&(held
           ?<button type="button" className="btn btn-secondary" onClick={()=>choose("resume")}>Resume applicant</button>
@@ -130,6 +136,10 @@ export default function ApplicantFileActions({
         </div>
       </div>}
       {!action&&notice&&<p className="ok" role="status">{notice}</p>}
-    </div>
+    </div>;
+  if(embedded)return <div className="staff-file-actions staff-file-actions-embedded">{content}</div>;
+  return <details className={"staff-file-actions"+(compact?" staff-file-actions-compact":"")} open={action?true:undefined}>
+    <summary>{compact?"Manage":"File actions"}</summary>
+    {content}
   </details>;
 }

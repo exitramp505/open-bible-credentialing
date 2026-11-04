@@ -13,7 +13,7 @@ import ApplicantCredentialingTimeline from "./ApplicantCredentialingTimeline";
 import CredentialingPhaseTrack from "./CredentialingPhaseTrack";
 import ApplicantPortrait from "./ApplicantPortrait";
 import ApplicantNotesPanel from "./ApplicantNotesPanel";
-import ApplicantFileActions from "./ApplicantFileActions";
+import ApplicantFileActions,{canManageApplicantFile} from "./ApplicantFileActions";
 import {getStaffExternalVerifications,type StaffExternalVerification} from "../lib/staffExternalVerifications";
 import "./staff-applicant-overview.css";
 
@@ -46,7 +46,7 @@ export default function StaffApplicantPage(){
     const task=initialStep?canonicalStaffTask(initialStep):null;
     return task&&staffTaskPhase(task)?task:null;
   });
-  const [notesOpen,setNotesOpen]=useState(initialStep==="notes");
+  const [toolsPanel,setToolsPanel]=useState<"notes"|"decisions"|"manage"|null>(initialStep==="notes"?"notes":null);
   const [notesEverOpened,setNotesEverOpened]=useState(initialStep==="notes");
   const [notesCount,setNotesCount]=useState<number|null>(null);
   const updateNoteCount=useCallback((count:number)=>setNotesCount(count),[]);
@@ -57,13 +57,15 @@ export default function StaffApplicantPage(){
     if(task==="notes"){
       setActiveTask(null);
       setFocusStep(null);
-      setNotesOpen(true);
+      setToolsPanel("notes");
       setNotesEverOpened(true);
+      setAttentionOrigin(null);
       requestAnimationFrame(()=>requestAnimationFrame(()=>
-        document.getElementById("staff-notes")?.scrollIntoView({behavior:"smooth",block:"start"})));
+        document.getElementById("staff-applicant-tools")?.scrollIntoView({behavior:"smooth",block:"start"})));
       return;
     }
     if(!staffTaskPhase(task)){setActiveTask(null);return;}
+    setToolsPanel(null);
     setActiveTask(task);
     setAttentionOrigin(fromAttention?task:null);
     setFocusStep(task);
@@ -76,8 +78,8 @@ export default function StaffApplicantPage(){
     // changing a shared ?step= link. Never carry the prior applicant's focus.
     const task=initialStep?canonicalStaffTask(initialStep):null;
     const available=task&&staffTaskPhase(task)?task:null;
-    setNotesOpen(task==="notes");
-    if(task==="notes")setNotesEverOpened(true);
+    setToolsPanel(task==="notes"?"notes":null);
+    setNotesEverOpened(task==="notes");
     setNotesCount(null);
     setActiveTask(available);
     setFocusStep(available);
@@ -89,6 +91,10 @@ export default function StaffApplicantPage(){
     setActiveTask(null);
     setAttentionOrigin(null);
     setFocusStep(null);
+  }
+  function toggleTools(panel:"notes"|"decisions"|"manage"){
+    setToolsPanel(current=>current===panel?null:panel);
+    if(panel==="notes")setNotesEverOpened(true);
   }
   async function refresh(){
     setRefreshing(true);
@@ -181,6 +187,8 @@ export default function StaffApplicantPage(){
   if(!row)return <div className="wrap page-shell page-workspace"><div className="errors">{error||"Applicant not found, or this file is not visible to your staff role."}</div><Link className="btn btn-secondary" to="/staff">Back to applicants</Link></div>;
 
   const legal=String(details?.gettingAcquaintedAnswers?.legalName||"");
+  const canManageTools=canManageApplicantFile(row,staff)
+    &&!["awaiting_national","approved","credentialed"].includes(row.workflowState);
   return <div className="wrap wide page-shell page-workspace staff-applicant-file">
     <div className="staff-applicant-file-head staff-applicant-overview-head">
       <ApplicantPortrait applicationId={id} applicantName={row.applicantName}/>
@@ -193,15 +201,6 @@ export default function StaffApplicantPage(){
           {row.email&&<a href={"mailto:"+row.email}>{row.email}</a>}
           {details?.phone&&<a href={"tel:"+details.phone.replace(/[^\d+]/g,"")}>{details.phone}</a>}
         </div>
-        <div className="staff-overview-quick-actions">
-          <button type="button" onClick={()=>focusTask("notes")}>Add staff note</button>
-          <button type="button" onClick={()=>focusTask("application")}>Application</button>
-          <button type="button" onClick={()=>focusTask("uploads")}>Documents</button>
-          <button type="button" onClick={()=>focusTask("packet")}>Interview packet</button>
-        </div>
-        <ApplicantFileActions key={row.applicationId} row={row} staff={staff}
-          allowDelete onChanged={async()=>{await refresh();}}
-          onDeleted={()=>navigate("/staff",{replace:true})}/>
       </div>
       <div className="applicant-status-stack">
         <div className="progress-num"><span>Status</span>{prettyWorkflow(row.workflowState)}</div>
@@ -209,6 +208,81 @@ export default function StaffApplicantPage(){
     </div>
 
     {error&&<div className="errors">{error}</div>}
+
+    <section className="staff-file-control-center" id="staff-applicant-tools" aria-label="Applicant tools">
+      <div className="staff-file-control-heading">
+        <h2>Applicant tools</h2>
+      </div>
+      <div className="staff-file-control-groups">
+        <div className="staff-file-control-group" role="group" aria-label="Go to applicant work">
+          <span className="staff-file-control-group-label">GO TO</span>
+          <div className="staff-file-control-buttons">
+            <button type="button" className="staff-file-control-button" onClick={()=>focusTask("application")}>
+              Application <span aria-hidden="true">↗</span>
+            </button>
+            <button type="button" className="staff-file-control-button" onClick={()=>focusTask("uploads")}>
+              Documents <span aria-hidden="true">↗</span>
+            </button>
+            <button type="button" className="staff-file-control-button" onClick={()=>focusTask("packet")}>
+              Interview packet <span aria-hidden="true">↗</span>
+            </button>
+          </div>
+        </div>
+        <div className="staff-file-control-group" role="group" aria-label="Staff records and file management">
+          <span className="staff-file-control-group-label">STAFF RECORD</span>
+          <div className="staff-file-control-buttons">
+            <button type="button" className={"staff-file-control-button"+(toolsPanel==="notes"?" is-active":"")}
+              aria-expanded={toolsPanel==="notes"} aria-controls="staff-file-control-drawer"
+              onClick={()=>toggleTools("notes")}>
+              Staff notes <small>{notesCount===null?row.noteCount||0:notesCount}</small>
+            </button>
+            <button type="button" className={"staff-file-control-button"+(toolsPanel==="decisions"?" is-active":"")}
+              aria-expanded={toolsPanel==="decisions"} aria-controls="staff-file-control-drawer"
+              onClick={()=>toggleTools("decisions")}>
+              Recent decisions <small>{milestones.length}</small>
+            </button>
+            {canManageTools&&<button type="button"
+              className={"staff-file-control-button"+(toolsPanel==="manage"?" is-active":"")}
+              aria-expanded={toolsPanel==="manage"} aria-controls="staff-file-control-drawer"
+              onClick={()=>toggleTools("manage")}>
+              Hold / archive
+            </button>}
+          </div>
+        </div>
+      </div>
+      <div id="staff-file-control-drawer" className="staff-file-control-drawer" hidden={!toolsPanel}>
+        <div className="staff-file-control-drawer-heading">
+          <h3>{toolsPanel==="notes"?"Staff notes":toolsPanel==="decisions"?"Recent decisions":"Manage applicant"}</h3>
+          <button type="button" className="staff-file-control-close" aria-label="Close applicant tools panel"
+            onClick={()=>setToolsPanel(null)}>Close <span aria-hidden="true">×</span></button>
+        </div>
+        {notesEverOpened&&<div className="staff-notes-workspace-content" hidden={toolsPanel!=="notes"}>
+          <ApplicantNotesPanel key={id} applicationId={id} onCountChange={updateNoteCount}/>
+        </div>}
+        {toolsPanel==="decisions"&&<div className="staff-recent-activity staff-recent-activity-embedded">
+          {displayedActivity.length>0?<ol>{displayedActivity.map(event=><li key={event.key}>
+            <span>{event.label}</span>
+            {event.detail&&<small>{event.detail}</small>}
+            <time dateTime={event.at}>{formatStamp(event.at)}</time>
+          </li>)}</ol>:<p className="muted staff-activity-empty">No decisions recorded yet.</p>}
+          {(milestones.length>6||routineCount>0)&&<div className="staff-activity-controls">
+            <button type="button" className="link staff-activity-expand"
+              onClick={()=>{setShowAllMilestones(value=>!value);setIncludeRoutineSaves(false);}}>
+              {showAllMilestones?"Show latest six":"Show all "+milestones.length+" meaningful events"}
+            </button>
+            {showAllMilestones&&routineCount>0&&<label className="staff-activity-routine">
+              <input type="checkbox" checked={includeRoutineSaves}
+                onChange={event=>setIncludeRoutineSaves(event.target.checked)}/>
+              Include {routineCount} routine saves and system events (complete log)
+            </label>}
+          </div>}
+        </div>}
+        {toolsPanel==="manage"&&canManageTools&&<ApplicantFileActions
+          key={row.applicationId} row={row} staff={staff} embedded allowDelete
+          onChanged={async()=>{await refresh();}}
+          onDeleted={()=>navigate("/staff",{replace:true})}/>}
+      </div>
+    </section>
 
     {activeTask?<section className="staff-focus-heading" aria-label="Focused credentialing task">
       <button type="button" className="back-link staff-focus-back" onClick={showOverview}>← Back to applicant overview</button>
@@ -295,39 +369,5 @@ export default function StaffApplicantPage(){
         onChanged={refresh}
       />}
     </div>
-    <section className="staff-notes-workspace" id="staff-notes">
-      <button type="button" className="staff-notes-workspace-toggle"
-        aria-expanded={notesOpen} aria-controls="staff-notes-content"
-        onClick={()=>{setNotesOpen(value=>!value);setNotesEverOpened(true);}}>
-        <span><strong>Staff notes</strong>
-          <small>{notesCount===null?row.noteCount||0:notesCount} recorded</small></span>
-        <span aria-hidden="true">{notesOpen?"−":"+"}</span>
-      </button>
-      {notesEverOpened&&<div id="staff-notes-content" className="staff-notes-workspace-content" hidden={!notesOpen}>
-        <ApplicantNotesPanel key={id} applicationId={id} onCountChange={updateNoteCount}/>
-      </div>}
-    </section>
-    {!activeTask&&allActivity.length>0&&<details className="staff-recent-activity">
-      <summary>Recent decisions and milestones <small>{milestones.length} meaningful events</small></summary>
-      {displayedActivity.length>0&&<ol>{displayedActivity.map(event=><li key={event.key}>
-        <span>{event.label}</span>
-        {event.detail&&<small>{event.detail}</small>}
-        <time dateTime={event.at}>{formatStamp(event.at)}</time>
-      </li>)}</ol>}
-      {showAllMilestones&&displayedActivity.length===0&&<p className="muted staff-activity-empty">
-        No milestones recorded yet. Routine system activity is available below.
-      </p>}
-      {(milestones.length>6||routineCount>0)&&<div className="staff-activity-controls">
-        <button type="button" className="link staff-activity-expand"
-          onClick={()=>{setShowAllMilestones(value=>!value);setIncludeRoutineSaves(false);}}>
-          {showAllMilestones?"Show latest six":"Show all "+milestones.length+" meaningful events"}
-        </button>
-        {showAllMilestones&&routineCount>0&&<label className="staff-activity-routine">
-          <input type="checkbox" checked={includeRoutineSaves}
-            onChange={event=>setIncludeRoutineSaves(event.target.checked)}/>
-          Include {routineCount} routine saves and system events (complete log)
-        </label>}
-      </div>}
-    </details>}
   </div>;
 }
