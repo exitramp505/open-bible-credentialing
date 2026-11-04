@@ -33,3 +33,21 @@ Updated: 2026-11-04. Tracking issue: #92. Integration target: existing PR #91 (k
 
 ## Resume protocol
 Read issue #92 and this file on the remote recovery branch. Inspect commit history since baseline and local status. Continue only incomplete stages. Never interpret source inspection or synthetic fixtures as authenticated visual verification. Record latest checkpoint SHA in the issue after each stage; do not include applicant personal data or secrets in audit artifacts.
+
+## Stage A — inspected (2026-11-04)
+Authenticated baseline PR preview reviewed in the in-app browser after user sign-in: staff dashboard; supplied Test applicant identity/overview; Tools; submitted application expansion; uploads list; notes empty state; recent decisions; management actions (not invoked); interview packet prerequisites/versions (no build/delete); learning/orientation; doctrine panel; settings profile/navigation. Desktop screenshots inspected in chat, not committed because they contain private applicant data. Phone settings measured at 390px: document width 390px (no overflow). Additional responsive measurements and post-change visual QA remain.
+
+Confirmed Netlify settings via read-only CLI: site 6fab1d90-59ce-4a7d-ae3d-157cd049def7, production repo_branch main, allowed_branches [main]. Recovery branch is outside allowlist; retain [skip netlify] on checkpoints. No settings changed.
+
+### Prioritized findings
+1. Dashboard tabs are a single non-wrapping inline-flex group; known 320px overflow documented by existing browser suite. Search/region filters lack explicit accessible labels and selected status is visual-only. Empty search offers no recovery action; refresh lacks busy feedback.
+2. Applicant overview places the high-contrast tracker before the action queue. Prioritize actual assigned work; quiet tracker and redundant status decoration. Preserve all five phases and compact Tools.
+3. Settings load catch leaves staff undefined, hiding errors behind perpetual loading. Applicant page has the same failure if staff context fails before it is set. Dashboard can misreport a request failure as lack of access.
+4. Submitted application dates render as tel links (observed in DOB and signed date): permissive number inference in StaffResponseView. Restrict phone links to explicitly phone-labelled fields, including nested values.
+5. Staff paper surfaces already exist but tokens are applicant-file-only; dashboard next-step band and controls retain cream. Extend one staff-scoped white/slate foundation to dashboard/settings; improve focus, wrapping, reading density and touch targets without altering global outer canvas.
+6. Settings phone nav stacks seven large entries before content. Replace with compact labelled section select on narrow screens; preserve role-filtered availability and desktop navigation.
+7. Orientation: baseline shows all 9 completed but individual detail unavailable until prior migration activation. Doctrine says no open attempt despite aggregate completion. Record as existing data/activation limits; do not apply migrations or invent verification.
+8. Tools correctly preserve on-demand notes/history/manage and permission gating; retain behavior. Interview builder has actionable prerequisites and existing versions; build/delete controls deliberately untested against live records.
+
+### Next implementation / verification
+Stage B: reusable staff surface/focus/responsive styling in existing stylesheet; quiet tracker and readable settings. Stage C: dashboard labels/filter reset/refresh, action ordering, explicit loading errors, field-aware contact links, mobile settings selector. Stage D: existing regression suite/build; isolated local fixture review for desktop/tablet/phone and interaction/error states, plus one consolidated PR preview signed-in QA. Preserve live data. No implementation tests or post-change QA yet.
