@@ -4594,3 +4594,76 @@ form .row { gap: var(--obe-space-4); }
   outline:var(--obe-focus-ring);
   outline-offset:2px;
 }
+
+
+/* Staff work surfaces. The cream canvas stays outside the working panels.
+   Keep these shared semantics scoped away from applicant/public pages. */
+:is(.applicant-management-list,.staff-applicant-file,.staff-settings-page) {
+  --staff-work-panel:#fff;
+  --staff-work-head:#f3f6f7;
+  --staff-work-soft:#f8fafb;
+  --staff-work-line:#dce3e6;
+  --obe-paper:var(--staff-work-panel);
+}
+:is(.applicant-management-list,.staff-settings-page) h1 {
+  font-size:clamp(32px,3.2vw,44px);
+  line-height:1.15;
+}
+:is(.applicant-management-list,.staff-applicant-file,.staff-settings-page) :is(button,a,input,select,textarea,summary):focus-visible {
+  outline:var(--obe-focus-ring);
+  outline-offset:3px;
+}
+.applicant-management-list .dash-controls {
+  justify-content:flex-start;
+  padding:12px;
+  background:var(--staff-work-panel);
+  border:1px solid var(--staff-work-line);
+  border-radius:16px;
+}
+.applicant-management-list .seg {flex-wrap:wrap;max-width:100%;}
+.applicant-management-list .seg button {min-height:44px;flex:1 1 auto;}
+.applicant-management-list .dash-controls > .btn:last-child {margin-left:auto;}
+.applicant-management-list .staff-list-head {gap:24px;}
+.applicant-management-list .staff-list-head > div {min-width:0;}
+.applicant-management-list .search {min-width:0;flex:0 1 360px;background:#fff;}
+.applicant-management-list .applicant-summary-card {border-radius:16px;box-shadow:0 2px 8px rgba(32,50,59,.035);}
+.applicant-management-list .applicant-summary-card.waiting-on-us {border-color:#c79b57;box-shadow:inset 3px 0 var(--obe-gold);}
+.applicant-management-list .applicant-summary-main {padding:16px 20px 12px;}
+.applicant-management-list .applicant-summary-next {background:var(--staff-work-soft);border-color:var(--staff-work-line);}
+.applicant-management-list .applicant-summary-next > div:first-child {min-width:0;overflow-wrap:anywhere;}
+.applicant-management-list .applicant-summary-next small {font-size:var(--obe-type-label);letter-spacing:.04em;}
+.applicant-management-list .applicant-summary-next .btn {background:#fff;}
+.applicant-management-list .waiting-on-us .applicant-summary-next .btn {background:var(--obe-navy);color:#fff;border-color:var(--obe-navy);}
+.applicant-management-list .progress-num {font-size:var(--obe-type-body);}
+.applicant-management-list .applicant-status-stack {min-width:0;}
+.applicant-management-list .applicant-card-name {overflow-wrap:anywhere;}
+:is(.applicant-management-list,.staff-applicant-file) .credentialing-phase-line {min-height:24px;border-radius:6px;background:var(--staff-work-soft);}
+:is(.applicant-management-list,.staff-applicant-file) .credentialing-phase.current .credentialing-phase-line {border-color:var(--obe-navy);background:#edf1f3;color:var(--obe-navy);box-shadow:none;}
+:is(.applicant-management-list,.staff-applicant-file) .credentialing-phase.complete .credentialing-phase-line {background:var(--obe-complete-soft);border-color:var(--obe-complete-border);}
+.staff-list-results {font-size:var(--obe-type-caption);color:var(--obe-muted);margin:0 0 12px;}
+.staff-empty-state {padding:32px;text-align:center;}
+.staff-empty-state h2 {font-size:var(--obe-type-title-sm);margin:0 0 8px;}
+.staff-settings-page .settings-nav {top:108px;}
+.staff-settings-page .settings-nav small {font-size:var(--obe-type-caption);font-weight:500;}
+.staff-settings-page .settings-section-card {box-shadow:none;}
+.staff-settings-mobile-nav {display:none;}
+@media(max-width:650px) {
+  .applicant-management-list .dash-head {display:grid;grid-template-columns:minmax(0,1fr);gap:16px;}
+  .applicant-management-list .search {width:100%;max-width:none;}
+  .applicant-management-list .dash-controls {gap:10px;padding:10px;}
+  .applicant-management-list .seg {display:grid;grid-template-columns:repeat(2,minmax(0,1fr));width:100%;}
+  .applicant-management-list .seg button {padding:10px 8px;}
+  .applicant-management-list .seg button:nth-child(3) {border-left:0;}
+  .applicant-management-list .seg button:nth-child(n+3) {border-top:1px solid var(--obe-line);}
+  .applicant-management-list .dash-controls select {flex:1;min-width:0;max-width:none;width:auto;}
+  .applicant-management-list .applicant-summary-next {flex-wrap:wrap;gap:12px;}
+  .applicant-management-list .applicant-summary-actions {width:100%;}
+  .applicant-management-list .applicant-progress-copy {flex-wrap:wrap;gap:4px;}
+  .staff-settings-page .settings-nav {display:none;}
+  .staff-settings-mobile-nav {display:grid;gap:8px;font-size:var(--obe-type-body-sm);font-weight:700;}
+  .staff-settings-mobile-nav select {margin:0;background:#fff;}
+  .staff-settings-page .settings-layout {gap:16px;}
+}
+@media(prefers-reduced-motion:reduce) {
+  :is(.applicant-management-list,.staff-applicant-file,.staff-settings-page) * {scroll-behavior:auto;transition:none;}
+}

@@ -55,7 +55,8 @@ export default function StaffSettings() {
   })();return()=>{current=false;};},[]);
 
   if(!signedIn)return <Navigate to="/login" replace/>;
-  if(staff===undefined)return <div className="wrap page-shell page-workspace"><p className="muted">Loading settings…</p></div>;
+  if(error)return <div className="wrap page-shell page-workspace"><h1>Settings unavailable</h1><p className="errors" role="alert">{error}</p><button className="btn btn-secondary" onClick={()=>window.location.reload()}>Try again</button></div>;
+  if(staff===undefined)return <div className="wrap page-shell page-workspace"><p className="muted" role="status">Loading settings…</p></div>;
   if(!staff)return <Navigate to="/account/settings" replace/>;
 
   return <div className="wrap wide page-shell page-workspace staff-settings-page">
@@ -65,10 +66,16 @@ export default function StaffSettings() {
     {error&&<div className="errors">{error}</div>}
 
     <div className="settings-layout">
+      <label className="staff-settings-mobile-nav">Settings section
+        <select value={section} onChange={event=>setParams({section:event.target.value})}>
+          {available.map(key=><option key={key} value={key}>{SECTION_COPY[key].label}</option>)}
+        </select>
+      </label>
       <nav className="settings-nav" aria-label="Settings sections">
         {available.map((key)=><button
           type="button"
           key={key}
+          aria-current={section===key?"page":undefined}
           className={section===key?"on":""}
           onClick={()=>setParams({section:key})}
         >
@@ -77,7 +84,7 @@ export default function StaffSettings() {
         </button>)}
       </nav>
 
-      <main className="settings-content">
+      <section className="settings-content" aria-label={SECTION_COPY[section].label}>
         {section==="profile"&&<AccountSettingsPanel/>}
         {section==="regional"&&<RegionalInformationSettings/>}
         {section==="background"&&<BackgroundCheckSettings/>}
@@ -85,7 +92,7 @@ export default function StaffSettings() {
         {section==="organization"&&isMaster&&<OrganizationSettings/>}
         {section==="pathway"&&isMaster&&<PathwayBuilderSettings/>}
         {section==="users"&&canManageUsers&&<UserAccessSettings/>}
-      </main>
+      </section>
     </div>
   </div>;
 }
