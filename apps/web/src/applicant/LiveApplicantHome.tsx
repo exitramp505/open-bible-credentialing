@@ -23,6 +23,7 @@ import {getApplicantSitWaiver,type SitWaiverContext} from "../lib/sitWaiver";
 import {getApplicantApplicationFeeStatus,type ApplicationFeeStatus} from "../lib/applicationFee";
 import {getApplicantUniquelyYou,type UniquelyYouRecord} from "../lib/uniquelyYou";
 import {nativeApplicantStepRoute} from "@shared/pathway-navigation.js";
+import {isOrientationQuizStep,ORIENTATION_QUIZ_SECTIONS} from "@shared/orientation-quiz-steps.js";
 import {
   applicantStepPath,
   getApplicantPathway,
@@ -91,6 +92,7 @@ export default function LiveApplicantHome() {
         if (!current) return;
         if (!next) { setError("Your account is signed in, but no active credentialing file is attached to it."); return; }
         setContext(next);
+        if(next.workflowState==="on_hold")return;
         setBackground(await getApplicantBackgroundCheck());
         const assignedPathway=await getApplicantPathway();
         setPathway(assignedPathway);
@@ -132,6 +134,18 @@ export default function LiveApplicantHome() {
   if (!signedIn) return <Navigate to="/login" replace />;
   if (loading) return <div className="wrap page-shell page-standard"><p className="muted">Loading your credentialing pathway…</p></div>;
   if (!context) return <div className="wrap page-shell page-standard"><header className="page-header"><h1>Credentialing pathway</h1></header><div className="errors">{error || "Your credentialing file could not be loaded."}</div></div>;
+  if(context.workflowState==="on_hold")return <div className="wrap page-shell page-standard applicant-home-page">
+    <header className="page-header applicant-welcome">
+      <p className="eyebrow">My credentialing pathway</p>
+      <h1>Welcome, {context.name}.</h1>
+    </header>
+    <section className="card" role="status">
+      <h2>Your pathway is on hold</h2>
+      <p>Your credentialing office has paused your application. Your completed lessons, answers, and documents are saved. There is nothing you need to submit right now.</p>
+      <p className="muted">The credentialing team will let you know when your pathway resumes.</p>
+    </section>
+  </div>;
+
 
   const applicationComplete = context.applicationFormStatus === "submitted";
   const requiredUploadsComplete = uploadLabels.filter((item) => item.required).every((item) => uploadKinds.has(item.kind));
@@ -223,7 +237,7 @@ export default function LiveApplicantHome() {
             {sectionSummaries.map((section)=>{
               const expanded=sectionOpensByDefault(section.sectionKey,activeSection,section.progress,sectionChoices[section.sectionKey]);
               const done=section.progress.allDone;
-              const summary=section.progress.total===0?"View requirements":section.progress.allFinished?"Completed"
+              const summary=section.progress.total===0?"View requirements":section.progress.allFinished?(ORIENTATION_QUIZ_SECTIONS[section.sectionKey]?"Completed · Lessons and quizzes available to review":"Completed")
                 :done?"Submitted · Awaiting review":`${section.progress.done} of ${section.progress.total} done`;
               const panelId="applicant-section-"+section.sectionKey.replace(/[^a-z0-9_-]/gi,"-");
               return <section className={"card applicant-learning-section"+(done?" section-done":"")} key={section.sectionKey}>
@@ -283,7 +297,7 @@ export default function LiveApplicantHome() {
                   const stepProgress=applicantProgressForStep(step,progressState);
                   const submitted=!complete&&stepProgress.counted&&stepProgress.done;
                   const staffOwned=!["applicant","shared"].includes(step.ownerKind);
-                  const action = staffOwned?"View details":workflow?.action||(complete?"Review":submitted?"Review submission":isNext?"Continue":"Open lesson");
+                  const action = staffOwned?"View details":workflow?.action||(complete?(isOrientationQuizStep(section.sectionKey,step.stepKey)?"Review lesson & quiz":"Review"):submitted?"Review submission":isNext?"Continue":"Open lesson");
                   const description = nativeRoute==="/me/references"&&references?.denominationRequired
                     ? references.denominationSubmitted?"Additional denomination verification received":"Additional denomination verification required"
                     : nativeRoute==="/me/uploads"&&applicationComplete&&!requiredUploadsComplete

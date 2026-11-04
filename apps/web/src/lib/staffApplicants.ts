@@ -105,6 +105,53 @@ export async function transitionStaffIntake(input: {
   return data as IntakeTransitionResult;
 }
 
+/** Archive preserves the full application and can later be restored.
+ * Both actions are authorized by the application's region on the server. */
+export async function setStaffApplicantArchive(applicationId:string,archive:boolean,note?:string){
+  const {data,error}=await requireSupabase().rpc("staff_set_applicant_archive",{
+    p_application_id:applicationId,
+    p_archive:archive,
+    p_note:note?.trim()||null
+  });
+  if(error)throw error;
+  return data as {workflowState:string;unchanged?:boolean};
+}
+
+/** Pause or resume an applicant's workflow without clearing their record.
+ * Authorized credentialing staff only; role and prior stage are checked in SQL. */
+export async function setStaffApplicantHold(applicationId:string,hold:boolean,note?:string){
+  const {data,error}=await requireSupabase().rpc("staff_set_applicant_hold",{
+    p_application_id:applicationId,
+    p_hold:hold,
+    p_note:note?.trim()||null
+  });
+  if(error)throw error;
+  return data as {workflowState:string;unchanged?:boolean};
+}
+
+/** Permanent removal is production-only and deletes private uploaded files
+ * before the guarded server-side database deletion. The person's shared
+ * authentication account is deliberately not deleted. */
+export async function deleteArchivedStaffApplicant(applicationId:string,confirmName:string){
+  const client=requireSupabase();
+  const {data:sessionData,error:sessionError}=await client.auth.getSession();
+  const token=sessionData.session?.access_token;
+  if(sessionError||!token)throw new Error("Sign in again to delete an applicant file.");
+  const response=await fetch("/api/staff-delete-applicant",{
+    method:"POST",
+    headers:{
+      "Content-Type":"application/json",
+      Authorization:`Bearer ${token}`
+    },
+    body:JSON.stringify({applicationId,confirmName})
+  });
+  const body=await response.json().catch(()=>({}));
+  if(!response.ok||!body.deleted){
+    throw new Error(String(body.error||"The archived applicant file could not be deleted."));
+  }
+  return true;
+}
+
 export async function resendStaffInvite(applicationId: string) {
   const client = requireSupabase();
   const { data, error } = await client.rpc("staff_resend_application_invite", { p_application_id: applicationId });

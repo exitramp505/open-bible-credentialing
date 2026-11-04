@@ -1,6 +1,6 @@
 import {formatStamp} from "../lib/format";
-import {useCallback,useEffect,useMemo,useState} from "react";
-import {Link,Navigate,useParams,useSearchParams} from "react-router-dom";
+import {useCallback,useEffect,useMemo,useRef,useState} from "react";
+import {Link,Navigate,useNavigate,useParams,useSearchParams} from "react-router-dom";
 import {getLiveAuthSession} from "../lib/liveApplicant";
 import {getLiveStaffContext,type LiveStaffContext,type StaffReferenceRow,getStaffApplicantReferences} from "../lib/references";
 import {getStaffApplicantQueue,getStaffApplicant,type LiveStaffApplicantRow,type LiveStaffApplicant} from "../lib/staffApplicants";
@@ -13,10 +13,12 @@ import ApplicantCredentialingTimeline from "./ApplicantCredentialingTimeline";
 import CredentialingPhaseTrack from "./CredentialingPhaseTrack";
 import ApplicantPortrait from "./ApplicantPortrait";
 import ApplicantNotesPanel from "./ApplicantNotesPanel";
+import ApplicantFileActions,{canManageApplicantFile} from "./ApplicantFileActions";
 import {getStaffExternalVerifications,type StaffExternalVerification} from "../lib/staffExternalVerifications";
 import "./staff-applicant-overview.css";
 
 export default function StaffApplicantPage(){
+  const navigate=useNavigate();
   const {id=""}=useParams();
   const [params]=useSearchParams();
   const initialStep=params.get("step");
@@ -44,24 +46,51 @@ export default function StaffApplicantPage(){
     const task=initialStep?canonicalStaffTask(initialStep):null;
     return task&&staffTaskPhase(task)?task:null;
   });
-  const [notesOpen,setNotesOpen]=useState(initialStep==="notes");
+  const [toolsPanel,setToolsPanel]=useState<"notes"|"decisions"|"manage"|null>(initialStep==="notes"?"notes":null);
+  const [toolsMenuOpen,setToolsMenuOpen]=useState(false);
+  const toolsMenuRef=useRef<HTMLDivElement|null>(null);
+  const toolsMenuButtonRef=useRef<HTMLButtonElement|null>(null);
   const [notesEverOpened,setNotesEverOpened]=useState(initialStep==="notes");
   const [notesCount,setNotesCount]=useState<number|null>(null);
   const updateNoteCount=useCallback((count:number)=>setNotesCount(count),[]);
   const [attentionOrigin,setAttentionOrigin]=useState<string|null>(null);
 
+  useEffect(()=>{
+    if(!toolsMenuOpen)return;
+    function onOutsideClick(event:PointerEvent){
+      if(event.target instanceof Node&&!toolsMenuRef.current?.contains(event.target)){
+        setToolsMenuOpen(false);
+      }
+    }
+    function onEscape(event:KeyboardEvent){
+      if(event.key==="Escape"){
+        setToolsMenuOpen(false);
+        toolsMenuButtonRef.current?.focus();
+      }
+    }
+    document.addEventListener("pointerdown",onOutsideClick);
+    document.addEventListener("keydown",onEscape);
+    return ()=>{
+      document.removeEventListener("pointerdown",onOutsideClick);
+      document.removeEventListener("keydown",onEscape);
+    };
+  },[toolsMenuOpen]);
+
   function focusTask(step:string,fromAttention=false) {
+    setToolsMenuOpen(false);
     const task=canonicalStaffTask(step);
     if(task==="notes"){
       setActiveTask(null);
       setFocusStep(null);
-      setNotesOpen(true);
+      setToolsPanel("notes");
       setNotesEverOpened(true);
+      setAttentionOrigin(null);
       requestAnimationFrame(()=>requestAnimationFrame(()=>
-        document.getElementById("staff-notes")?.scrollIntoView({behavior:"smooth",block:"start"})));
+        document.getElementById("staff-applicant-tools")?.scrollIntoView({behavior:"smooth",block:"start"})));
       return;
     }
     if(!staffTaskPhase(task)){setActiveTask(null);return;}
+    setToolsPanel(null);
     setActiveTask(task);
     setAttentionOrigin(fromAttention?task:null);
     setFocusStep(task);
@@ -74,8 +103,9 @@ export default function StaffApplicantPage(){
     // changing a shared ?step= link. Never carry the prior applicant's focus.
     const task=initialStep?canonicalStaffTask(initialStep):null;
     const available=task&&staffTaskPhase(task)?task:null;
-    setNotesOpen(task==="notes");
-    if(task==="notes")setNotesEverOpened(true);
+    setToolsPanel(task==="notes"?"notes":null);
+    setToolsMenuOpen(false);
+    setNotesEverOpened(task==="notes");
     setNotesCount(null);
     setActiveTask(available);
     setFocusStep(available);
@@ -87,6 +117,13 @@ export default function StaffApplicantPage(){
     setActiveTask(null);
     setAttentionOrigin(null);
     setFocusStep(null);
+  }
+  function openToolsPanel(panel:"notes"|"decisions"|"manage"){
+    setToolsPanel(panel);
+    setToolsMenuOpen(false);
+    if(panel==="notes")setNotesEverOpened(true);
+    requestAnimationFrame(()=>requestAnimationFrame(()=>
+      document.getElementById("staff-applicant-tools")?.focus()));
   }
   async function refresh(){
     setRefreshing(true);
@@ -146,13 +183,14 @@ export default function StaffApplicantPage(){
     return()=>{current=false;};
   },[id]);
 
+  const inactiveFile=Boolean(row&&["on_hold","archived","declined","withdrawn"].includes(row.workflowState));
   const progress=useMemo(()=>row?credentialingProgress(row):null,[row]);
   const next=useMemo(()=>row?nextApplicantAction(row):null,[row]);
-  const attention=useMemo(()=>row?staffApplicantAttention(row,references,next,external,{drCases}):[],[row,references,next,external,drCases]);
+  const attention=useMemo(()=>row&&!inactiveFile?staffApplicantAttention(row,references,next,external,{drCases}):[],[row,references,next,external,drCases,inactiveFile]);
   const worklists=useMemo(()=>row?staffAttentionWorklists(attention,staff,row,{drCases}):{mine:[],others:[]},
     [attention,staff,row,drCases]);
-  const waiting=useMemo(()=>row?applicantWaitingItems(row,references,referencesLoaded):[],
-    [row,references,referencesLoaded]);
+  const waiting=useMemo(()=>row&&!inactiveFile?applicantWaitingItems(row,references,referencesLoaded):[],
+    [row,references,referencesLoaded,inactiveFile]);
   const onlyMine=worklists.mine.length>0&&worklists.others.length===0;
   const mine=showAllAttention?worklists.mine:worklists.mine.slice(0,4);
   const others=showAllAttention?worklists.others:worklists.others.slice(0,3);
@@ -173,11 +211,14 @@ export default function StaffApplicantPage(){
   ));
 
   if(!signedIn)return <Navigate to="/login" replace/>;
-  if(staff===undefined||row===undefined)return <div className="wrap page-shell page-workspace"><p className="muted">Loading credentialing file…</p></div>;
+  if(error&&(!staff||!row))return <div className="wrap page-shell page-workspace"><h1>Applicant file unavailable</h1><p className="errors" role="alert">{error}</p><button className="btn btn-secondary" onClick={()=>window.location.reload()}>Try again</button> <Link className="back-link" to="/staff">Back to applicants</Link></div>;
+  if(staff===undefined||row===undefined)return <div className="wrap page-shell page-workspace"><p className="muted" role="status">Loading credentialing file…</p></div>;
   if(!staff)return <div className="wrap page-shell page-workspace"><div className="errors">This account does not have credentialing staff access.</div></div>;
   if(!row)return <div className="wrap page-shell page-workspace"><div className="errors">{error||"Applicant not found, or this file is not visible to your staff role."}</div><Link className="btn btn-secondary" to="/staff">Back to applicants</Link></div>;
 
   const legal=String(details?.gettingAcquaintedAnswers?.legalName||"");
+  const canManageTools=canManageApplicantFile(row,staff)
+    &&!["awaiting_national","approved","credentialed"].includes(row.workflowState);
   return <div className="wrap wide page-shell page-workspace staff-applicant-file">
     <div className="staff-applicant-file-head staff-applicant-overview-head">
       <ApplicantPortrait applicationId={id} applicantName={row.applicantName}/>
@@ -190,19 +231,80 @@ export default function StaffApplicantPage(){
           {row.email&&<a href={"mailto:"+row.email}>{row.email}</a>}
           {details?.phone&&<a href={"tel:"+details.phone.replace(/[^\d+]/g,"")}>{details.phone}</a>}
         </div>
-        <div className="staff-overview-quick-actions">
-          <button type="button" onClick={()=>focusTask("notes")}>Add staff note</button>
-          <button type="button" onClick={()=>focusTask("application")}>Application</button>
-          <button type="button" onClick={()=>focusTask("uploads")}>Documents</button>
-          <button type="button" onClick={()=>focusTask("packet")}>Interview packet</button>
-        </div>
       </div>
       <div className="applicant-status-stack">
         <div className="progress-num"><span>Status</span>{prettyWorkflow(row.workflowState)}</div>
+        <div className="staff-applicant-tools-menu-wrap" ref={toolsMenuRef}>
+          <button ref={toolsMenuButtonRef} type="button" className="staff-applicant-tools-trigger"
+            aria-expanded={toolsMenuOpen} aria-controls="staff-applicant-tools-menu"
+            onClick={()=>setToolsMenuOpen(open=>!open)}>
+            Tools <span aria-hidden="true">⌄</span>
+          </button>
+          <div id="staff-applicant-tools-menu" role="group" aria-label="Applicant tools"
+            className="staff-applicant-tools-menu" hidden={!toolsMenuOpen}>
+            <span className="staff-applicant-tools-menu-label">GO TO</span>
+            <button type="button" onClick={()=>focusTask("application")}>
+              Application <span aria-hidden="true">↗</span>
+            </button>
+            <button type="button" onClick={()=>focusTask("uploads")}>
+              Documents <span aria-hidden="true">↗</span>
+            </button>
+            <button type="button" onClick={()=>focusTask("packet")}>
+              Interview packet <span aria-hidden="true">↗</span>
+            </button>
+            <div className="staff-applicant-tools-menu-divider" role="separator"/>
+            <span className="staff-applicant-tools-menu-label">STAFF RECORD</span>
+            <button type="button" onClick={()=>openToolsPanel("notes")}>
+              Staff notes {(notesCount??row.noteCount??0)>0&&<small>{notesCount??row.noteCount}</small>}
+            </button>
+            <button type="button" onClick={()=>openToolsPanel("decisions")}>
+              Recent decisions
+            </button>
+            {canManageTools&&<button type="button" onClick={()=>openToolsPanel("manage")}>
+              Manage file
+            </button>}
+          </div>
+        </div>
       </div>
     </div>
 
     {error&&<div className="errors">{error}</div>}
+
+    <section className="staff-file-control-workspace" id="staff-applicant-tools"
+      aria-label="Applicant tool details" tabIndex={-1} hidden={!toolsPanel}>
+      <div className="staff-file-control-workspace-content">
+        <div className="staff-file-control-drawer-heading">
+          <h3>{toolsPanel==="notes"?"Staff notes":toolsPanel==="decisions"?"Recent decisions":"Manage applicant"}</h3>
+          <button type="button" className="staff-file-control-close" aria-label="Close applicant tools panel"
+            onClick={()=>setToolsPanel(null)}>Close <span aria-hidden="true">×</span></button>
+        </div>
+        {notesEverOpened&&<div className="staff-notes-workspace-content" hidden={toolsPanel!=="notes"}>
+          <ApplicantNotesPanel key={id} applicationId={id} onCountChange={updateNoteCount}/>
+        </div>}
+        {toolsPanel==="decisions"&&<div className="staff-recent-activity staff-recent-activity-embedded">
+          {displayedActivity.length>0?<ol>{displayedActivity.map(event=><li key={event.key}>
+            <span>{event.label}</span>
+            {event.detail&&<small>{event.detail}</small>}
+            <time dateTime={event.at}>{formatStamp(event.at)}</time>
+          </li>)}</ol>:<p className="muted staff-activity-empty">No decisions recorded yet.</p>}
+          {(milestones.length>6||routineCount>0)&&<div className="staff-activity-controls">
+            <button type="button" className="link staff-activity-expand"
+              onClick={()=>{setShowAllMilestones(value=>!value);setIncludeRoutineSaves(false);}}>
+              {showAllMilestones?"Show latest six":"Show all "+milestones.length+" meaningful events"}
+            </button>
+            {showAllMilestones&&routineCount>0&&<label className="staff-activity-routine">
+              <input type="checkbox" checked={includeRoutineSaves}
+                onChange={event=>setIncludeRoutineSaves(event.target.checked)}/>
+              Include {routineCount} routine saves and system events (complete log)
+            </label>}
+          </div>}
+        </div>}
+        {toolsPanel==="manage"&&canManageTools&&<ApplicantFileActions
+          key={row.applicationId} row={row} staff={staff} embedded allowDelete
+          onChanged={async()=>{await refresh();}}
+          onDeleted={()=>navigate("/staff",{replace:true})}/>}
+      </div>
+    </section>
 
     {activeTask?<section className="staff-focus-heading" aria-label="Focused credentialing task">
       <button type="button" className="back-link staff-focus-back" onClick={showOverview}>← Back to applicant overview</button>
@@ -215,13 +317,6 @@ export default function StaffApplicantPage(){
         </div>
       </div>}
     </section>:<>
-      {progress&&<section className="applicant-file-progress staff-overview-progress" aria-label={"Credentialing progress: phase "+progress.phaseNumber+" of 5"}>
-        <CredentialingPhaseTrack progress={progress} compact/>
-        <div className="applicant-file-progress-copy">
-          <div><strong>{progress.completed?"Credentialing complete":"Current phase: "+progress.phaseLabel}</strong></div>
-        </div>
-      </section>}
-
       {attention.length>0&&<section className="staff-applicant-attention" aria-label="Applicant action queue">
         <div className="staff-applicant-attention-title">
           <div className="staff-applicant-attention-heading">
@@ -267,6 +362,13 @@ export default function StaffApplicantPage(){
           <strong>{item.title}</strong><span>{item.detail}</span>
         </div>)}
       </section>}
+      {progress&&!inactiveFile&&<section className="applicant-file-progress staff-overview-progress" aria-label={"Credentialing progress: phase "+progress.phaseNumber+" of 5"}>
+        <CredentialingPhaseTrack progress={progress} compact/>
+        <div className="applicant-file-progress-copy">
+          <div><strong>{progress.completed?"Credentialing complete":"Current phase: "+progress.phaseLabel}</strong></div>
+        </div>
+      </section>}
+
       {referencesError&&<p className="muted staff-overview-caveat" role="status">{referencesError} Refresh to retry; other statuses remain visible.</p>}
     </>}
 
@@ -289,39 +391,5 @@ export default function StaffApplicantPage(){
         onChanged={refresh}
       />}
     </div>
-    <section className="staff-notes-workspace" id="staff-notes">
-      <button type="button" className="staff-notes-workspace-toggle"
-        aria-expanded={notesOpen} aria-controls="staff-notes-content"
-        onClick={()=>{setNotesOpen(value=>!value);setNotesEverOpened(true);}}>
-        <span><strong>Staff notes</strong>
-          <small>{notesCount===null?row.noteCount||0:notesCount} recorded</small></span>
-        <span aria-hidden="true">{notesOpen?"−":"+"}</span>
-      </button>
-      {notesEverOpened&&<div id="staff-notes-content" className="staff-notes-workspace-content" hidden={!notesOpen}>
-        <ApplicantNotesPanel key={id} applicationId={id} onCountChange={updateNoteCount}/>
-      </div>}
-    </section>
-    {!activeTask&&allActivity.length>0&&<details className="staff-recent-activity">
-      <summary>Recent decisions and milestones <small>{milestones.length} meaningful events</small></summary>
-      {displayedActivity.length>0&&<ol>{displayedActivity.map(event=><li key={event.key}>
-        <span>{event.label}</span>
-        {event.detail&&<small>{event.detail}</small>}
-        <time dateTime={event.at}>{formatStamp(event.at)}</time>
-      </li>)}</ol>}
-      {showAllMilestones&&displayedActivity.length===0&&<p className="muted staff-activity-empty">
-        No milestones recorded yet. Routine system activity is available below.
-      </p>}
-      {(milestones.length>6||routineCount>0)&&<div className="staff-activity-controls">
-        <button type="button" className="link staff-activity-expand"
-          onClick={()=>{setShowAllMilestones(value=>!value);setIncludeRoutineSaves(false);}}>
-          {showAllMilestones?"Show latest six":"Show all "+milestones.length+" meaningful events"}
-        </button>
-        {showAllMilestones&&routineCount>0&&<label className="staff-activity-routine">
-          <input type="checkbox" checked={includeRoutineSaves}
-            onChange={event=>setIncludeRoutineSaves(event.target.checked)}/>
-          Include {routineCount} routine saves and system events (complete log)
-        </label>}
-      </div>}
-    </details>}
   </div>;
 }

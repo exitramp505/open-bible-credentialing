@@ -81,5 +81,6 @@ test("switching applicants or shared task links resets the focused workspace",()
   assert.match(page,/\},\[id,initialStep\]\);/);
   assert.match(page,/setActiveTask\(available\)/);
   assert.match(page,/setAttentionOrigin\(null\)/);
-  assert.match(page,/setNotesOpen\(task==="notes"\)/);
+  assert.match(page,/setToolsPanel\(task==="notes"\?"notes":null\)/);
+  assert.match(page,/setNotesEverOpened\(task==="notes"\)/);
 });

@@ -65,15 +65,16 @@ test("staff pathway no longer requires a separate show/hide button",()=>{
   const page=read("apps/web/src/staff/StaffApplicantPage.tsx");
   assert.doesNotMatch(page,/showFullPathway|View full credentialing pathway|Hide full credentialing pathway/);
   assert.match(page,/<ApplicantCredentialingTimeline/);
-  assert.match(page,/Recent decisions and milestones/);
+  assert.match(page,/Recent decisions/);
   assert.match(page,/staffRecentMilestones\(details\?\.history,references\)/);
-  assert.ok(page.indexOf('<ApplicantCredentialingTimeline')<page.indexOf('Recent decisions and milestones'));
+  assert.ok(page.indexOf('className="staff-file-control-workspace"')<page.indexOf('<ApplicantCredentialingTimeline'));
 });
 test("notes use one workspace; collapse preserves typed draft",()=>{
   const page=read("apps/web/src/staff/StaffApplicantPage.tsx");
   const notes=read("apps/web/src/staff/ApplicantNotesPanel.tsx");
   assert.match(page,/notesEverOpened/);
-  assert.match(page,/hidden=\{!notesOpen\}/);
+  assert.match(page,/hidden=\{toolsPanel!=="notes"\}/);
+  assert.match(page,/notesEverOpened&&<div className="staff-notes-workspace-content"/);
   assert.match(page,/key=\{id\} applicationId=\{id\} onCountChange=\{updateNoteCount\}/);
   assert.match(notes,/New note/);
   assert.match(notes,/Attach to a section \(optional\)/);

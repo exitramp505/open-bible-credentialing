@@ -1,12 +1,21 @@
 import { Link } from "react-router-dom";
 import { actionAttentionLabel, credentialingProgress, nextApplicantAction, prettyWorkflow } from "../lib/credentialingProgress";
 import type { LiveStaffApplicantRow } from "../lib/staffApplicants";
+import type {LiveStaffContext} from "../lib/references";
+import ApplicantFileActions from "./ApplicantFileActions";
 import CredentialingPhaseTrack from "./CredentialingPhaseTrack";
 
-export default function ApplicantSummaryCard({ row }: { row: LiveStaffApplicantRow }) {
+export default function ApplicantSummaryCard({row,staff,onChanged}:{
+  row:LiveStaffApplicantRow;
+  staff:LiveStaffContext;
+  onChanged:(state:string)=>void|Promise<void>;
+}) {
   const progress = credentialingProgress(row);
   const next = nextApplicantAction(row);
   const attentionLabel = actionAttentionLabel(next.attention);
+  const paused=row.workflowState==="on_hold";
+  const archived=["archived","withdrawn","declined"].includes(row.workflowState);
+  const inactive=paused||archived;
 
   return <article className={"applicant-card applicant-summary-card"+(row.needsDistrict?" needs-region":"")+(next.attention==="staff"?" waiting-on-us":"")}>
     <Link className="applicant-summary-main" to={"/staff/"+row.applicationId} aria-label={"Open "+row.applicantName+"'s credentialing file"}>
@@ -26,18 +35,25 @@ export default function ApplicantSummaryCard({ row }: { row: LiveStaffApplicantR
         </div>
       </header>
 
-      <div className="applicant-progress-wrap">
+      {!inactive&&<div className="applicant-progress-wrap">
         <CredentialingPhaseTrack progress={progress} compact />
         <div className="applicant-progress-copy">
           <strong>{progress.completed?"Credentialing complete":"Current: "+progress.phaseLabel}</strong>
           <span>{progress.completed?"All five stages complete":"Stage "+progress.phaseNumber+" of 5"}</span>
         </div>
-      </div>
+      </div>}
     </Link>
 
     <div className="applicant-summary-next">
-      <div><small>Do next</small><strong>{next.label}</strong><span>{next.owner}</span></div>
-      <Link className="btn btn-secondary" to={"/staff/"+row.applicationId+"?step="+encodeURIComponent(next.step)}>Open</Link>
+      <div>
+        <small>{inactive?"Status":"Do next"}</small>
+        <strong>{paused?"Applicant on hold":archived?"File not in active pipeline":next.label}</strong>
+        <span>{paused?"Progress saved · Resume when ready":archived?"Open the file to review or restore":next.owner}</span>
+      </div>
+      <div className="applicant-summary-actions">
+        <ApplicantFileActions key={row.applicationId} row={row} staff={staff} compact onChanged={onChanged}/>
+        <Link className="btn btn-secondary" to={"/staff/"+row.applicationId+(inactive?"":"?step="+encodeURIComponent(next.step))}>Open</Link>
+      </div>
     </div>
   </article>;
 }

@@ -13,29 +13,29 @@ export function responseText(value: unknown): string {
 export function hasResponse(value: unknown): boolean {
   return value !== null && value !== undefined && value !== "" && !(Array.isArray(value) && value.length === 0);
 }
-function Value({value}: {value: unknown}): ReactNode {
+function Value({value,label=""}: {value: unknown;label?:string}): ReactNode {
   if (Array.isArray(value)) return <div className="staff-response-entries">
     {value.map((item,index)=><div className="staff-response-entry" key={index}>
       {typeof item === "object" && item !== null
-        ? Object.entries(item).filter(([,v])=>hasResponse(v)).map(([key,v])=><div key={key}><strong>{readableLabel(key)}</strong><Value value={v}/></div>)
-        : <Value value={item}/>}
+        ? Object.entries(item).filter(([,v])=>hasResponse(v)).map(([key,v])=><div key={key}><strong>{readableLabel(key)}</strong><Value value={v} label={readableLabel(key)}/></div>)
+        : <Value value={item} label={label}/>}
     </div>)}
   </div>;
   if (value && typeof value === "object") return <div className="staff-response-entries">
     {Object.entries(value).filter(([,v])=>hasResponse(v)).map(([key,v])=><div className="staff-response-entry" key={key}>
-      <strong>{readableLabel(key)}</strong><Value value={v}/>
+      <strong>{readableLabel(key)}</strong><Value value={v} label={readableLabel(key)}/>
     </div>)}
   </div>;
   const text = responseText(value);
   if (typeof value === "string" && /^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(value)) return <a href={"mailto:"+value}>{text}</a>;
-  if (typeof value === "string" && /^(?:\+?\d[\d\s\-().]{7,})$/.test(value)) return <a href={"tel:"+value.replace(/[^\d+]/g,"")}>{text}</a>;
+  if (/\b(phone|mobile|telephone|fax)\b/i.test(label) && typeof value === "string" && /^(?:\+?\d[\d\s\-().]{7,})$/.test(value)) return <a href={"tel:"+value.replace(/[^\d+]/g,"")}>{text}</a>;
   return <span>{text}</span>;
 }
 export function ResponseField({label,value}: {label:string;value:unknown}) {
   if (!hasResponse(value)) return null;
   const wide=typeof value === "object" || String(value).length > 95;
   return <div className={"staff-response-field"+(wide?" wide":"")}>
-    <dt>{label}</dt><dd><Value value={value}/></dd>
+    <dt>{label}</dt><dd><Value value={value} label={label}/></dd>
   </div>;
 }
 export function ResponseSection({title,children}: {title:string;children:ReactNode}) {

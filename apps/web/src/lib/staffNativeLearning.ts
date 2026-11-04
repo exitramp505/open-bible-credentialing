@@ -1,9 +1,21 @@
 import {requireSupabase} from "./supabase";
 
+export type StaffOrientationWrittenAnswer={
+  question:string;
+  answer:string;
+};
+export type StaffNativeLesson={
+  stepKey:string;
+  title:string;
+  complete:boolean;
+  completedAt:string|null;
+  writtenAnswers:StaffOrientationWrittenAnswer[];
+};
 export type StaffNativeLearningSection={
   sectionKey:string;
   completed:number;
   total:number;
+  lessons?:StaffNativeLesson[];
 };
 
 /** Role-scoped RPC; uses the application's assigned pathway version and

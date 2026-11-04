@@ -18,7 +18,7 @@ import {getApplicantDoctrineContext,type ApplicantDoctrineContext} from "../lib/
 import PathwayContentBlocks from "../components/PathwayContentBlocks";
 import ApplicantApplicationFee from "./ApplicantApplicationFee";
 import ApplicantLessonQuiz from "./ApplicantLessonQuiz";
-import {isWhoWeAreQuizStep,whoWeArePrerequisite} from "@shared/orientation-quiz-steps.js";
+import {isOrientationQuizStep,orientationPrerequisite} from "@shared/orientation-quiz-steps.js";
 import UniquelyYouReport from "./UniquelyYouReport";
 import {STATEMENT_REFLECTION_PROMPTS,isStatementReflectionStep,validStatementReflection} from "@shared/statement-reflection-prompts.js";
 import {getApplicantStatementReflection,saveApplicantStatementReflection} from "../lib/statementReflections";
@@ -114,8 +114,8 @@ export default function LivePathwayStep(){
   const section=useMemo(()=>pathway?.sections.find((item)=>item.sectionKey===sectionKey)||null,[pathway,sectionKey]);
   const step=useMemo(()=>section?.steps.find((item)=>item.stepKey===stepKey)||null,[section,stepKey]);
   const next=pathway&&step?nextApplicantPathwayAction(pathway,sectionKey,stepKey):null;
-  const quizRequired=isWhoWeAreQuizStep(sectionKey,stepKey);
-  const prerequisite=section?whoWeArePrerequisite(section,stepKey):null;
+  const quizRequired=isOrientationQuizStep(sectionKey,stepKey);
+  const prerequisite=section?orientationPrerequisite(section,stepKey):null;
   const lessonSteps=section?.steps.filter(isNativeLearningStep)||[];
   const currentComplete=Boolean(step?.complete||completedNow);
   const profileUrl=step?.externalUrl || String(step?.blocks.find(block=>block.blockType==="link")?.content.url||"");
@@ -175,7 +175,7 @@ export default function LivePathwayStep(){
   if(!pathway||!section||!step||!isNativeLearningStep(step))return <div className="wrap page-shell page-form"><ApplicantPageHeader title={<>Pathway step</>}></ApplicantPageHeader><div className="errors">{error||"This pathway step is not available."}</div><Link className="btn btn-secondary" to="/me">Back to my pathway</Link></div>;
 
   if(prerequisite)return <div className="wrap page-shell page-form applicant-content-page">
-    <ApplicantPageHeader title={<>Complete the previous lesson</>} eyebrow="New Ministers Orientation — Who We Are">
+    <ApplicantPageHeader title={<>Complete the previous lesson</>} eyebrow={publicPathwayTitle(section.title)}>
       <p className="lede">Finish the verification questions for {publicPathwayTitle(prerequisite.title)} before proceeding to this lesson.</p>
     </ApplicantPageHeader>
     <Link className="btn btn-primary" to={applicantStepPath(sectionKey,prerequisite.stepKey)}>
@@ -198,11 +198,11 @@ export default function LivePathwayStep(){
       <ApplicantStepNavigation label="Section lessons" current={lessonSteps.findIndex(item=>item.stepKey===stepKey)}
         items={lessonSteps.map(item=>({
           key:item.stepKey,title:publicPathwayTitle(item.title),complete:item.complete,
-          locked:Boolean(whoWeArePrerequisite(section,item.stepKey))
+          locked:Boolean(orientationPrerequisite(section,item.stepKey))
         }))}
         onSelect={index=>{
           const chosen=lessonSteps[index];
-          if(!chosen||whoWeArePrerequisite(section,chosen.stepKey))return;
+          if(!chosen||orientationPrerequisite(section,chosen.stepKey))return;
           navigate(applicantStepPath(sectionKey,chosen.stepKey));
         }}/>
     </details>}
@@ -211,6 +211,10 @@ export default function LivePathwayStep(){
       <PathwayContentBlocks blocks={step.blocks}/>
       {quizRequired&&!currentComplete&&
         <ApplicantLessonQuiz sectionKey={sectionKey} stepKey={stepKey} onPassed={lessonPassed}/>}
+      {quizRequired&&currentComplete&&<details className="pathway-quiz-review">
+        <summary>Review lesson questions <small>Optional · Your earlier completion is preserved</small></summary>
+        <ApplicantLessonQuiz sectionKey={sectionKey} stepKey={stepKey} onPassed={lessonPassed}/>
+      </details>}
       {requiresReflection&&reflectionPrompt&&<section className="statement-reflection" aria-labelledby="statement-reflection-title">
         <p className="eyebrow">Your response</p>
         <h2 id="statement-reflection-title">A moment to reflect</h2>

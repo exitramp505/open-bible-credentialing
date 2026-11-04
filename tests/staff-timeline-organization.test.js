@@ -14,8 +14,9 @@ test("only current phase and chosen requirement group expand by default",()=>{
 test("quick links reveal hidden groups and staff notes have one dedicated panel",()=>{
  assert.match(timeline,/setExpandedGroups\(current=>new Set\(current\)\.add\(group\)\)/);
  const page=read("apps/web/src/staff/StaffApplicantPage.tsx");
- assert.match(page,/setNotesOpen\(true\)/);
- assert.match(page,/className="staff-notes-workspace"/);
+ assert.match(page,/setToolsPanel\("notes"\)/);
+ assert.match(page,/className="staff-file-control-workspace"/);
+ assert.match(page,/hidden=\{toolsPanel!=="notes"\}/);
  assert.doesNotMatch(timeline,/staff-file-notes-shortcut/);
 });
 test("single interview workspace is rendered exactly once",()=>{

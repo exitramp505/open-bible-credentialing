@@ -1,4 +1,4 @@
-export type PathwayConditionSource = "getting_acquainted" | "ministerial_application";
+export type PathwayConditionSource = "getting_acquainted" | "ministerial_application" | "region";
 export type PathwayConditionOperator =
   | "equals"
   | "not_equals"
@@ -16,6 +16,19 @@ export type PathwayConditionField = {
 };
 
 export const PATHWAY_CONDITION_FIELDS: PathwayConditionField[] = [
+  {
+    source: "region",
+    key: "code",
+    label: "Assigned Open Bible region",
+    valueType: "enum",
+    options: [
+      { value: "east", label: "Open Bible East" },
+      { value: "central", label: "Open Bible Central" },
+      { value: "pacific", label: "Open Bible Pacific" },
+      { value: "mountain_plains", label: "Open Bible Mountain Plains" },
+      { value: "southeast", label: "Open Bible Southeast" }
+    ]
+  },
   {
     source: "getting_acquainted",
     key: "marital.previousMarriages",
@@ -135,7 +148,8 @@ export const PATHWAY_CONDITION_FIELDS: PathwayConditionField[] = [
 
 export const PATHWAY_CONDITION_SOURCE_LABELS: Record<PathwayConditionSource, string> = {
   getting_acquainted: "Getting Acquainted",
-  ministerial_application: "Ministerial application"
+  ministerial_application: "Ministerial application",
+  region: "Assigned region"
 };
 
 export function fieldsForConditionSource(source: PathwayConditionSource) {

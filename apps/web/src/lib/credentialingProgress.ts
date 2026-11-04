@@ -95,6 +95,8 @@ export function actionAttentionLabel(attention: ApplicantActionAttention) {
 }
 
 export function nextApplicantAction(row: LiveStaffApplicantRow): NextApplicantAction {
+  if(row.workflowState==="on_hold")return {label:"Applicant on hold",owner:"Credentialing team",step:"notes",attention:"closed"};
+  if(["archived","declined","withdrawn"].includes(row.workflowState))return {label:"Review closed file",owner:"Closed file",step:"notes",attention:"closed"};
   if (row.workflowState === "awaiting_routing") return { label: "Route Getting Acquainted", owner: "Regional staff", step: "routing", attention: "staff" };
   if (row.workflowState === "awaiting_district_review") return { label: "District Director review", owner: "District Director", step: "district-review", attention: "staff" };
   if (row.workflowState === "awaiting_red_review" || row.workflowState === "red_exception_review") return { label: "RED review", owner: "Regional Executive Director", step: "red-intake", attention: "staff" };

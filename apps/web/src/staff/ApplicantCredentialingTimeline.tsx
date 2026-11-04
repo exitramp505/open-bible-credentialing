@@ -26,6 +26,7 @@ import InterviewCommitteePanel from "./InterviewCommitteePanel";
 import InterviewWorkspacePanel from "./InterviewWorkspacePanel";
 import {getStaffNativeLearningProgress,type StaffNativeLearningSection} from "../lib/staffNativeLearning";
 import {nativeLearningSummary} from "@shared/staff-native-learning.js";
+import StaffOrientationLessons from "./StaffOrientationLessons";
 import DRReviewPanel from "./DRReviewPanel";
 import ApplicationFeeReviewPanel from "./ApplicationFeeReviewPanel";
 import ApplicantStatementReflectionsPanel from "./ApplicantStatementReflectionsPanel";
@@ -376,7 +377,9 @@ export default function ApplicantCredentialingTimeline({
     </div>;
     return <div className="staff-native-learning">
       <strong>{summary.complete?"All "+summary.total+" lessons completed":summary.label}</strong>
-      <p className="muted">Recorded from the applicant's pathway. No additional staff verification is needed.</p>
+      {key==="orientation"
+        ? <StaffOrientationLessons sections={nativeLearning}/>
+        : <p className="muted">Recorded from the applicant's pathway. No additional staff verification is needed.</p>}
     </div>;
   }
   function toggleGroup(key:string){
@@ -614,7 +617,10 @@ export default function ApplicantCredentialingTimeline({
   {materials?.applicationStatus==="submitted"?
     <details className="staff-review-evidence">
       <summary>View complete submitted application</summary>
-      <div className="req-row"><button className="link" type="button" onClick={()=>void loadMaterials()}>Refresh application</button></div>
+      <div className="staff-evidence-toolbar">
+        <span>Applicant-submitted answers · read only</span>
+        <button className="link" type="button" onClick={()=>void loadMaterials()}>Refresh answers</button>
+      </div>
       <ApplicantFormReview materials={materials} loading={materialsLoading} error={materialsError}/>
     </details>:
     <>
