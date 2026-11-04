@@ -51,3 +51,8 @@ Confirmed Netlify settings via read-only CLI: site 6fab1d90-59ce-4a7d-ae3d-157cd
 
 ### Next implementation / verification
 Stage B: reusable staff surface/focus/responsive styling in existing stylesheet; quiet tracker and readable settings. Stage C: dashboard labels/filter reset/refresh, action ordering, explicit loading errors, field-aware contact links, mobile settings selector. Stage D: existing regression suite/build; isolated local fixture review for desktop/tablet/phone and interaction/error states, plus one consolidated PR preview signed-in QA. Preserve live data. No implementation tests or post-change QA yet.
+
+## Stage B — changes staged, build passed
+Shared staff-only white/slate surfaces now cover dashboard and settings while the cream dotted outer canvas remains intact. Dashboard filters wrap into a two-column grid on phones; cards use calmer borders, neutral next-step bands and stronger staff-action buttons. Trackers use neutral current-phase styling so amber is reserved for work requiring attention. Applicant review surfaces inherit white paper, larger evidence disclosure targets, restrained phase spacing, and responsive group headers. Existing global applicant/public tokens and all action handlers unchanged.
+Files: apps/web/src/styles.css; apps/web/src/staff/staff-applicant-overview.css. `npm run build` PASS (existing >500kB bundle warning). Visual QA pending until workflow pass is available locally; no claim of completed visual verification. Mobile selector styles prepared but desktop nav remains visible until selector implementation in Stage C.
+Next: implement Stage C recorded fixes; run regressions and local read-only visual checks before integrating.

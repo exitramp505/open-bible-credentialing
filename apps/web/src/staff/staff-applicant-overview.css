@@ -430,7 +430,7 @@
 }
 .credential-timeline .credential-task.open > .credential-task-body .staff-form-review,
 .credential-timeline .credential-task.open > .credential-task-body .staff-external-current {
-  background:var(--obe-paper);
+  background:var(--staff-work-panel,#fff);
 }
 .credential-timeline .credential-task.open > .credential-task-body .muted {
   font-size:var(--obe-type-body-sm);
@@ -878,6 +878,7 @@
    working panels. Scoped to staff applicant files; applicant-facing styling
    and the global CMC color tokens are deliberately unchanged. */
 .staff-applicant-file {
+  --obe-paper: #fff;
   --staff-work-panel: #ffffff;
   --staff-work-head: #f3f6f7;
   --staff-work-soft: #f8fafb;
@@ -992,7 +993,7 @@
 }
 .staff-applicant-file .staff-review-evidence > summary {
   display: list-item;
-  min-height: 36px;
+  min-height: 44px;
   padding: 8px 0;
   color: var(--obe-navy);
   font-size: var(--obe-type-body-sm);
@@ -1069,7 +1070,7 @@
   line-height: 1.55;
 }
 .staff-applicant-file .staff-review-change {
-  min-height: 36px;
+  min-height: 44px;
   margin-top: 10px;
   padding: 7px 12px;
   background: #fff;
@@ -1225,7 +1226,7 @@
   font-size: var(--obe-type-body);
 }
 .staff-file-control-close {
-  min-height: 36px;
+  min-height: 44px;
   padding: 6px 10px;
   border: 0;
   background: transparent;
@@ -1318,4 +1319,25 @@
     grid-column: 1;
     grid-row: auto;
   }
+}
+
+/* Assigned work leads the overview; quiet context follows it. */
+.staff-applicant-file .staff-applicant-attention {border-color:#c79b57;border-left:3px solid var(--obe-gold);}
+.staff-applicant-file .staff-applicant-attention-title h2 {font-size:var(--obe-type-title-sm);}
+.staff-applicant-file .staff-attention-row {min-height:60px;padding-block:12px;}
+.staff-applicant-file .staff-attention-main strong {font-size:var(--obe-type-body);}
+.staff-applicant-file .staff-overview-progress {border-color:var(--staff-work-line);padding:12px 16px;margin-block:16px;}
+.staff-applicant-file .staff-overview-progress .credentialing-phase-line {border-radius:6px;min-height:24px;}
+.staff-applicant-file .staff-overview-progress .credentialing-phase.current .credentialing-phase-line {background:#edf1f3;border-color:var(--obe-navy);box-shadow:none;}
+.staff-applicant-file .staff-overview-progress .credentialing-phase-label {white-space:normal;overflow-wrap:normal;}
+.staff-applicant-file .credential-timeline {gap:0;}
+.staff-applicant-file .staff-overview-identity h1 {overflow-wrap:anywhere;}
+.staff-applicant-file .staff-review-evidence > summary,
+.staff-applicant-file .staff-orientation-essay > summary,
+.staff-applicant-file .staff-note-stage > summary {min-height:44px;}
+@media(max-width:650px) {
+  .staff-applicant-file .staff-requirement-group-toggle {flex-wrap:wrap;gap:8px;}
+  .staff-applicant-file .staff-requirement-group-toggle .staff-requirement-title {flex-basis:100%;}
+  .staff-applicant-file .staff-attention-main strong {font-size:var(--obe-type-body-sm);}
+  .staff-applicant-file .staff-overview-progress {padding:12px 8px;}
 }
