@@ -893,7 +893,7 @@
 }
 .staff-applicant-file .credential-phase .credential-phase-toggle .label {
   color: var(--obe-navy);
-  font-size: 15px;
+  font-size: var(--obe-type-body);
   font-weight: 800;
   letter-spacing: .005em;
   text-transform: none;

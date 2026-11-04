@@ -45,7 +45,7 @@ test("verification state is legible without using a cream card or celebratory co
 });
 
 test("submitted-form evidence and refresh are grouped, not floating apart",()=>{
-  assert.match(timeline,/<summary>View submitted application<\/summary>/);
+  assert.match(timeline,/<summary>View complete submitted application<\/summary>/);
   assert.match(timeline,/className="staff-evidence-toolbar"/);
   assert.match(timeline,/Applicant-submitted answers · read only/);
   assert.match(timeline,/>Refresh answers<\/button>/);

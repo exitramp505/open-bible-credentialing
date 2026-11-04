@@ -616,7 +616,7 @@ export default function ApplicantCredentialingTimeline({
   {materials?.applicationStatus==="submitted"&&externalTask("application","Review the submitted ministerial application. Record verification or any corrections required.")}
   {materials?.applicationStatus==="submitted"?
     <details className="staff-review-evidence">
-      <summary>View submitted application</summary>
+      <summary>View complete submitted application</summary>
       <div className="staff-evidence-toolbar">
         <span>Applicant-submitted answers · read only</span>
         <button className="link" type="button" onClick={()=>void loadMaterials()}>Refresh answers</button>
