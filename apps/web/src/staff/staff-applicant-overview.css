@@ -869,3 +869,231 @@
   .applicant-summary-actions {margin-left:0;justify-content:flex-start;}
   .applicant-summary-actions .staff-file-actions-compact[open] {min-width:100%;}
 }
+
+
+/* Credentialing staff reading workspace, November 2026.
+   The sand-colored page remains outside. White document surfaces and quiet
+   slate section labels form a consistent reading hierarchy inside the file.
+   Completion/attention colors belong to status and thin markers, not whole
+   working panels. Scoped to staff applicant files; applicant-facing styling
+   and the global CMC color tokens are deliberately unchanged. */
+.staff-applicant-file {
+  --staff-work-panel: #ffffff;
+  --staff-work-head: #f3f6f7;
+  --staff-work-soft: #f8fafb;
+  --staff-work-line: #dce3e6;
+}
+.staff-applicant-file .credential-timeline > .credential-phase:not(.focused-phase) {
+  background: var(--staff-work-panel);
+  border-color: var(--staff-work-line);
+  border-radius: 16px;
+  padding: 18px 20px;
+  margin-bottom: 16px;
+  box-shadow: 0 2px 8px rgba(32,50,59,.035);
+}
+.staff-applicant-file .credential-phase .credential-phase-toggle .label {
+  color: var(--obe-navy);
+  font-size: 15px;
+  font-weight: 800;
+  letter-spacing: .005em;
+  text-transform: none;
+  line-height: 1.45;
+}
+.staff-applicant-file .credential-phase .credential-phase-head .muted {
+  color: var(--obe-muted);
+  font-size: var(--obe-type-body-sm);
+  line-height: 1.5;
+}
+.staff-applicant-file .credential-phase-tasks {
+  border-color: var(--staff-work-line);
+  background: var(--staff-work-panel);
+}
+.staff-applicant-file .staff-requirement-group {
+  border-color: var(--staff-work-line);
+}
+.staff-applicant-file .staff-requirement-group:not(.expanded) > .staff-requirement-group-toggle {
+  background: var(--staff-work-soft);
+}
+.staff-applicant-file .staff-requirement-group.expanded > .staff-requirement-group-toggle {
+  background: var(--staff-work-head);
+  border-color: var(--staff-work-line);
+}
+.staff-applicant-file .staff-requirement-group-toggle:hover,
+.staff-applicant-file .staff-requirement-group-toggle:focus-visible {
+  background: #ecf1f3;
+}
+.staff-applicant-file .staff-requirement-group-toggle strong {
+  color: var(--obe-navy);
+  font-size: var(--obe-type-body);
+  font-weight: 750;
+}
+.staff-applicant-file .staff-requirement-group-toggle small {
+  color: var(--obe-muted);
+  font-size: var(--obe-type-caption);
+}
+.staff-applicant-file .staff-requirement-group.expanded > .staff-requirement-group-content,
+.staff-applicant-file .staff-requirement-group-content {
+  background: var(--staff-work-panel);
+  border-color: var(--staff-work-line);
+}
+.staff-applicant-file .credential-task,
+.staff-applicant-file .credential-task.complete,
+.staff-applicant-file .credential-task.attention,
+.staff-applicant-file .credential-task.manual {
+  background: var(--staff-work-panel);
+}
+.staff-applicant-file .credential-task:not(.open) > .credential-task-head {
+  background: var(--staff-work-panel);
+}
+.staff-applicant-file .credential-task:not(.open) > .credential-task-head:hover {
+  background: var(--staff-work-soft);
+}
+.staff-applicant-file .credential-timeline .credential-task.open {
+  box-shadow: inset 3px 0 0 var(--staff-work-line);
+}
+.staff-applicant-file .credential-timeline .credential-task.complete.open {
+  box-shadow: inset 3px 0 0 var(--obe-complete-border);
+}
+.staff-applicant-file .credential-timeline .credential-task.attention.open,
+.staff-applicant-file .credential-timeline .credential-task.active.open {
+  box-shadow: inset 3px 0 0 var(--obe-gold);
+}
+.staff-applicant-file .credential-timeline .credential-task.open > .credential-task-head {
+  background: var(--staff-work-head);
+  border-color: var(--staff-work-line);
+  padding-left: 16px;
+}
+.staff-applicant-file .credential-timeline .credential-task.open > .credential-task-body {
+  background: var(--staff-work-panel);
+  border-color: var(--staff-work-line);
+  padding: 18px 20px 22px;
+  line-height: 1.6;
+}
+.staff-applicant-file .credential-task-copy strong {
+  color: var(--obe-ink);
+  line-height: 1.4;
+}
+.staff-applicant-file .credential-task-copy small {
+  color: var(--obe-muted);
+  font-size: var(--obe-type-caption);
+  font-weight: 550;
+}
+.staff-applicant-file .credential-task-status {
+  font-size: var(--obe-type-label);
+  font-weight: 750;
+}
+.staff-applicant-file .credential-task.complete .credential-task-number {
+  color: #fff;
+}
+.staff-applicant-file .staff-review-evidence {
+  margin-top: 14px;
+  padding-top: 12px;
+  border-color: var(--staff-work-line);
+}
+.staff-applicant-file .staff-review-evidence > summary {
+  display: list-item;
+  min-height: 36px;
+  padding: 8px 0;
+  color: var(--obe-navy);
+  font-size: var(--obe-type-body-sm);
+  font-weight: 750;
+  line-height: 1.45;
+  cursor: pointer;
+}
+.staff-applicant-file .staff-review-evidence > summary:hover {
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+.staff-applicant-file .staff-review-evidence > summary:focus-visible {
+  outline: var(--obe-focus-ring);
+  outline-offset: 3px;
+}
+.staff-applicant-file .staff-evidence-toolbar {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 8px 16px;
+  margin: 2px 0 12px;
+  color: var(--obe-muted);
+  font-size: var(--obe-type-caption);
+}
+.staff-applicant-file .staff-evidence-toolbar .link {
+  color: var(--obe-navy);
+  font-weight: 700;
+  font-size: var(--obe-type-caption);
+}
+.staff-applicant-file .credential-task-body .staff-form-review {
+  margin: 10px 0 0;
+  border-color: var(--staff-work-line);
+  background: var(--staff-work-panel);
+  box-shadow: 0 1px 3px rgba(32,50,59,.025);
+}
+.staff-applicant-file .staff-form-review-head {
+  background: var(--staff-work-head);
+  color: var(--obe-navy);
+  border-bottom: 1px solid var(--staff-work-line);
+}
+.staff-applicant-file .staff-response-section,
+.staff-applicant-file .staff-uploads-kind {
+  background: var(--staff-work-panel);
+  border-color: var(--staff-work-line);
+}
+.staff-applicant-file .staff-response-entry {
+  background: var(--staff-work-soft);
+  border-color: var(--staff-work-line);
+}
+.staff-applicant-file .staff-external-review .staff-external-current {
+  background: var(--staff-work-soft);
+  border-color: var(--staff-work-line);
+  padding: 12px 14px;
+  border-radius: 10px;
+}
+.staff-applicant-file .staff-external-review.is-verified .staff-external-current {
+  background: #f7faf8;
+  border-left: 3px solid var(--obe-complete);
+}
+.staff-applicant-file .staff-external-review.is-verified .staff-external-current strong {
+  color: var(--obe-complete);
+}
+.staff-applicant-file .staff-external-review.is-verified .staff-external-current strong::before {
+  content: "✓";
+  margin-right: 8px;
+}
+.staff-applicant-file .staff-external-review .staff-external-current small {
+  color: var(--obe-muted);
+  line-height: 1.5;
+}
+.staff-applicant-file .staff-external-review .staff-external-current p {
+  color: var(--obe-ink);
+  line-height: 1.55;
+}
+.staff-applicant-file .staff-review-change {
+  min-height: 36px;
+  margin-top: 10px;
+  padding: 7px 12px;
+  background: #fff;
+  font-size: var(--obe-type-caption);
+}
+.staff-applicant-file .staff-attention-row:hover,
+.staff-applicant-file .staff-attention-row:focus-visible {
+  background: var(--staff-work-soft);
+}
+@media (max-width: 650px) {
+  .staff-applicant-file .credential-timeline > .credential-phase:not(.focused-phase) {
+    padding: 12px;
+    border-radius: 12px;
+  }
+  .staff-applicant-file .credential-timeline .credential-task.open > .credential-task-body {
+    padding: 13px 12px 16px;
+  }
+  .staff-applicant-file .credential-timeline .credential-task.open > .credential-task-head {
+    padding-left: 12px;
+  }
+  .staff-applicant-file .staff-review-evidence > summary {
+    min-height: 44px;
+  }
+  .staff-applicant-file .staff-evidence-toolbar {
+    align-items: flex-start;
+  }
+}

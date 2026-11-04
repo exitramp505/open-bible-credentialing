@@ -46,7 +46,7 @@ export default function StaffExternalRequirement({
     } catch(err){setError(err instanceof Error?err.message:"Could not record verification.");}
     finally{setBusy(false);}
   }
-  return <div className="staff-external-review">
+  return <div className={"staff-external-review"+(entry?.status==="verified"?" is-verified":"")}>
     {(!finished||showEditor)&&<p className="muted">{source}</p>}
     <div className="staff-external-current">
       <strong>{externalStatusLabel(entry)}</strong>

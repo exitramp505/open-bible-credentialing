@@ -15,7 +15,7 @@ export function ApplicantFormReview({materials,loading,error}:Props) {
   if(!materials)return <p className="muted">This applicant's submitted form isn't available to your staff role.</p>;
   if(materials.applicationStatus!=="submitted")return <p className="muted">The applicant has not submitted their Ministerial Credentials Application yet.</p>;
   const answers=materials.applicationAnswers||{};
-  return <StaffResponseView title="Application for Ministerial Credentials" meta={stamp(materials.applicationSubmittedAt)}>
+  return <StaffResponseView title="Submitted application" meta={stamp(materials.applicationSubmittedAt)}>
     {MINISTERIAL_APPLICATION_SECTIONS.map((section)=>{
       const fields=section.fields.filter((field)=>visibleApplicationField(field,answers));
       const education=section.key==="education";
