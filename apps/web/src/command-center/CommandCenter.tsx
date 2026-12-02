@@ -2,7 +2,7 @@
 import {useEffect,useRef,useState,type ReactNode} from "react";
 import {Link,Navigate,useNavigate,useParams,useSearchParams} from "react-router-dom";
 import {commandCenterAccess,listApplicants,loadApplicant,updateApplicant,addRequirement,updateRequirement,listSourceReview,confirmSource,ignoreSource,syncJotform,getLaunchConfig,seedInitialPipeline,enrollNewIntake,loadNativeSubmission,loadNativeDocuments,openNativeDocument,type Applicant,type ApplicantWithRequirements,type Requirement,type SourceRecord,type NativeSubmission,type NativeDocument,type ReconciliationCheck} from "./commandCenterApi";
-import {STAGES,STATUSES,WAITING,REQUIREMENT_STATUSES,dashboardSummary,filterApplicants,localDate,progressGroups,isInitialReview,suggestedNextAction,reviewExplanation,initialActionDraft,nextActionPatch,contactPatch,mergeSavedSection,latestApplicantProgress,cardNextAction,pipelineGroups,pipelineCellSymbol} from "./commandCenterModel.js";
+import {STAGES,STATUSES,WAITING,REQUIREMENT_STATUSES,dashboardSummary,filterApplicants,localDate,progressGroups,isInitialReview,suggestedNextAction,reviewExplanation,initialActionDraft,nextActionPatch,contactPatch,mergeSavedSection,latestApplicantProgress,cardNextAction,pipelineGroups,pipelineCellSymbol,progressDescription,progressStatusLabel,requirementPresentation,referenceProgress} from "./commandCenterModel.js";
 import {JOTFORM_FORMS} from "@shared/command-center-jotform.js";
 import {documentInventory} from "@shared/command-center-documents.js";
 import {answerText,sourceSection} from "@shared/command-center-native-records.js";
@@ -31,25 +31,25 @@ function useApplicants(){
 
 const profileUrl=(id:string,key?:string)=>"/staff/applicants/"+id+(key?"?requirement="+encodeURIComponent(key):"");
 const reviewUrl=(id?:string)=>"/staff/applicants?view=review"+(id?"&submission="+encodeURIComponent(id):"");
-function ProgressLegend(){return <div className="cc-legend" aria-label="Requirement status legend"><span><i data-state="verified"/> Complete</span><span><i data-state="received"/> Received / review</span><span><i data-state="missing"/> Outstanding</span><span><i data-state="waived"/> Waived / N/A</span></div>;}
-function ProgressTrack({applicantId,requirements}:{applicantId:string;requirements:Requirement[]}){
+function ProgressLegend(){return <div className="cc-legend" aria-label="Requirement status legend"><span><i data-state="verified"/> Complete</span><span><i data-state="in_progress"/> In progress</span><span><i data-state="received"/> Received / review</span><span><i data-state="missing"/> Outstanding</span><span><i data-state="waived"/> Waived / N/A</span></div>;}
+
+function ProgressTrack({applicantId,requirements,sources=[],onOpen}:{applicantId:string;requirements:Requirement[];sources?:ApplicantWithRequirements["cc_source_records"];onOpen?:(key:string)=>void}){
   if(!requirements?.length)return <p className="cc-progress-empty">Requirements not configured.</p>;
-  const groups=progressGroups(requirements);
+  const groups=progressGroups(requirements,sources);
   return <div className="cc-progress" aria-label="Credentialing requirements">{groups.map(g=><div className="cc-progress-group" key={g.title}><span className="cc-progress-heading">{g.title}</span><div className="cc-progress-items">{g.items.map(item=>{
-    const r=item.requirement;
-    const description=r?label(REQUIREMENT_STATUSES,r.status):"Not configured";
-    const name=r?.label||item.shortLabel;
-    return <Link key={item.key} className="cc-progress-step" data-state={item.status} to={profileUrl(applicantId,r?item.key:undefined)} title={name+" — "+description} aria-label={name+": "+description+". Open applicant requirements."}><span className="cc-progress-segment" aria-hidden="true"/><span className="cc-progress-label">{item.shortLabel}</span></Link>;
+    const name=item.requirement?.label||item.shortLabel,description=progressDescription(item);
+    const contents=<><span className="cc-progress-segment" aria-hidden="true"/><span className="cc-progress-label">{item.shortLabel}</span></>;
+    const accessible={className:"cc-progress-step","data-state":item.status,title:name+" — "+description,"aria-label":name+": "+description+". Open requirement."};
+    return onOpen?<button type="button" key={item.key} {...accessible} onClick={()=>onOpen(item.key)}>{contents}</button>:<Link key={item.key} {...accessible} to={profileUrl(applicantId,item.key)}>{contents}</Link>;
   })}</div></div>)}</div>;
 }
-
 function ApplicantCards({rows}:{rows:ApplicantWithRequirements[]}){
   if(!rows.length)return <div className="cc-empty">No applicants match this view.</div>;
   return <><ProgressLegend/><div className="cc-applicant-list">{rows.map(a=>{
     const action=cardNextAction(a),progress=latestApplicantProgress(a);
     return <article className="cc-applicant-card" key={a.id}>
       <header className="cc-applicant-head"><div><Link to={profileUrl(a.id)} className="cc-applicant-name">{a.full_name}</Link><p>{[a.credential_type,a.district].filter(Boolean).join(" · ")||"Credentialing applicant"}</p></div><div className="cc-card-meta"><Link className="cc-open-file" to={profileUrl(a.id)}>Open file <span aria-hidden="true">›</span></Link>{progress&&<span className="cc-last-progress" title={progress.label}>Last recorded progress <time dateTime={progress.date}>{new Date(progress.date+"T12:00:00Z").toLocaleDateString("en-US",{month:"short",day:"numeric",year:"numeric",timeZone:"UTC"})}</time></span>}</div></header>
-      <ProgressTrack applicantId={a.id} requirements={a.cc_requirements}/>
+      <ProgressTrack applicantId={a.id} requirements={a.cc_requirements} sources={a.cc_source_records}/>
       {action&&<footer className="cc-card-action"><div><span className="cc-action-label">Next step</span><Link to={profileUrl(a.id)}>{action.text}</Link></div><div className="cc-owner">{action.owner&&<span>{action.owner}</span>}{action.followUp&&<small>{action.followUp<=localDate()?"Due "+action.followUp:"Follow up "+action.followUp}</small>}</div></footer>}
     </article>;
   })}</div></>;
@@ -81,9 +81,9 @@ function PipelineMatrix({rows}:{rows:ApplicantWithRequirements[]}){
           const progress=latestApplicantProgress(a);
           return <tr key={a.id}>
             <th scope="row" className="cc-matrix-person"><Link to={profileUrl(a.id)} className="cc-matrix-name">{a.full_name}</Link><div className="cc-matrix-meta">{a.credential_type&&<span>{a.credential_type}</span>}{progress&&<time dateTime={progress.date} title={"Last recorded progress: "+progress.label}>{new Date(progress.date+"T12:00:00Z").toLocaleDateString("en-US",{month:"short",day:"numeric",year:"numeric",timeZone:"UTC"})}</time>}</div></th>
-            {pipelineGroups(a.cc_requirements).flatMap(g=>g.items.map((item,i)=>{
-              const r=item.requirement,name=r?.label||item.shortLabel,description=r?label(REQUIREMENT_STATUSES,r.status):"Not configured";
-              return <td key={item.key} className={i===0?"cc-matrix-cell cc-matrix-boundary":"cc-matrix-cell"}><Link className="cc-matrix-mark" data-state={item.status} to={profileUrl(a.id,r?item.key:undefined)} title={a.full_name+" · "+name+" — "+description} aria-label={a.full_name+": "+name+", "+description+". Open requirement."}><span aria-hidden="true">{pipelineCellSymbol(item.status)}</span></Link></td>;
+            {pipelineGroups(a.cc_requirements,a.cc_source_records).flatMap(g=>g.items.map((item,i)=>{
+              const r=item.requirement,name=r?.label||item.shortLabel,description=progressDescription(item);
+              return <td key={item.key} className={i===0?"cc-matrix-cell cc-matrix-boundary":"cc-matrix-cell"}><Link className="cc-matrix-mark" data-state={item.status} to={profileUrl(a.id,item.key)} title={a.full_name+" · "+name+" — "+description} aria-label={a.full_name+": "+name+", "+description+". Open requirement."}><span aria-hidden="true">{pipelineCellSymbol(item.status)}</span></Link></td>;
             }))}
           </tr>;
         })}</tbody>
@@ -185,9 +185,8 @@ function NativeSubmissionView({source,expanded=false}:{source:SourceRecord;expan
   useEffect(()=>{if(!opened||record!==undefined)return;let alive=true;void loadNativeSubmission(source.id).then(r=>{if(alive)setRecord(r);}).catch(e=>{if(alive)setError(message(e));});return()=>{alive=false;};},[opened,source.id,record]);
   return <details className="cc-native-submission" open={expanded||undefined} onToggle={e=>setOpened(e.currentTarget.open)}><summary><span>{String(source.metadata.form_title||"Submitted form")}</span><small>{String(source.metadata.source_date||"").slice(0,10)}</small></summary>{opened&&<div className="cc-native-answers">{error?<p className="errors">{error}</p>:record===undefined?<p className="muted">Loading imported answers…</p>:record===null?<p className="muted">Submission receipt is linked; its answers have not yet been imported.</p>:record.answers.length===0?<p className="muted">No text answers were recorded.</p>:record.answers.map(a=><div className="cc-native-answer" key={a.id}><strong>{a.question}</strong><p>{answerText(a.answer)}</p></div>)}</div>}</details>;
 }
-function RequirementDisclosure({id,summary,children}:{id:string;summary:ReactNode;children:ReactNode}){
-  const [opened,setOpened]=useState(false);
-  return <details className="cc-file-section" id={id} tabIndex={-1} onToggle={e=>setOpened(e.currentTarget.open)}><summary>{summary}</summary>{opened&&<div className="cc-file-section-body">{children}</div>}</details>;
+function RequirementRow({id,name,status,description,onOpen}:{id:string;name:string;status:string;description:string;onOpen:()=>void}){
+  return <button type="button" id={id} className="cc-file-section cc-requirement-row" onClick={onOpen} aria-haspopup="dialog"><span className="cc-status-dot" data-state={status} aria-hidden="true"/><strong>{name}</strong><span className="cc-file-status">{description}</span><span className="cc-row-chevron" aria-hidden="true">›</span></button>;
 }
 function UploadedDocuments({sources,checks,requirements}:{sources:SourceRecord[];checks:ReconciliationCheck[];requirements:Requirement[]}){
   const inventory=documentInventory(sources),check=checks.find(c=>c.check_key==="jotform_uploads"),status=requirements.find(r=>r.requirement_key==="uploads");
@@ -206,14 +205,14 @@ function UploadedDocuments({sources,checks,requirements}:{sources:SourceRecord[]
     {check&&<p className="cc-document-note">Last checked {new Date(check.checked_at).toLocaleDateString("en-US")}{check.coverage==="partial"?" · Limited source coverage":""}.</p>}
   </div>;
 }
-function ProfileDialog({title,busy,onClose,children}:{title:string;busy:boolean;onClose:()=>void;children:ReactNode}){
+function ProfileDialog({title,busy,onClose,children,wide=false,subtitle,status,footer}:{title:string;busy:boolean;onClose:()=>void;children:ReactNode;wide?:boolean;subtitle?:string;status?:string;footer?:ReactNode}){
  const ref=useRef<HTMLDialogElement>(null);
- useEffect(()=>{const dialog=ref.current;if(dialog&&!dialog.open)dialog.showModal();return()=>{if(dialog?.open)dialog.close();};},[]);
- return <dialog className="cc-profile-dialog" ref={ref} aria-labelledby="cc-profile-dialog-title" onCancel={e=>{e.preventDefault();if(!busy)onClose();}} onClick={e=>{if(e.target===e.currentTarget&&!busy)onClose();}}>
- <div className="cc-dialog-inner"><div className="cc-dialog-heading"><h2 id="cc-profile-dialog-title">{title}</h2><button type="button" className="cc-dialog-close" aria-label="Close dialog" disabled={busy} onClick={onClose}>×</button></div>{children}</div></dialog>;
+ useEffect(()=>{const dialog=ref.current;const previous=document.activeElement instanceof HTMLElement?document.activeElement:null;if(dialog&&!dialog.open)dialog.showModal();return()=>{if(dialog?.open)dialog.close();if(previous?.isConnected)previous.focus({preventScroll:true});};},[]);
+ return <dialog className={"cc-profile-dialog"+(wide?" cc-requirement-dialog":"")} ref={ref} aria-labelledby="cc-profile-dialog-title" onCancel={e=>{e.preventDefault();if(!busy)onClose();}} onClick={e=>{if(e.target===e.currentTarget&&!busy)onClose();}}>
+ <div className="cc-dialog-inner"><div className="cc-dialog-heading"><div className="cc-dialog-title"><h2 id="cc-profile-dialog-title">{title}</h2>{subtitle&&<p>{subtitle}</p>}</div>{status&&<span className="cc-dialog-status"><span className="cc-status-dot" data-state={status}/>{progressStatusLabel({status})}</span>}<button type="button" className="cc-dialog-close" aria-label="Close dialog" disabled={busy} onClick={onClose}>×</button></div>{wide?<div className="cc-requirement-dialog-body">{children}</div>:children}{footer&&<div className="cc-dialog-footer">{footer}</div>}</div></dialog>;
 }
 function Profile(){
-  const {applicantId=""}=useParams();const [params]=useSearchParams();const selectedRequirement=params.get("requirement");
+  const {applicantId=""}=useParams();const [params,setParams]=useSearchParams();const selectedRequirement=params.get("requirement");
   const [data,setData]=useState<Awaited<ReturnType<typeof loadApplicant>>|null>(null),[draft,setDraft]=useState<Applicant|null>(null),[error,setError]=useState(""),[notice,setNotice]=useState(""),[busy,setBusy]=useState(false),[requirement,setRequirement]=useState(""),[saveFeedback,setSaveFeedback]=useState<{section:"action"|"contact";kind:"error"|"success";text:string}|null>(null);
   const [editor,setEditor]=useState<"action"|"contact"|null>(null);
   useEffect(()=>{setEditor(null);},[applicantId]);
@@ -252,16 +251,26 @@ function Profile(){
     setDraft(saved);setEditor(section);
   }
   function field<K extends keyof Applicant>(key:K,value:Applicant[K]){setDraft(d=>d?{...d,[key]:value}:d);}
-  useEffect(()=>{if(!data)return;const target=selectedRequirement?"cc-req-"+selectedRequirement:null;if(!target)return;const timer=window.setTimeout(()=>{const el=document.getElementById(target);if(el instanceof HTMLDetailsElement)el.open=true;el?.scrollIntoView({block:"center",behavior:"instant"});el?.focus({preventScroll:true});},50);return()=>window.clearTimeout(timer);},[data?.applicant.id,selectedRequirement]);
+  function openRequirement(key:string){const next=new URLSearchParams(params);next.set("requirement",key);setParams(next,{replace:true,preventScrollReset:true});}
+  function closeRequirement(){const next=new URLSearchParams(params);next.delete("requirement");setParams(next,{replace:true,preventScrollReset:true});}
+
   if(!draft||!data)return <div className="wrap page-shell"><Link to="/staff/applicants">Back to applicants</Link>{error?<div className="errors">{error}</div>:<p className="muted">Loading applicant…</p>}</div>;
 
   const pending=data.sources.filter(s=>s.match_status==="needs_review"),linked=data.sources.filter(s=>s.match_status==="matched");
-  const orderedKeys=progressGroups(data.requirements).flatMap(g=>g.items.map(i=>i.key));
+  const groups=progressGroups(data.requirements,linked);
+  const orderedKeys=groups.flatMap(g=>g.items.map(i=>i.key));
   const requirements=data.requirements;
   const task=cardNextAction(data.applicant);
+  const extra=requirements.filter(r=>!orderedKeys.includes(r.requirement_key));
+  const otherSources=linked.filter(s=>!orderedKeys.includes(sourceSection(s.metadata.kind)));
+  const activeItem=groups.flatMap(g=>g.items).find(i=>i.key===selectedRequirement)||extra.filter(r=>r.requirement_key===selectedRequirement).map(r=>({key:r.requirement_key,shortLabel:r.label,requirement:r,...requirementPresentation(r,linked)}))[0];
+  const activeSource=otherSources.find(s=>"source:"+s.id===selectedRequirement);
+  const activeRecord=activeItem?.requirement;
+  const activeSources=activeItem?linked.filter(s=>sourceSection(s.metadata.kind)===activeItem.key):[];
+  const refs=activeItem?.key==="references"?referenceProgress(linked):null;
   return <div className="wrap wide page-shell page-workspace cc-page cc-profile"><Link to="/staff/applicants" className="back-link">← Applicants</Link><header className="cc-header cc-profile-heading"><div><div className="cc-profile-name"><h1>{data.applicant.full_name}</h1><button type="button" className="cc-contact-icon" aria-label="Edit contact information, credentials and notes" title="Contact information and notes" onClick={()=>openEditor("contact")}><svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.7" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><rect x="3" y="5" width="18" height="14" rx="2"/><circle cx="9" cy="10" r="2"/><path d="M5.5 16c.5-2 2-3 3.5-3s3 1 3.5 3M15 9h3M15 13h3"/></svg></button></div><p className="cc-subtitle">{[data.applicant.credential_type,label(STATUSES,data.applicant.status),label(STAGES,data.applicant.stage)].filter(Boolean).join(" · ")}</p></div><button type="button" className="btn btn-secondary cc-add-task" onClick={()=>openEditor("action")}>{task?"Edit task":"+ Add task"}</button></header>
   {error&&<div className="errors" role="alert">{error}</div>}{notice&&<p className="ok" role="status">{notice}</p>}
-  <section className="card cc-panel cc-profile-progress"><ProgressLegend/><ProgressTrack applicantId={applicantId} requirements={data.requirements}/></section>
+  <section className="card cc-panel cc-profile-progress"><ProgressLegend/><ProgressTrack applicantId={applicantId} requirements={data.requirements} sources={linked} onOpen={openRequirement}/></section>
   {task&&<div className="cc-profile-task"><div><strong>{task.text}</strong><span>{[task.owner,data.applicant.assigned_to,task.followUp?"Follow up "+task.followUp:null].filter(Boolean).join(" · ")}</span></div><button type="button" className="cc-task-edit" onClick={()=>openEditor("action")}>Manage task ›</button></div>}
   {editor==="action"&&<ProfileDialog title={task?"Edit task":"Add task"} busy={busy} onClose={()=>setEditor(null)}><form className="cc-form" onSubmit={e=>{e.preventDefault();void saveSection("action");}}>
     <div className="cc-fields cc-dialog-fields">
@@ -284,15 +293,14 @@ function Profile(){
     </div><label>Staff notes<textarea rows={4} value={draft.notes} onChange={e=>field("notes",e.target.value)}/></label><div className="cc-actions"><button type="submit" className="btn btn-primary" disabled={busy}>{busy?"Saving…" :"Save contact details"}</button><button type="button" className="btn btn-ghost" disabled={busy} onClick={()=>setEditor(null)}>Cancel</button></div>{saveFeedback?.section==="contact"&&<p className={"cc-save-feedback "+(saveFeedback.kind==="error"?"errors":"ok")} role={saveFeedback.kind==="error"?"alert":"status"}>{saveFeedback.text}</p>}</form></ProfileDialog>}
   {pending.length>0&&<section className="card cc-panel"><h2>Confirm submitted forms</h2><p className="cc-subtitle">These submissions need an identity check before they can be linked.</p>{pending.map(s=><Link key={s.id} className="cc-work-item" to={reviewUrl(s.id)}><div><strong>{String(s.metadata.form_title||"Jotform")}</strong><span>{String(s.metadata.applicant_name||"Applicant")}</span></div><span>Verify identity ›</span></Link>)}</section>}
 
+
   <section id="cc-requirements" className="cc-requirement-sections" aria-label="Credentialing file">
-    {progressGroups(requirements).map(group=><div className="cc-file-group" key={group.title}><h2>{group.title}</h2>{group.items.map(item=>{
-      const r=item.requirement,sectionSources=linked.filter(s=>sourceSection(s.metadata.kind)===item.key);
-      return <RequirementDisclosure id={"cc-req-"+item.key} key={item.key} summary={<><span className="cc-status-dot" data-state={item.status} aria-hidden="true"/><strong>{r?.label||item.shortLabel}</strong><span className="cc-file-status">{r?label(REQUIREMENT_STATUSES,r.status):"Not configured"}</span></>}>
-          {item.key==="uploads"?<UploadedDocuments sources={data.sources} checks={data.checks} requirements={data.requirements}/>:sectionSources.length?sectionSources.map(s=><NativeSubmissionView key={s.id} source={s} expanded={sectionSources.length===1}/>):<p className="muted">No imported submission for this section.</p>}
-          {r&&<div className="cc-file-status-edit"><label>Requirement status<select aria-label={r.label+" status"} value={r.status} disabled={busy} onChange={e=>void perform(()=>updateRequirement(r.id,e.target.value),"Requirement updated.")}><Choices labels={REQUIREMENT_STATUSES}/></select></label>{r.evidence_note&&<small>{r.evidence_note}</small>}</div>}
-      </RequirementDisclosure>;
-    })}</div>)}
-    {(()=>{const extra=requirements.filter(r=>!orderedKeys.includes(r.requirement_key)),otherSources=linked.filter(s=>!orderedKeys.includes(sourceSection(s.metadata.kind)));return extra.length||otherSources.length?<div className="cc-file-group"><h2>Additional records</h2>{otherSources.map(s=><NativeSubmissionView key={s.id} source={s}/>)}{extra.map(r=><details className="cc-file-section" id={"cc-req-"+r.requirement_key} key={r.id}><summary><span className="cc-status-dot" data-state={r.status}/><strong>{r.label}</strong><span className="cc-file-status">{label(REQUIREMENT_STATUSES,r.status)}</span></summary><div className="cc-file-section-body"><select aria-label={r.label+" status"} value={r.status} disabled={busy} onChange={e=>void perform(()=>updateRequirement(r.id,e.target.value),"Requirement updated.")}><Choices labels={REQUIREMENT_STATUSES}/></select>{r.evidence_note&&<small>{r.evidence_note}</small>}</div></details>)}</div>:null;})()}
+    {groups.map(group=><div className="cc-file-group" key={group.title}><h2>{group.title}</h2>{group.items.map(item=><RequirementRow key={item.key} id={"cc-req-"+item.key} name={item.requirement?.label||item.shortLabel} status={item.status} description={progressDescription(item)} onOpen={()=>openRequirement(item.key)}/>)}</div>)}
+    {(extra.length>0||otherSources.length>0)&&<div className="cc-file-group"><h2>Additional records</h2>{otherSources.map(s=><RequirementRow key={s.id} id={"cc-source-"+s.id} name={String(s.metadata.form_title||"Submitted form")} status="received" description={String(s.metadata.source_date||"").slice(0,10)||"Received"} onOpen={()=>openRequirement("source:"+s.id)}/>)}{extra.map(r=>{const item=requirementPresentation(r,linked);return <RequirementRow key={r.id} id={"cc-req-"+r.requirement_key} name={r.label} status={item.status} description={progressDescription(item)} onOpen={()=>openRequirement(r.requirement_key)}/>;})}</div>}
+    {(activeItem||activeSource)&&!editor&&<ProfileDialog key={selectedRequirement||"record"} wide title={activeItem?(activeRecord?.label||activeItem.shortLabel):String(activeSource?.metadata.form_title||"Submitted form")} subtitle={data.applicant.full_name} status={activeItem?.status} busy={busy} onClose={closeRequirement} footer={activeRecord?<div className="cc-file-status-edit"><label>Requirement status<select aria-label={activeRecord.label+" status"} value={activeRecord.status} disabled={busy} onChange={e=>void perform(()=>updateRequirement(activeRecord.id,e.target.value),"Requirement updated.")}><Choices labels={REQUIREMENT_STATUSES}/></select></label>{activeRecord.evidence_note&&<small>{activeRecord.evidence_note}</small>}{error&&<p role="alert" className="errors">{error}</p>}</div>:undefined}>
+      {refs&&(refs.received>0||refs.requested)&&<div className="cc-modal-progress"><strong>{refs.received} reference response{refs.received===1?"":"s"} received</strong><small>{refs.requested?"Reference request on file. ":""}Receipt counts are not an eligibility decision.</small></div>}
+      {activeItem?.key==="uploads"?<UploadedDocuments sources={data.sources} checks={data.checks} requirements={data.requirements}/>:activeSource?<NativeSubmissionView source={activeSource} expanded/>:activeSources.length?activeSources.map(s=><NativeSubmissionView key={s.id} source={s} expanded={activeSources.length===1}/>):<p className="muted">No imported submission for this section.</p>}
+    </ProfileDialog>}
     <details className="cc-add-requirement"><summary>Add another requirement</summary><form className="cc-actions" onSubmit={e=>{e.preventDefault();if(requirement.trim())void perform(async()=>{await addRequirement(applicantId,requirement);setRequirement("");},"Requirement added.");}}><input required aria-label="Requirement name" placeholder="Requirement name" value={requirement} onChange={e=>setRequirement(e.target.value)}/><button className="btn btn-secondary" disabled={busy||!requirement.trim()}>Add</button></form></details>
   </section>
   <details className="card cc-panel"><summary>Activity history</summary>{data.activity.map(a=><div className="cc-stat-line" key={a.id}><span>{a.event_type.replace("cc_applicants.","Applicant ").replace("cc_requirements.","Requirement ")}</span><small>{new Date(a.created_at).toLocaleString()}</small></div>)}</details>

@@ -35,11 +35,47 @@ export const PROGRESS_GROUPS = [
   {title:"Decisions",items:[["board_vote","Board"],["national_committee","National"]]}
 ];
 export const isInitialReview = applicant => applicant.next_action === "Review imported pipeline record";
-export function progressGroups(requirements) {
+/** Partial progress is a presentation derived from real matched source records.
+ * Never overwrite staff completion/waiver decisions or count a request as a response.
+ * Response counts are submissions, not automatically distinct or eligible referees. */
+const RESPONSE_KINDS=new Set(["reference_pastor","reference_employer","reference_individual_1","reference_individual_2","reference_denomination"]);
+export function referenceProgress(sources=[]){
+ const matched=sources.filter(s=>s.match_status==="matched");
+ const responses=new Set();
+ let requested=false;
+ for(const s of matched){
+  const kind=s.metadata?.kind;
+  if(kind==="reference_request"){requested=true;continue;}
+  if(!RESPONSE_KINDS.has(kind))continue;
+  const id=s.metadata?.original_jotform_submission_id||s.external_record_id||s.id;
+  if(id)responses.add(String(id));
+ }
+ return {requested,received:responses.size};
+}
+export function requirementPresentation(row,sources=[]){
+ if(!row)return {status:"unknown",detail:""};
+ const status=row.status,key=row.requirement_key;
+ if(closedRequirement(status))return {status,detail:""};
+ if(key==="references"){
+  const p=referenceProgress(sources);
+  const detail=p.received?p.received+" reference response"+(p.received===1?"":"s")+" received":p.requested?"References requested":"";
+  return {status:status==="missing"&&detail?"in_progress":status,detail};
+ }
+ if(key==="uploads"){
+  const categories=new Set(sources.filter(s=>s.match_status==="matched"&&s.metadata?.kind==="uploads").flatMap(s=>Array.isArray(s.metadata.documents)?s.metadata.documents.filter(d=>d&&d.url&&["photos","resume","transcripts","immigration"].includes(d.category)).map(d=>d.category):[]));
+  const detail=categories.size?categories.size+" document categor"+(categories.size===1?"y":"ies")+" located":"";
+  const partial=categories.size>0&&(!categories.has("photos")||!categories.has("resume"));
+  return {status:(status==="missing"&&categories.size>0)||(status==="received"&&partial&&row.source!=="Staff")?"in_progress":status,detail};
+ }
+ return {status,detail:""};
+}
+export const progressStatusLabel=item=>item.status==="in_progress"?"In progress":REQUIREMENT_STATUSES[item.status]||"Not configured";
+export function progressDescription(item){return [progressStatusLabel(item),item.detail].filter(Boolean).join(" · ");}
+export function progressGroups(requirements,sources=[]) {
   const byKey=new Map((requirements||[]).map(r=>[r.requirement_key,r]));
   return PROGRESS_GROUPS.map(group=>({title:group.title,items:group.items.map(([key,shortLabel])=>{
     const row=byKey.get(key);
-    return {key,shortLabel,requirement:row||null,status:row?.status||"unknown"};
+    return {key,shortLabel,requirement:row||null,...requirementPresentation(row,sources)};
   })}));
 }
 export function suggestedNextAction(requirements) {
@@ -138,9 +174,9 @@ export function cardNextAction(applicant){
 
 /** Same requirement order and statuses as the cards, with compact cell labels. */
 const compactLabels={getting_acquainted:"Acquainted",application_fee:"Fee",uniquely_you:"Uniquely You",background_check:"Background",interview_requested:"Requested",interview_date:"Interview",national_committee:"National"};
-export function pipelineGroups(requirements){
-  return progressGroups(requirements).map(group=>({...group,items:group.items.map(item=>({...item,heading:compactLabels[item.key]||item.shortLabel}))}));
+export function pipelineGroups(requirements,sources=[]){
+  return progressGroups(requirements,sources).map(group=>({...group,items:group.items.map(item=>({...item,heading:compactLabels[item.key]||item.shortLabel}))}));
 }
 export function pipelineCellSymbol(status){
-  return ({verified:"✓",received:"•",missing:"–",waived:"N/A",not_applicable:"N/A",unknown:"?"})[status]||"?";
+  return ({verified:"✓",received:"•",in_progress:"◐",missing:"–",waived:"N/A",not_applicable:"N/A",unknown:"?"})[status]||"?";
 }
