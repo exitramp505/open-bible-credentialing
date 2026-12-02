@@ -265,3 +265,37 @@ test("native records load only when a requirement is opened; scheduled sync is s
  assert.match(job,/scanJotform\(database\(\),form\)/);
  assert.match(job,/process.env.JOTFORM_API_KEY/);
 });
+
+import {driveFolderName,uniqueDriveFolder,matchDriveDocuments,eligibleDriveSource,DRIVE_FOLDER_MIME} from "../packages/shared/command-center-drive.js";
+test("Drive bridge requires an active matched East upload source and excludes test",()=>{
+ const source={source_system:"jotform",external_form_id:UPLOAD_FORM_ID,external_record_id:"123",applicant_id:"a",match_status:"matched",metadata:{region:"East"},cc_applicants:{status:"active"}};
+ assert.equal(driveFolderName(source),"123East");
+ assert.equal(eligibleDriveSource({...source,external_record_id:"6720474255122150301"}),false);
+ assert.equal(eligibleDriveSource({...source,cc_applicants:{status:"archived"}}),false);
+ assert.equal(eligibleDriveSource({...source,metadata:{region:"West"}}),false);
+ assert.equal(eligibleDriveSource({...source,match_status:"needs_review"}),false);
+ const f={id:"folder-id",name:"123East",mimeType:DRIVE_FOLDER_MIME};
+ assert.equal(uniqueDriveFolder(source,[f]).id,f.id);
+ assert.equal(uniqueDriveFolder(source,[f,{...f,id:"duplicate"}]),null);
+ assert.equal(uniqueDriveFolder(source,[{...f,name:"123West"}]),null);
+});
+test("Drive bridge matches only unique original uploaded filenames, not generated summaries",()=>{
+ const source={source_system:"jotform",external_form_id:UPLOAD_FORM_ID,external_record_id:"123",applicant_id:"a",match_status:"matched",metadata:{region:"East",documents:[{category:"resume",url:"https://www.jotform.com/uploads/OpenBibleChurches/"+UPLOAD_FORM_ID+"/123/resume.pdf"}]},cc_applicants:{status:"active"},cc_native_documents:[]};
+ const folder={name:"123East",id:"folder-id",mimeType:DRIVE_FOLDER_MIME};
+ const file={id:"file-id",name:"resume.pdf",mimeType:"application/pdf",size:"1024",capabilities:{canDownload:true},md5Checksum:"abc"};
+ const summary={...file,id:"summary-id",name:"Applicant-East.pdf"};
+ assert.deepEqual(matchDriveDocuments(source,folder,[file,summary]).map(x=>[x.category,x.filename,x.driveId]),[["resume","resume.pdf","file-id"]]);
+ assert.equal(matchDriveDocuments(source,folder,[file,{...file,id:"dup"}]).length,0);
+ assert.equal(matchDriveDocuments(source,folder,[{...file,size:"999999999"}]).length,0);
+ assert.equal(matchDriveDocuments(source,folder,[{...file,capabilities:{canDownload:false}}]).length,0);
+ assert.equal(matchDriveDocuments({...source,cc_native_documents:[{category:"resume",filename:"resume.pdf"}]},folder,[file]).length,0);
+});
+test("Drive job uses private storage and writes document records only after byte upload",()=>{
+ const server=read("netlify/lib/cc-drive.js"),job=read("netlify/functions/jobs-cc-drive-sync.js"),config=read("netlify.toml");
+ assert.match(server,/drive\.readonly/);
+ assert.match(server,/bucket\.public!==false/);
+ assert.match(server,/downloadDriveFile\(token,file\)/);
+ assert.ok(server.indexOf(".upload(storagePath,bytes")<server.indexOf('.from("cc_native_documents").upsert'));
+ assert.match(job,/CC_DRIVE_SERVICE_ACCOUNT_JSON/);
+ assert.match(config,/\[functions\."jobs-cc-drive-sync"\]/);
+});
