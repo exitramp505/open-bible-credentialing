@@ -1,4 +1,6 @@
 
+import {extractUploadDocuments,matchUploadApplicant} from "./command-center-documents.js";
+
 /** Explicit allowlist: verified current numbered forms, not legacy unnumbered versions. */
 export const JOTFORM_FORMS=Object.freeze([
  {id:"90424467685163",title:"1.0 Getting Acquainted",kind:"intake",name:"Name",email:"Email",region:"Please select your region according to the image above:"},
@@ -44,7 +46,7 @@ export function extractSubmission(form,submission){
   const email=findAnswer(submission.answers,form.email).toLowerCase();
   if(email&&!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email))return null;
   return {region,external_form_id:form.id,external_record_id:String(submission.id),source_created_at:null,
-    metadata:{form_title:form.title,kind:form.kind,applicant_name:findAnswer(submission.answers,form.name),applicant_email:/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)?email:"",source_date:text(submission.created_at).slice(0,19),region:"East"}};
+    metadata:{form_title:form.title,kind:form.kind,applicant_name:findAnswer(submission.answers,form.name),applicant_email:/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)?email:"",source_date:text(submission.created_at).slice(0,19),region:"East",...(form.kind==="uploads"?{documents:extractUploadDocuments(submission.answers,String(submission.id))}:{})}};
 }
 
 /** Match current applicants only. Unknown historical submissions are discarded.
@@ -79,8 +81,9 @@ export function selectEligibleSubmissions(form,submissions,applicants,intakeStar
     if(!row)continue;
     if(row.region==="unclassified"){unclassified++;continue;}
     if(row.region!=="east")continue;
-    const match=matchApplicant(row.metadata,applicants)||(eligibleNewIntake(form,row,applicants,intakeStartDate)?{applicant_id:null,match_status:"new_intake"}:null);
+    const match=(form.kind==="uploads"?matchUploadApplicant(row.metadata,applicants):matchApplicant(row.metadata,applicants))||(eligibleNewIntake(form,row,applicants,intakeStartDate)?{applicant_id:null,match_status:"new_intake"}:null);
     if(!match)continue;
+    if(form.kind==="uploads"&&!row.metadata.documents?.length)continue;
     const {region,...record}=row;
     records.push({...record,source_system:"jotform",...match});
   }

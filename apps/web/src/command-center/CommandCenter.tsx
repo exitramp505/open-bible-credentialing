@@ -1,9 +1,10 @@
 
 import {useEffect,useState,type ReactNode} from "react";
 import {Link,Navigate,useNavigate,useParams,useSearchParams} from "react-router-dom";
-import {commandCenterAccess,listApplicants,loadApplicant,updateApplicant,addRequirement,updateRequirement,listSourceReview,confirmSource,ignoreSource,syncJotform,getLaunchConfig,seedInitialPipeline,enrollNewIntake,type Applicant,type ApplicantWithRequirements,type Requirement,type SourceRecord} from "./commandCenterApi";
+import {commandCenterAccess,listApplicants,loadApplicant,updateApplicant,addRequirement,updateRequirement,listSourceReview,confirmSource,ignoreSource,syncJotform,getLaunchConfig,seedInitialPipeline,enrollNewIntake,type Applicant,type ApplicantWithRequirements,type Requirement,type SourceRecord,type ReconciliationCheck} from "./commandCenterApi";
 import {STAGES,STATUSES,WAITING,REQUIREMENT_STATUSES,dashboardSummary,filterApplicants,localDate,progressGroups,isInitialReview,suggestedNextAction,reviewExplanation,initialActionDraft,nextActionPatch,contactPatch,mergeSavedSection,latestApplicantProgress,cardNextAction,pipelineGroups,pipelineCellSymbol} from "./commandCenterModel.js";
 import {JOTFORM_FORMS} from "@shared/command-center-jotform.js";
+import {documentInventory} from "@shared/command-center-documents.js";
 import {parseTabular,parseActiveRoster} from "@shared/command-center-pipeline.js";
 import "./command-center.css";
 
@@ -104,15 +105,15 @@ function Dashboard(){
   useEffect(()=>{let alive=true;void listSourceReview().then(r=>{if(alive)setSources(r);}).catch(()=>{if(alive)setSourceError(true);});return()=>{alive=false;};},[]);
   useEffect(()=>{let alive=true;void getLaunchConfig().then(r=>{if(alive)setLaunch(r);}).catch(()=>{if(alive)setLaunchError(true);});return()=>{alive=false;};},[]);
   const today=localDate(),attention=dashboardSummary(rows,today).attention as ApplicantWithRequirements[];
-  const initial=attention.filter(a=>isInitialReview(a)),work=attention.filter(a=>!isInitialReview(a));
+  const work=attention.filter(a=>!isInitialReview(a));
   return <div className="wrap wide page-shell page-workspace cc-page">
     <header className="cc-header"><div><h1>Credentialing overview</h1><p className="cc-subtitle">{pipeline?"Applicant progress at a glance.":"Your next steps, in one place."}</p></div><div className="cc-actions"><ViewSwitch pipeline={pipeline} onChange={setPipeline} defaultLabel="Work queue"/><Link className="btn btn-secondary" to="/staff/applicants">View applicants</Link></div></header>
     {error?<div className="errors" role="alert">{error}</div>:loading?<p className="muted">Loading credentialing work…</p>:pipeline?<DashboardPipeline rows={rows}/>:<>
       {launchError?<div className="errors">Initial import status could not load.</div>:launch===undefined?<p className="muted">Checking initial setup…</p>:launch===null?<section className="card cc-panel"><h2>Import existing applicants</h2><p className="muted">One-time import of active East applicants from the pipeline spreadsheet.</p><Link className="btn btn-primary cc-start" to="/staff/applicants?view=import">Initial pipeline import</Link></section>:null}
       {work.length>0&&<section className="card cc-panel"><h2>Needs your attention</h2><div className="cc-work-list">{work.map(a=><Link key={a.id} className="cc-work-item" to={profileUrl(a.id)}><div><strong>{a.full_name}</strong><span>{a.next_action||"Set next action"}</span>{a.assigned_to&&<small>{a.assigned_to}</small>}</div><div className="cc-work-reason">{a.follow_up_on&&a.follow_up_on<=today?<span className="cc-due">{a.follow_up_on===today?"Due today":"Overdue · "+a.follow_up_on}</span>:<span>{a.waiting_on==="ready"?"Ready to advance":"Staff action needed"}</span>}<small>{label(STAGES,a.stage)}</small></div><span className="cc-chevron" aria-hidden="true">›</span></Link>)}</div></section>}
       {sourceError?<section className="card cc-panel cc-section-head"><div><h2>Submission review unavailable</h2><p className="muted">Open submissions to retry.</p></div><Link className="btn btn-secondary" to={reviewUrl()}>Open submissions</Link></section>:sources&&sources.length>0?<section className="card cc-panel"><div className="cc-section-head"><div><h2>Confirm submissions</h2><p className="cc-subtitle">Check which applicant each form belongs to.</p></div><Link to={reviewUrl()}>View all</Link></div>{sources.slice(0,5).map(s=><Link key={s.id} className="cc-work-item" to={reviewUrl(s.id)}><div><strong>{s.cc_applicants?.full_name||String(s.metadata.applicant_name||"Applicant")}</strong><span>{String(s.metadata.form_title||"Jotform submission")}</span></div><span className="cc-work-reason">{s.match_status==="new_intake"?"Decide on intake":"Verify identity"}</span><span className="cc-chevron" aria-hidden="true">›</span></Link>)}</section>:null}
-      {initial.length>0&&<section className="card cc-panel"><div className="cc-section-head"><div><h2>Set next steps for imported files</h2><p className="cc-subtitle">One-time check of the existing applicants' progress. Save a next action to finish each check.</p></div><Link to="/staff/applicants?initial=1">View all</Link></div>{initial.slice(0,5).map(a=><Link key={a.id} className="cc-work-item" to={profileUrl(a.id)+"?task=initial"}><div><strong>{a.full_name}</strong><span>Suggested: {suggestedNextAction(a.cc_requirements)}</span></div><span className="cc-work-reason">Set next action</span><span className="cc-chevron" aria-hidden="true">›</span></Link>)}</section>}
-      {launch&&work.length===0&&initial.length===0&&sources?.length===0&&!sourceError&&<section className="card cc-panel"><h2>You're caught up</h2><p className="muted">No staff actions, follow-ups or submission confirmations are due.</p></section>}
+
+      {launch&&work.length===0&&sources?.length===0&&!sourceError&&<section className="card cc-panel"><h2>You're caught up</h2><p className="muted">No saved staff actions or submission confirmations are due. Source checks are tracked separately in applicant files.</p></section>}
     </>}
   </div>;
 }
@@ -175,6 +176,22 @@ function Review(){
   <details className="card cc-panel cc-sync-panel"><summary>Retrieve additional Jotform submissions</summary><p className="muted">Scan only the current numbered East forms. Unknown historical inquiries and other regions are excluded.</p><form className="cc-filters" onSubmit={e=>{e.preventDefault();void perform(async()=>{const r=await syncJotform(formId,since);setNotice(r.inserted?"New eligible submissions retrieved.":"No new eligible submissions.");if(r.unclassified)setNotice(n=>n+" Some submissions had an unrecognized region and were excluded.");});}}><label>Form<select value={formId} onChange={e=>setFormId(e.target.value)}>{JOTFORM_FORMS.map(f=><option key={f.id} value={f.id}>{f.title}</option>)}</select></label><label>Optional historical cutoff<input type="date" value={since} max={localDate()} onChange={e=>setSince(e.target.value)}/></label><button className="btn btn-secondary" disabled={busy}>Scan form</button></form></details>
   </div>;
 }
+
+function UploadedDocuments({sources,checks,requirements}:{sources:SourceRecord[];checks:ReconciliationCheck[];requirements:Requirement[]}){
+  const inventory=documentInventory(sources),check=checks.find(c=>c.check_key==="jotform_uploads");
+  const uploadStatus=requirements.find(r=>r.requirement_key==="uploads");
+  const dated=check?new Date(check.checked_at).toLocaleDateString("en-US",{month:"short",day:"numeric",year:"numeric"}):null;
+  return <section id="cc-documents" className="card cc-panel cc-documents" tabIndex={-1}>
+    <div className="cc-section-head"><div><h2>Uploaded documents</h2><p className="cc-subtitle">{check?("Jotform checked "+dated+(check.coverage==="partial"?" · Limited search":"")):"Jotform check not yet recorded"}</p></div></div>
+    {uploadStatus?.status==="verified"&&<p className="cc-document-note">Uploads were previously marked complete. The files below are those located in Jotform; other documents may have been received separately.</p>}
+    {inventory.groups.map(group=><div className="cc-document-group" key={group.key}><div className="cc-document-heading"><strong>{group.label}</strong>{group.files.length>0&&<span className="cc-document-received">Received</span>}</div>
+      {group.files.length===0?<p className="cc-document-empty">{check?"No file located in Jotform":"No linked file yet"}</p>:group.files.map(file=><div className="cc-document-row" key={file.url}><div className="cc-document-file"><span className="cc-document-icon" aria-hidden="true">↗</span><div><strong>{file.filename}</strong>{file.submitted&&<small>Submitted {String(file.submitted).slice(0,10)}</small>}</div></div><a className="btn btn-secondary" href={file.url} target="_blank" rel="noopener noreferrer">View file</a></div>)}
+    </div>)}
+    {inventory.uncatalogued>0&&<p className="cc-document-note">Some linked upload submissions have not been indexed yet.</p>}
+    {check?.coverage==="partial"&&<p className="cc-document-note">This search may not include every submission or emailed file. No file located does not mean the requirement is definitively missing.</p>}
+  </section>;
+}
+
 function Profile(){
   const {applicantId=""}=useParams();const [params]=useSearchParams();const selectedRequirement=params.get("requirement"),initialTask=params.get("task")==="initial";
   const [data,setData]=useState<Awaited<ReturnType<typeof loadApplicant>>|null>(null),[draft,setDraft]=useState<Applicant|null>(null),[error,setError]=useState(""),[notice,setNotice]=useState(""),[busy,setBusy]=useState(false),[requirement,setRequirement]=useState(""),[saveFeedback,setSaveFeedback]=useState<{section:"action"|"contact";kind:"error"|"success";text:string}|null>(null);
@@ -184,31 +201,31 @@ function Profile(){
     if(!draft||!data||busy)return;
     setSaveFeedback(null);setError("");setNotice("");
     const patch=section==="action"?nextActionPatch(draft):contactPatch(draft);
-    if(!patch){setSaveFeedback({section,kind:"error",text:section==="action"?"Enter a next action or use the suggested action before saving.":"Enter the applicant's name before saving."});document.getElementById(section==="action"?"cc-next-action-input":"cc-contact-name")?.focus();return;}
+    if(!patch){setSaveFeedback({section,kind:"error",text:section==="action"?"Enter a next action before saving.":"Enter the applicant's name before saving."});document.getElementById(section==="action"?"cc-next-action-input":"cc-contact-name")?.focus();return;}
     setBusy(true);
     try{
       await updateApplicant(draft.id,patch,draft.updated_at);
       const saved=await loadApplicant(applicantId);
       setData(saved);
       setDraft(previous=>previous?mergeSavedSection(previous,saved.applicant,section):previous);
-      setSaveFeedback({section,kind:"success",text:section==="contact"?"Contact details saved.":isInitialReview(data.applicant)?"Initial file check complete. Next action saved.":"Next action saved."});
+      setSaveFeedback({section,kind:"success",text:section==="contact"?"Contact details saved.":"Next action saved."});
     }catch(e){setSaveFeedback({section,kind:"error",text:message(e)});}
     finally{setBusy(false);}
   }
   function field<K extends keyof Applicant>(key:K,value:Applicant[K]){setDraft(d=>d?{...d,[key]:value}:d);}
-  useEffect(()=>{if(!data)return;const target=selectedRequirement?"cc-req-"+selectedRequirement:initialTask?"cc-next-action":null;if(!target)return;const timer=window.setTimeout(()=>{const el=document.getElementById(target);el?.scrollIntoView({block:"center",behavior:"instant"});el?.focus({preventScroll:true});},50);return()=>window.clearTimeout(timer);},[data?.applicant.id,selectedRequirement,initialTask]);
+  useEffect(()=>{if(!data)return;const target=selectedRequirement==="uploads"?"cc-documents":selectedRequirement?"cc-req-"+selectedRequirement:initialTask?"cc-next-action":null;if(!target)return;const timer=window.setTimeout(()=>{const el=document.getElementById(target);el?.scrollIntoView({block:"center",behavior:"instant"});el?.focus({preventScroll:true});},50);return()=>window.clearTimeout(timer);},[data?.applicant.id,selectedRequirement,initialTask]);
   if(!draft||!data)return <div className="wrap page-shell"><Link to="/staff/applicants">Back to applicants</Link>{error?<div className="errors">{error}</div>:<p className="muted">Loading applicant…</p>}</div>;
 
-  const initial=isInitialReview(data.applicant),pending=data.sources.filter(s=>s.match_status==="needs_review"),linked=data.sources.filter(s=>s.match_status==="matched");
+  const pending=data.sources.filter(s=>s.match_status==="needs_review"),linked=data.sources.filter(s=>s.match_status==="matched");
   const orderedKeys=progressGroups(data.requirements).flatMap(g=>g.items.map(i=>i.key));
   const rank=(r:Requirement)=>{const index=orderedKeys.indexOf(r.requirement_key);return index<0?999:index;};
   const requirements=[...data.requirements].sort((a,b)=>rank(a)-rank(b));
   return <div className="wrap wide page-shell page-workspace cc-page cc-profile"><Link to="/staff/applicants" className="back-link">← Applicants</Link><header className="cc-header"><div><h1>{data.applicant.full_name}</h1><p className="cc-subtitle">{[data.applicant.credential_type,label(STATUSES,data.applicant.status),label(STAGES,data.applicant.stage)].filter(Boolean).join(" · ")}</p></div></header>
   {error&&<div className="errors" role="alert">{error}</div>}{notice&&<p className="ok" role="status">{notice}</p>}
   <section className="card cc-panel cc-profile-progress"><ProgressLegend/><ProgressTrack applicantId={applicantId} requirements={data.requirements}/></section>
-  <form id="cc-next-action" tabIndex={-1} className="card cc-panel cc-form cc-next-panel" onSubmit={e=>{e.preventDefault();void saveSection("action");}}>
-    <div><h2>{initial?"Initial file check":"Next action"}</h2>{initial?<p className="cc-subtitle">Check the imported requirements below. Correct anything that is inaccurate, then choose who has the next step and what they need to do. Saving a next action completes this one-time check.</p>:<p className="cc-subtitle">Set the next task and who is responsible.</p>}</div>
-    {initial&&<div className="cc-initial-suggestion"><div><span className="cc-action-label">Suggested starting point</span><strong>{suggestedNextAction(data.requirements)}</strong><small>The suggested action is filled in below. Edit it if needed before saving.</small></div><button type="button" className="btn btn-secondary" onClick={()=>{field("next_action",suggestedNextAction(data.requirements));setSaveFeedback(null);document.getElementById("cc-next-action-input")?.focus();}}>Use suggestion</button></div>}
+  <UploadedDocuments sources={data.sources} checks={data.checks} requirements={data.requirements}/>
+  <details className="card cc-panel cc-next-panel" id="cc-next-action" tabIndex={-1} open={Boolean(cardNextAction(data.applicant))||initialTask}><summary>Next action</summary><form className="cc-form" onSubmit={e=>{e.preventDefault();void saveSection("action");}}>
+    <p className="cc-subtitle">Optional staff follow-up. Routine source reconciliation does not require a manual file check.</p>
     <div className="cc-fields cc-next-fields">
       <label className="cc-span-two">Next action<input id="cc-next-action-input" placeholder="e.g. Follow up on missing uploads" value={draft.next_action} onChange={e=>{field("next_action",e.target.value);setSaveFeedback(null);}}/></label>
       <label>Waiting on<select value={draft.waiting_on} onChange={e=>field("waiting_on",e.target.value)}><Choices labels={WAITING}/></select></label>
@@ -216,9 +233,9 @@ function Profile(){
       <label>Follow-up date<input type="date" value={draft.follow_up_on||""} onChange={e=>field("follow_up_on",e.target.value||null)}/></label>
       <label>Stage<select value={draft.stage} onChange={e=>field("stage",e.target.value)}><Choices labels={STAGES}/></select></label>
     </div>
-    <div className="cc-actions cc-save-row"><button type="submit" className="btn btn-primary" disabled={busy}>{busy?"Saving…":initial?"Complete check & save next action":"Save next action"}</button><a href="#cc-requirements">Review requirements ↓</a></div>
+    <div className="cc-actions cc-save-row"><button type="submit" className="btn btn-primary" disabled={busy}>{busy?"Saving…":"Save next action"}</button><a href="#cc-requirements">Review requirements ↓</a></div>
     {saveFeedback?.section==="action"&&<p className={"cc-save-feedback "+(saveFeedback.kind==="error"?"errors":"ok")} role={saveFeedback.kind==="error"?"alert":"status"}>{saveFeedback.text}</p>}
-  </form>
+  </form></details>
   <details className="card cc-panel cc-profile-details"><summary>Contact, credentials and notes</summary><form className="cc-form" onSubmit={e=>{e.preventDefault();void saveSection("contact");}}><div className="cc-fields">
       <label>Full name<input id="cc-contact-name" value={draft.full_name} onChange={e=>field("full_name",e.target.value)}/></label>
       <label>Email<input type="email" value={draft.email||""} onChange={e=>field("email",e.target.value||null)}/></label>
@@ -228,7 +245,7 @@ function Profile(){
       <label>Status<select value={draft.status} onChange={e=>field("status",e.target.value)}><Choices labels={STATUSES}/></select></label>
     </div><label>Staff notes<textarea rows={4} value={draft.notes} onChange={e=>field("notes",e.target.value)}/></label><button type="submit" className="btn btn-secondary cc-start" disabled={busy}>{busy?"Saving…":"Save contact details"}</button>{saveFeedback?.section==="contact"&&<p className={"cc-save-feedback "+(saveFeedback.kind==="error"?"errors":"ok")} role={saveFeedback.kind==="error"?"alert":"status"}>{saveFeedback.text}</p>}</form></details>
   {pending.length>0&&<section className="card cc-panel"><h2>Confirm submitted forms</h2><p className="cc-subtitle">These submissions need an identity check before they can be linked.</p>{pending.map(s=><Link key={s.id} className="cc-work-item" to={reviewUrl(s.id)}><div><strong>{String(s.metadata.form_title||"Jotform")}</strong><span>{String(s.metadata.applicant_name||"Applicant")}</span></div><span>Verify identity ›</span></Link>)}</section>}
-  <section id="cc-requirements" className="card cc-panel"><div className="cc-section-head"><h2>Requirements</h2></div><p className="cc-subtitle">Update statuses directly. An outstanding imported item may need verification; it is not proof that a document is missing.</p>
+  <section id="cc-requirements" className="card cc-panel"><div className="cc-section-head"><h2>Requirements</h2></div><p className="cc-subtitle">Recorded requirements are updated from matched submissions; staff can correct them or make credentialing decisions here.</p>
     {requirements.map(r=><div id={"cc-req-"+r.requirement_key} tabIndex={-1} data-selected={selectedRequirement===r.requirement_key?"true":undefined} className="cc-requirement" key={r.id}><div className="cc-requirement-main"><span className="cc-status-dot" data-state={r.status} aria-hidden="true"/><div><strong>{r.label}</strong>{r.evidence_note&&<small>{r.evidence_note}</small>}{!r.evidence_note&&r.source&&<small>{r.source}</small>}</div></div><select aria-label={r.label+" status"} value={r.status} disabled={busy} onChange={e=>void perform(()=>updateRequirement(r.id,e.target.value),"Requirement updated.")}><Choices labels={REQUIREMENT_STATUSES}/></select></div>)}
     <details className="cc-add-requirement"><summary>Add another requirement</summary><form className="cc-actions" onSubmit={e=>{e.preventDefault();if(requirement.trim())void perform(async()=>{await addRequirement(applicantId,requirement);setRequirement("");},"Requirement added.");}}><input required aria-label="Requirement name" placeholder="Requirement name" value={requirement} onChange={e=>setRequirement(e.target.value)}/><button className="btn btn-secondary" disabled={busy||!requirement.trim()}>Add</button></form></details>
   </section>

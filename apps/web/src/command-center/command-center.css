@@ -175,3 +175,20 @@
 .cc-matrix-mark:hover,.cc-matrix-mark:focus-visible{outline:2px solid var(--obe-navy);outline-offset:1px;}
 .cc-matrix tbody tr:last-child td,.cc-matrix tbody tr:last-child th{border-bottom:0;}
 @media(max-width:720px){.cc-matrix-name-col{width:158px;}.cc-matrix-scroll{max-height:67vh;}.cc-matrix-person{padding:7px 8px;}.cc-matrix-name{font-size:.73rem;}.cc-view-switch button{padding:7px 8px;}}
+
+.cc-documents{gap:10px;}
+.cc-document-group{padding:12px 0;border-top:1px solid var(--cc-line);display:grid;gap:7px;}
+.cc-document-heading,.cc-document-row,.cc-document-file{display:flex;align-items:center;gap:10px;min-width:0;}
+.cc-document-heading,.cc-document-row{justify-content:space-between;}
+.cc-document-heading strong{font-size:.88rem;}
+.cc-document-row{padding:9px 10px;background:#f7f8fa;border-radius:8px;}
+.cc-document-file>div{min-width:0;display:grid;gap:3px;}
+.cc-document-file strong{font-size:.82rem;overflow-wrap:anywhere;font-weight:600;}
+.cc-document-file small,.cc-document-empty,.cc-document-note{font-size:.76rem;color:var(--cc-muted);line-height:1.45;}
+.cc-document-empty{margin:0!important;}
+.cc-document-note{margin:0!important;}
+.cc-document-icon{color:var(--cc-muted);font-size:1.05rem;}
+.cc-document-received{font-size:.72rem;color:var(--cc-green);font-weight:650;}
+.cc-document-row .btn{flex-shrink:0;font-size:.75rem;padding:7px 11px;min-height:32px;}
+.cc-next-panel summary{cursor:pointer;font-weight:650;}
+.cc-next-panel>form{margin-top:14px;}
