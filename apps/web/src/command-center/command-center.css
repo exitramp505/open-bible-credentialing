@@ -288,3 +288,30 @@
  .cc-dialog-footer{padding:10px 12px;}
  .cc-dialog-footer .cc-file-status-edit label{flex-wrap:wrap;}
 }
+
+/* Compact list tools share a line with the progress legend. Options are
+   progressively disclosed and do not displace the applicant cards. */
+.cc-list-toolbar{display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:8px 14px;min-width:0;}
+.cc-list-toolbar .cc-legend{flex:1 1 auto;gap:6px 13px;}
+.cc-applicant-toolbar{position:relative;display:flex;justify-content:flex-end;margin-left:auto;z-index:6;}
+.cc-tool-buttons{display:flex;flex-wrap:wrap;align-items:center;gap:4px;}
+.cc-tool-button{appearance:none;display:inline-flex;align-items:center;gap:6px;padding:6px 9px;min-height:32px;border:1px solid transparent;border-radius:7px;background:transparent;color:var(--obe-navy);font-family:inherit;font-size:.77rem;font-weight:650;cursor:pointer;white-space:nowrap;box-shadow:none;}
+.cc-tool-button:hover,.cc-tool-button[aria-expanded=true]{background:#e8edf1;border-color:#d7dfe5;}
+.cc-tool-button:focus-visible,.cc-sort-option:focus-visible,.cc-tool-clear:focus-visible,.cc-tool-done:focus-visible{outline:2px solid var(--obe-navy);outline-offset:2px;}
+.cc-tool-button small{font-size:.69rem;color:#245d8b;background:#e0edf8;border-radius:5px;padding:2px 5px;line-height:1;}
+.cc-tool-active-dot{display:block;width:6px;height:6px;background:#3479af;border-radius:50%;}
+.cc-tool-clear{appearance:none;background:none;border:0;color:var(--cc-muted);font-family:inherit;font-size:.75rem;cursor:pointer;white-space:nowrap;padding:6px;box-shadow:none;}
+.cc-tool-clear:hover{color:var(--obe-navy);text-decoration:underline;}
+.cc-tool-popover{position:absolute;top:calc(100% + 6px);right:0;width:290px;max-width:calc(100vw - 30px);background:#fff;border:1px solid #d7dfe5;border-radius:11px;padding:13px;box-shadow:0 8px 24px rgba(32,50,59,.15);display:grid;gap:11px;}
+.cc-tool-popover form{display:grid;gap:10px;margin:0;}
+.cc-tool-popover label{font-size:.77rem;font-weight:600;color:var(--obe-navy);gap:5px;}
+.cc-tool-popover input,.cc-tool-popover select{height:auto;min-height:34px;padding:7px 9px;border:1px solid #d7dfe5;border-radius:6px;background:#fff;font-size:.82rem;}
+.cc-tool-popover-actions{display:flex;justify-content:flex-end;align-items:center;gap:8px;}
+.cc-tool-popover-title{font-size:.75rem;color:var(--cc-muted);font-weight:650;padding:2px 7px;}
+.cc-tool-done{appearance:none;background:#2b4351;border:1px solid #2b4351;color:#fff;border-radius:6px;font:inherit;font-size:.76rem;font-weight:650;padding:6px 11px;cursor:pointer;}
+.cc-sort-options{display:grid;gap:2px;}
+.cc-sort-option{appearance:none;display:flex;align-items:center;justify-content:space-between;gap:8px;text-align:left;border:0;border-radius:5px;background:transparent;padding:8px 7px;color:var(--obe-navy);font:inherit;font-size:.8rem;cursor:pointer;}
+.cc-sort-option:hover,.cc-sort-option[aria-pressed=true]{background:#edf2f5;}
+.cc-sort-option[aria-pressed=true]{font-weight:650;}
+.cc-sort-note{margin:0;padding:7px 7px 0;border-top:1px solid var(--cc-line);color:var(--cc-muted);font-size:.71rem;line-height:1.45;}
+@media(max-width:650px){.cc-list-toolbar{align-items:flex-start;gap:7px;}.cc-list-toolbar .cc-legend{flex-basis:100%;}.cc-tool-button{padding:6px 8px;}.cc-tool-popover{width:280px;}}

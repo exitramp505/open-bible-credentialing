@@ -180,3 +180,57 @@ export function pipelineGroups(requirements,sources=[]){
 export function pipelineCellSymbol(status){
   return ({verified:"✓",received:"•",in_progress:"◐",missing:"–",waived:"N/A",not_applicable:"N/A",unknown:"?"})[status]||"?";
 }
+
+/** Sorting uses original process dates, not the date a record was imported. */
+export const APPLICANT_SORTS=Object.freeze({
+ surname_asc:"Last name: A–Z",surname_desc:"Last name: Z–A",
+ first_asc:"First name: A–Z",first_desc:"First name: Z–A",
+ started_desc:"Started: newest first",started_asc:"Started: oldest first",
+ progress_desc:"Last progress: most recent",progress_asc:"Last progress: least recent"
+});
+export const DEFAULT_APPLICANT_SORT="surname_asc";
+export const validApplicantSort=value=>Object.hasOwn(APPLICANT_SORTS,value)?value:DEFAULT_APPLICANT_SORT;
+const nameCollator=new Intl.Collator("en-US",{sensitivity:"base",numeric:true});
+function applicantNameParts(raw){
+ const name=String(raw??"").trim().replace(/\s+/g," ");
+ const suffix=/^(?:jr\.?|sr\.?|ii|iii|iv|v|vi)$/i;
+ const withoutSuffix=parts=>{const p=parts.filter(Boolean);while(p.length>1&&suffix.test(p[p.length-1]))p.pop();return p;};
+ if(name.includes(",")){
+  const pieces=name.split(",").map(p=>p.trim());
+  if(pieces[1]&&!suffix.test(pieces[1]))return {last:pieces[0],first:withoutSuffix(pieces[1].split(" ")).join(" ")};
+ }
+ const words=withoutSuffix(name.replace(/,/g," ").split(/\s+/));
+ if(words.length<=1)return {last:words[0]||"",first:words[0]||""};
+ let start=words.length-1;
+ while(start>1&&/^(?:da|de|del|della|der|di|du|la|le|van|von|den|ter|ten)$/i.test(words[start-1]))start--;
+ return {last:words.slice(start).join(" "),first:words.slice(0,start).join(" ")};
+}
+export function applicantStartedDate(applicant,today=localDate()){
+ const dates=[];
+ for(const r of applicant.cc_requirements||[]){
+  const prefix="Original pipeline value: ";
+  if(r.requirement_key!=="getting_acquainted"||r.status!=="verified"||!String(r.evidence_note||"").startsWith(prefix))continue;
+  const date=validProgressDate(r.evidence_note.slice(prefix.length),today);
+  if(date)dates.push(date);
+ }
+ for(const s of applicant.cc_source_records||[]){
+  if(s.match_status!=="matched"||s.metadata?.kind!=="intake")continue;
+  const date=validProgressDate(s.metadata?.source_date,today)||validProgressDate(s.source_created_at,today);
+  if(date)dates.push(date);
+ }
+ return dates.sort()[0]||null;
+}
+export function sortApplicants(rows,sort=DEFAULT_APPLICANT_SORT,today=localDate()){
+ const order=validApplicantSort(sort);
+ const direction=order.endsWith("_desc")?-1:1;
+ const decorated=rows.map(row=>({row,name:applicantNameParts(row.full_name),date:order.startsWith("started")?applicantStartedDate(row,today):order.startsWith("progress")?latestApplicantProgress(row,today)?.date||null:null}));
+ const names=(a,b)=>nameCollator.compare(a.name.last,b.name.last)||nameCollator.compare(a.name.first,b.name.first)||nameCollator.compare(String(a.row.id||""),String(b.row.id||""));
+ return decorated.sort((a,b)=>{
+  if(order.startsWith("started")||order.startsWith("progress")){
+   if(!a.date||!b.date)return a.date?-1:b.date?1:names(a,b);
+   return direction*a.date.localeCompare(b.date)||names(a,b);
+  }
+  if(order.startsWith("first"))return direction*(nameCollator.compare(a.name.first,b.name.first)||nameCollator.compare(a.name.last,b.name.last))||names(a,b);
+  return direction*names(a,b);
+ }).map(item=>item.row);
+}

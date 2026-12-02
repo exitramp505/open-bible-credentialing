@@ -4,7 +4,7 @@ import assert from "node:assert/strict";
 import {readFileSync} from "node:fs";
 import {JOTFORM_FORMS,extractSubmission,matchApplicant,selectEligibleSubmissions,regionClass} from "../packages/shared/command-center-jotform.js";
 import {parseActiveRoster,PIPELINE_COLUMNS,importRequirementStatus} from "../packages/shared/command-center-pipeline.js";
-import {dashboardSummary,filterApplicants,closedRequirement,progressGroups,isInitialReview,suggestedNextAction,reviewExplanation,initialActionDraft,nextActionPatch,contactPatch,mergeSavedSection,latestApplicantProgress,cardNextAction,validProgressDate,pipelineGroups,pipelineCellSymbol,referenceProgress,requirementPresentation,progressDescription} from "../apps/web/src/command-center/commandCenterModel.js";
+import {dashboardSummary,filterApplicants,closedRequirement,progressGroups,isInitialReview,suggestedNextAction,reviewExplanation,initialActionDraft,nextActionPatch,contactPatch,mergeSavedSection,latestApplicantProgress,cardNextAction,validProgressDate,pipelineGroups,pipelineCellSymbol,referenceProgress,requirementPresentation,progressDescription,applicantStartedDate,sortApplicants,validApplicantSort,DEFAULT_APPLICANT_SORT} from "../apps/web/src/command-center/commandCenterModel.js";
 const read=p=>readFileSync(new URL("../"+p,import.meta.url),"utf8");
 const person={id:"1",full_name:"Test Person",email:"test@example.invalid",status:"active"};
 const form=JOTFORM_FORMS[0];
@@ -356,4 +356,38 @@ test("requirement dialogs are accessible, URL-addressable and shared by all prog
  assert.match(css,/\.cc-requirement-dialog-body\{overflow:auto/);
  assert.match(css,/\.cc-matrix-mark\[data-state=in_progress\]/);
  assert.match(cc,/data-state="in_progress"\/> In progress/);
+});
+
+test("applicant sorting uses surname and actual intake or progress dates, never migration timestamps",()=>{
+ const rows=[
+ {id:"z",full_name:"Alice Zimmerman",created_at:"2026-12-02",cc_requirements:[{requirement_key:"getting_acquainted",status:"verified",evidence_note:"Original pipeline value: 3/10/2024"}],cc_source_records:[]},
+ {id:"a",full_name:"Zach Adams Jr.",created_at:"2026-12-02",cc_source_records:[{match_status:"matched",metadata:{kind:"intake",source_date:"2026-02-04"}},{match_status:"matched",metadata:{kind:"doctrine",source_date:"2026-11-07"}}]},
+ {id:"b",full_name:"Beth Baker",created_at:"2026-12-02",cc_source_records:[{match_status:"needs_review",metadata:{kind:"intake",source_date:"2026-01-01"}}]},
+ {id:"v",full_name:"Mary van der Meer",cc_source_records:[{match_status:"matched",metadata:{kind:"intake",source_date:"2025-01-09"}}]}
+ ];
+ const ids=order=>sortApplicants(rows,order,"2026-12-02").map(x=>x.id);
+ assert.deepEqual(ids("surname_asc"),["a","b","v","z"]);
+ assert.deepEqual(ids("surname_desc"),["z","v","b","a"]);
+ assert.deepEqual(ids("first_asc"),["z","b","v","a"]);
+ assert.deepEqual(ids("first_desc"),["a","v","b","z"]);
+ assert.deepEqual(ids("started_asc"),["z","v","a","b"]);
+ assert.deepEqual(ids("started_desc"),["a","v","z","b"]);
+ assert.deepEqual(ids("progress_desc"),["a","v","z","b"]);
+ assert.deepEqual(ids("progress_asc"),["z","v","a","b"]);
+ assert.deepEqual(rows.map(x=>x.id),["z","a","b","v"]);
+ assert.equal(applicantStartedDate(rows[2],"2026-12-02"),null);
+ assert.equal(validApplicantSort("invalid"),DEFAULT_APPLICANT_SORT);
+ assert.equal(validApplicantSort(null),DEFAULT_APPLICANT_SORT);
+ assert.equal(applicantStartedDate({cc_requirements:[{requirement_key:"getting_acquainted",status:"verified",evidence_note:"Original pipeline value: 3/10/2024"}],cc_source_records:[{match_status:"matched",metadata:{kind:"intake",source_date:"2023-02-04"}}]},"2026-12-02"),"2023-02-04");
+});
+test("applicant list tools hide detailed filters and remember sort in both list views",()=>{
+ const cc=read("apps/web/src/command-center/CommandCenter.tsx"),css=read("apps/web/src/command-center/command-center.css");
+ assert.match(cc,/function ApplicantTools/);
+ assert.match(cc,/const \[panel,setPanel\]=useState<ApplicantToolPanel\|null>\(null\)/);
+ assert.match(cc,/panel&&<div className="cc-tool-popover"/);
+ assert.match(cc,/localStorage\.setItem\(APPLICANT_SORT_KEY,next\)/);
+ assert.equal((cc.match(/const \[sort,setSort\]=useApplicantSort\(\)/g)||[]).length,2);
+ assert.equal((cc.match(/<ApplicantTools query=/g)||[]).length,2);
+ assert.match(css,/\.cc-tool-popover\{position:absolute/);
+ assert.doesNotMatch(cc,/className="cc-filters cc-filter-bar"/);
 });

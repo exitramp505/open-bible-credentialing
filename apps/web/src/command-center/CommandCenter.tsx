@@ -2,7 +2,7 @@
 import {useEffect,useRef,useState,type ReactNode} from "react";
 import {Link,Navigate,useNavigate,useParams,useSearchParams} from "react-router-dom";
 import {commandCenterAccess,listApplicants,loadApplicant,updateApplicant,addRequirement,updateRequirement,listSourceReview,confirmSource,ignoreSource,syncJotform,getLaunchConfig,seedInitialPipeline,enrollNewIntake,loadNativeSubmission,loadNativeDocuments,openNativeDocument,type Applicant,type ApplicantWithRequirements,type Requirement,type SourceRecord,type NativeSubmission,type NativeDocument,type ReconciliationCheck} from "./commandCenterApi";
-import {STAGES,STATUSES,WAITING,REQUIREMENT_STATUSES,dashboardSummary,filterApplicants,localDate,progressGroups,isInitialReview,suggestedNextAction,reviewExplanation,initialActionDraft,nextActionPatch,contactPatch,mergeSavedSection,latestApplicantProgress,cardNextAction,pipelineGroups,pipelineCellSymbol,progressDescription,progressStatusLabel,requirementPresentation,referenceProgress} from "./commandCenterModel.js";
+import {STAGES,STATUSES,WAITING,REQUIREMENT_STATUSES,dashboardSummary,filterApplicants,localDate,progressGroups,isInitialReview,suggestedNextAction,reviewExplanation,initialActionDraft,nextActionPatch,contactPatch,mergeSavedSection,latestApplicantProgress,cardNextAction,pipelineGroups,pipelineCellSymbol,progressDescription,progressStatusLabel,requirementPresentation,referenceProgress,APPLICANT_SORTS,DEFAULT_APPLICANT_SORT,validApplicantSort,sortApplicants} from "./commandCenterModel.js";
 import {JOTFORM_FORMS} from "@shared/command-center-jotform.js";
 import {documentInventory} from "@shared/command-center-documents.js";
 import {answerText,sourceSection} from "@shared/command-center-native-records.js";
@@ -43,9 +43,9 @@ function ProgressTrack({applicantId,requirements,sources=[],onOpen}:{applicantId
     return onOpen?<button type="button" key={item.key} {...accessible} onClick={()=>onOpen(item.key)}>{contents}</button>:<Link key={item.key} {...accessible} to={profileUrl(applicantId,item.key)}>{contents}</Link>;
   })}</div></div>)}</div>;
 }
-function ApplicantCards({rows}:{rows:ApplicantWithRequirements[]}){
+function ApplicantCards({rows,showLegend=true}:{rows:ApplicantWithRequirements[];showLegend?:boolean}){
   if(!rows.length)return <div className="cc-empty">No applicants match this view.</div>;
-  return <><ProgressLegend/><div className="cc-applicant-list">{rows.map(a=>{
+  return <>{showLegend&&<ProgressLegend/>}<div className="cc-applicant-list">{rows.map(a=>{
     const action=cardNextAction(a),progress=latestApplicantProgress(a);
     return <article className="cc-applicant-card" key={a.id}>
       <header className="cc-applicant-head"><div><Link to={profileUrl(a.id)} className="cc-applicant-name">{a.full_name}</Link><p>{[a.credential_type,a.district].filter(Boolean).join(" · ")||"Credentialing applicant"}</p></div><div className="cc-card-meta"><Link className="cc-open-file" to={profileUrl(a.id)}>Open file <span aria-hidden="true">›</span></Link>{progress&&<span className="cc-last-progress" title={progress.label}>Last recorded progress <time dateTime={progress.date}>{new Date(progress.date+"T12:00:00Z").toLocaleDateString("en-US",{month:"short",day:"numeric",year:"numeric",timeZone:"UTC"})}</time></span>}</div></header>
@@ -64,11 +64,11 @@ function usePipelineView(key:string){
 function ViewSwitch({pipeline,onChange,defaultLabel}:{pipeline:boolean;onChange:(value:boolean)=>void;defaultLabel:string}){
   return <div className="cc-view-switch" role="group" aria-label="Display view"><button type="button" aria-pressed={!pipeline} onClick={()=>onChange(false)}><span aria-hidden="true" className="cc-view-icon cc-view-icon-list"/>{defaultLabel}</button><button type="button" aria-pressed={pipeline} onClick={()=>onChange(true)}><span aria-hidden="true" className="cc-view-icon cc-view-icon-grid"/>Pipeline</button></div>;
 }
-function PipelineMatrix({rows}:{rows:ApplicantWithRequirements[]}){
+function PipelineMatrix({rows,showLegend=true}:{rows:ApplicantWithRequirements[];showLegend?:boolean}){
   if(!rows.length)return <div className="cc-empty">No applicants match this view.</div>;
   const groups=pipelineGroups([]);
   return <div className="cc-matrix-section">
-    <ProgressLegend/>
+    {showLegend&&<ProgressLegend/>}
     <div className="cc-matrix-scroll" role="region" aria-label="Applicant credentialing progress; scroll for all requirements" tabIndex={0}>
       <table className="cc-matrix" aria-label="Applicant credentialing pipeline">
         <colgroup><col className="cc-matrix-name-col"/></colgroup>
@@ -91,12 +91,49 @@ function PipelineMatrix({rows}:{rows:ApplicantWithRequirements[]}){
     </div>
   </div>;
 }
+
+const APPLICANT_SORT_KEY="cc-applicant-sort";
+function useApplicantSort(){
+ const [sort,setSort]=useState<string>(()=>{try{return validApplicantSort(window.localStorage.getItem(APPLICANT_SORT_KEY));}catch{return DEFAULT_APPLICANT_SORT;}});
+ useEffect(()=>{const sync=(e:StorageEvent)=>{if(e.key===APPLICANT_SORT_KEY)setSort(validApplicantSort(e.newValue));};window.addEventListener("storage",sync);return()=>window.removeEventListener("storage",sync);},[]);
+ function selectSort(value:string){const next=validApplicantSort(value);setSort(next);try{window.localStorage.setItem(APPLICANT_SORT_KEY,next);}catch{/* presentation preference only */}}
+ return [sort,selectSort] as const;
+}
+type ApplicantToolPanel="search"|"filter"|"sort";
+function ApplicantToolIcon({kind}:{kind:ApplicantToolPanel}){
+ return <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.7" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">{kind==="search"?<><circle cx="10.8" cy="10.8" r="6.3"/><path d="m16 16 4 4"/></>:kind==="filter"?<><path d="M4 6h16M7 12h10M10 18h4"/><circle cx="9" cy="6" r="1.6" fill="currentColor" stroke="none"/><circle cx="15" cy="12" r="1.6" fill="currentColor" stroke="none"/></>:<><path d="M8 4v16m-4-4 4 4 4-4M15 5h5m-5 5h4m-4 5h3"/></>}</svg>;
+}
+function ApplicantTools({query,onQuery,status,onStatus,waiting,onWaiting,stage,onStage,sort,onSort,extraFilters=0,onReset}:{query:string;onQuery:(s:string)=>void;status?:string;onStatus?:(s:string)=>void;waiting:string;onWaiting:(s:string)=>void;stage:string;onStage:(s:string)=>void;sort:string;onSort:(s:string)=>void;extraFilters?:number;onReset:()=>void}){
+ const [panel,setPanel]=useState<ApplicantToolPanel|null>(null);
+ const root=useRef<HTMLDivElement>(null),search=useRef<HTMLInputElement>(null),trigger=useRef<HTMLButtonElement|null>(null),panelRef=useRef<HTMLDivElement>(null);
+ const filterCount=Number(Boolean(status&&status!=="active"))+Number(Boolean(waiting))+Number(Boolean(stage))+extraFilters;
+ function close(restore=false){setPanel(null);if(restore)trigger.current?.focus({preventScroll:true});}
+ useEffect(()=>{if(!panel)return;const outside=(event:PointerEvent)=>{if(event.target instanceof Node&&!root.current?.contains(event.target))setPanel(null);};const escape=(event:KeyboardEvent)=>{if(event.key==="Escape"){event.preventDefault();setPanel(null);trigger.current?.focus({preventScroll:true});}};document.addEventListener("pointerdown",outside);document.addEventListener("keydown",escape);if(panel==="search")search.current?.focus();else panelRef.current?.querySelector<HTMLElement>("select,button:not([disabled])")?.focus();return()=>{document.removeEventListener("pointerdown",outside);document.removeEventListener("keydown",escape);};},[panel]);
+ function toggle(kind:ApplicantToolPanel,button:HTMLButtonElement){trigger.current=button;setPanel(p=>p===kind?null:kind);}
+ return <div className="cc-applicant-toolbar" ref={root}>
+  <div className="cc-tool-buttons" role="group" aria-label="Applicant list controls">
+   <button type="button" className="cc-tool-button" aria-expanded={panel==="search"} aria-controls="cc-applicant-tool-panel" aria-label={query?"Search applicants, search active":"Search applicants"} title={query?"Search active: "+query:"Search applicants"} onClick={e=>toggle("search",e.currentTarget)}><ApplicantToolIcon kind="search"/><span>Search</span>{query&&<span className="cc-tool-active-dot" aria-hidden="true"/>}</button>
+   <button type="button" className="cc-tool-button" aria-expanded={panel==="filter"} aria-controls="cc-applicant-tool-panel" aria-label={filterCount?"Filters, "+filterCount+" active":"Filters"} onClick={e=>toggle("filter",e.currentTarget)}><ApplicantToolIcon kind="filter"/><span>Filters</span>{filterCount>0&&<small>{filterCount}</small>}</button>
+   <button type="button" className="cc-tool-button" aria-expanded={panel==="sort"} aria-controls="cc-applicant-tool-panel" aria-label={"Sort applicants: "+APPLICANT_SORTS[validApplicantSort(sort)]} title={APPLICANT_SORTS[validApplicantSort(sort)]} onClick={e=>toggle("sort",e.currentTarget)}><ApplicantToolIcon kind="sort"/><span>Sort</span></button>
+   {(query||filterCount>0)&&<button className="cc-tool-clear" type="button" onClick={()=>{onReset();close();}}>Clear filters</button>}
+  </div>
+  {panel&&<div className="cc-tool-popover" id="cc-applicant-tool-panel" ref={panelRef} aria-label={panel==="search"?"Search applicants":panel==="filter"?"Filter applicants":"Sort applicants"}>
+   {panel==="search"?<form onSubmit={e=>{e.preventDefault();close(true);}}><label>Search applicants<input ref={search} type="search" value={query} placeholder="Name, email, district…" onChange={e=>onQuery(e.target.value)}/></label><div className="cc-tool-popover-actions">{query&&<button type="button" className="cc-tool-clear" onClick={()=>{onQuery("");search.current?.focus();}}>Clear</button>}<button className="cc-tool-done" type="submit">Done</button></div></form>:panel==="filter"?<>
+    {onStatus&&<label>Status<select value={status||"active"} onChange={e=>onStatus(e.target.value)}><Choices labels={STATUSES}/></select></label>}
+    <label>Waiting on<select value={waiting} onChange={e=>onWaiting(e.target.value)}><Choices labels={WAITING} empty="All owners"/></select></label>
+    <label>Stage<select value={stage} onChange={e=>onStage(e.target.value)}><Choices labels={STAGES} empty="All stages"/></select></label>
+    <div className="cc-tool-popover-actions"><button type="button" className="cc-tool-clear" onClick={()=>{onReset();close(true);}}>Reset filters</button><button type="button" className="cc-tool-done" onClick={()=>close(true)}>Done</button></div>
+   </>:<><div className="cc-tool-popover-title">Sort by</div><div className="cc-sort-options">{Object.entries(APPLICANT_SORTS).map(([key,name])=><button type="button" key={key} className="cc-sort-option" aria-pressed={sort===key} onClick={()=>{onSort(key);close(true);}}><span>{name}</span>{sort===key&&<span aria-hidden="true">✓</span>}</button>)}</div><p className="cc-sort-note">Undated records appear last. Start dates use the recorded intake, not the import date.</p></>}
+  </div>}
+ </div>;
+}
 function DashboardPipeline({rows}:{rows:ApplicantWithRequirements[]}){
   const [query,setQuery]=useState(""),[stage,setStage]=useState(""),[waiting,setWaiting]=useState("");
-  const visible=filterApplicants(rows,{status:"active",query,stage,waiting}) as ApplicantWithRequirements[];
+  const [sort,setSort]=useApplicantSort();
+  const visible=sortApplicants(filterApplicants(rows,{status:"active",query,stage,waiting}),sort) as ApplicantWithRequirements[];
   return <>
-    <div className="cc-filters cc-filter-bar"><input type="search" aria-label="Search applicants" placeholder="Search applicants" value={query} onChange={e=>setQuery(e.target.value)}/><select aria-label="Stage" value={stage} onChange={e=>setStage(e.target.value)}><Choices labels={STAGES} empty="All stages"/></select><select aria-label="Waiting on" value={waiting} onChange={e=>setWaiting(e.target.value)}><Choices labels={WAITING} empty="All owners"/></select>{(query||stage||waiting)&&<button type="button" className="btn btn-ghost" onClick={()=>{setQuery("");setStage("");setWaiting("");}}>Clear filters</button>}</div>
-    <PipelineMatrix rows={visible}/>
+    <div className="cc-list-toolbar"><ProgressLegend/><ApplicantTools query={query} onQuery={setQuery} stage={stage} onStage={setStage} waiting={waiting} onWaiting={setWaiting} sort={sort} onSort={setSort} onReset={()=>{setQuery("");setStage("");setWaiting("");}}/></div>
+    <PipelineMatrix rows={visible} showLegend={false}/>
   </>;
 }
 function Dashboard(){
@@ -120,6 +157,7 @@ function Dashboard(){
 }
 function Applicants(){
   const [pipeline,setPipeline]=usePipelineView("cc-applicants-view");
+  const [sort,setSort]=useApplicantSort();
   const {rows,error,loading}=useApplicants();const [params,setParams]=useSearchParams();const [query,setQuery]=useState("");const [launch,setLaunch]=useState<Awaited<ReturnType<typeof getLaunchConfig>>|undefined>(undefined);
   useEffect(()=>{let alive=true;void getLaunchConfig().then(r=>{if(alive)setLaunch(r);}).catch(()=>{});return()=>{alive=false;};},[]);
   const status=params.get("status")||"active",waiting=params.get("waiting")||"",stage=params.get("stage")||"";
@@ -129,14 +167,15 @@ function Applicants(){
   if(params.has("attention"))visible=dashboardSummary(visible,localDate()).attention;
   if(params.has("due"))visible=visible.filter(a=>a.follow_up_on&&a.follow_up_on<=localDate());
   if(params.has("initial"))visible=visible.filter(isInitialReview);
-  const hasFilters=Boolean(query||status!=="active"||waiting||stage||params.has("attention")||params.has("due")||params.has("initial"));
+  visible=sortApplicants(visible,sort) as ApplicantWithRequirements[];
+  const extraFilters=["attention","due","initial"].filter(k=>params.has(k)).length;
   return <div className="wrap wide page-shell page-workspace cc-page">
   <header className="cc-header"><div><h1>{view==="review"?"Review submissions":view==="import"?"Initial import":"Applicants"}</h1>{!view&&<p className="cc-subtitle">See each applicant's progress and next step.</p>}</div><div className="cc-actions">{view?<Link className="btn btn-secondary" to="/staff/applicants">Back to applicants</Link>:<><ViewSwitch pipeline={pipeline} onChange={setPipeline} defaultLabel="Cards"/><Link className="btn btn-secondary" to={reviewUrl()}>Submission review</Link>{launch===null&&<Link className="btn btn-secondary" to="/staff/applicants?view=import">Initial pipeline import</Link>}</>}</div></header>
   {error?<div className="errors" role="alert">{error}</div>:loading?<p className="muted">Loading applicants…</p>:view==="review"?<Review/>:view==="import"?<PipelineSeed/>:<>
-    <div className="cc-filters cc-filter-bar"><input type="search" aria-label="Search applicants" placeholder="Search applicants" value={query} onChange={e=>setQuery(e.target.value)}/><select aria-label="Status" value={status} onChange={e=>setFilter("status",e.target.value)}><Choices labels={STATUSES}/></select><select aria-label="Waiting on" value={waiting} onChange={e=>setFilter("waiting",e.target.value)}><Choices labels={WAITING} empty="All owners"/></select><select aria-label="Stage" value={stage} onChange={e=>setFilter("stage",e.target.value)}><Choices labels={STAGES} empty="All stages"/></select>{hasFilters&&<button className="btn btn-ghost" onClick={()=>{setParams({});setQuery("");}}>Clear filters</button>}</div>
+    <div className="cc-list-toolbar"><ProgressLegend/><ApplicantTools query={query} onQuery={setQuery} status={status} onStatus={v=>setFilter("status",v)} waiting={waiting} onWaiting={v=>setFilter("waiting",v)} stage={stage} onStage={v=>setFilter("stage",v)} sort={sort} onSort={setSort} extraFilters={extraFilters} onReset={()=>{setParams({});setQuery("");}}/></div>
     {params.has("initial")&&<p className="cc-filter-note">Imported files needing an initial next action.</p>}
     {(params.has("attention")||params.has("due"))&&<p className="cc-filter-note">{params.has("attention")?"Applicants who need attention.":"Due follow-ups."}</p>}
-    {pipeline?<PipelineMatrix rows={visible}/>:<ApplicantCards rows={visible}/>}
+    {pipeline?<PipelineMatrix rows={visible} showLegend={false}/>:<ApplicantCards rows={visible} showLegend={false}/>}
   </>}</div>;
 }
 function PipelineSeed(){
