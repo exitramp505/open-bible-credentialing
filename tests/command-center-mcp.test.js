@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import {CC_MCP_RESOURCE,CC_MCP_ISSUER,validMcpClaims,safeCallback,permittedFileUrl,safeDocumentName,MCP_TOOLS,isDirectWebClaims,resolveAttachmentName,DEFAULT_ATTACHMENT_HOSTS} from "../packages/shared/command-center-mcp.js";
+import {CC_MCP_RESOURCE,CC_MCP_ISSUER,validMcpClaims,safeCallback,permittedFileUrl,safeDocumentName,MCP_TOOLS,isDirectWebClaims,resolveAttachmentName,normalizeAttachment,DEFAULT_ATTACHMENT_HOSTS} from "../packages/shared/command-center-mcp.js";
 const id="12345678-1234-1234-1234-123456789abc";
 test("MCP requires exact dedicated client, issuer, audience, expiry, and staff user token claims",()=>{
  const base={sub:id,session_id:id,iss:CC_MCP_ISSUER,aud:CC_MCP_RESOURCE,client_id:id,role:"cc_mcp_client",cc_mcp_hook_version:1,is_anonymous:false,exp:2000};
@@ -41,4 +41,32 @@ test("optional file_name metadata has a safe fallback with no conflicting rename
  assert.equal(resolveAttachmentName({file_name:"photo.jpg"},"resume.docx"),null);
  assert.equal(resolveAttachmentName({},"../resume.docx"),null);
  assert.ok(permittedFileUrl("https://files.oaiusercontent.com/file",DEFAULT_ATTACHMENT_HOSTS));
+});
+
+test("file handoff accepts documented objects and serialized objects with opaque IDs",()=>{
+ const url="https://files.oaiusercontent.com/signed-object?sig=example";
+ const file={file_id:"opaque:platform:attachment:123",download_url:url,file_name:"resume.docx"};
+ assert.deepEqual(normalizeAttachment(file).file,{...file,mime_type:undefined});
+ assert.deepEqual(normalizeAttachment(JSON.stringify(file)).file,{...file,mime_type:undefined});
+ assert.equal(normalizeAttachment({fileId:"platform-123",downloadUrl:url,fileName:"resume.docx"}).file.download_url,url);
+ for(const value of ["file_123456","/mnt/data/resume.docx","sandbox:/mnt/data/resume.docx",url,null,[],{file_id:"id"},{download_url:url},{file_id:"x",fileId:"y",download_url:url}])assert.ok(normalizeAttachment(value).error);
+ assert.ok(normalizeAttachment("{not-json}").error);
+ assert.ok(normalizeAttachment({file_id:"id",download_url:url,file_name:42}).error);
+});
+test("original document download verifies binary signatures and rejects missing or unapproved file metadata before network calls",async()=>{
+ const {downloadFile}=await import("../netlify/lib/cc-mcp.js");
+ const bytes=Buffer.from([80,75,3,4,1,2,3,4]),url="https://files.oaiusercontent.com/example?sig=test";
+ let calls=0;
+ const fetcher=async(u,options)=>{calls++;assert.equal(u.href,url);assert.equal(options.redirect,"error");return new Response(bytes,{headers:{"content-length":String(bytes.length)}});};
+ const file={file_id:"opaque-123",download_url:url,file_name:"resume.docx"};
+ const r=await downloadFile(JSON.stringify(file),"resume.docx",DEFAULT_ATTACHMENT_HOSTS,fetcher);
+ assert.deepEqual(r.bytes,bytes);
+ assert.equal(r.filename,"resume.docx");
+ assert.equal(r.mediaType,"application/octet-stream");
+ assert.equal(calls,1);
+ await assert.rejects(downloadFile("file_123456","resume.docx",DEFAULT_ATTACHMENT_HOSTS,fetcher),/downloadable file object/);
+ await assert.rejects(downloadFile({...file,download_url:"https://example.com/private"},"resume.docx",DEFAULT_ATTACHMENT_HOSTS,fetcher),/host is not authorized/);
+ await assert.rejects(downloadFile({...file,file_name:"different.docx"},"resume.docx",DEFAULT_ATTACHMENT_HOSTS,fetcher),/safe original filename/);
+ assert.equal(calls,1);
+ await assert.rejects(downloadFile({...file,file_name:"resume.pdf"},"resume.pdf",DEFAULT_ATTACHMENT_HOSTS,fetcher),/does not match/);
 });

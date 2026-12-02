@@ -22,6 +22,30 @@ export function resolveAttachmentName(file,originalName){
  if(!supplied||file?.file_name!=null&&!embedded||embedded&&embedded!==supplied)return null;
  return embedded||supplied;
 }
+/**
+ * File parameters are documented as objects, but integrations can serialize
+ * their object values. Accept the documented object and its JSON-string
+ * representation. IDs are opaque identifiers, not authorization credentials.
+ * Never synthesize a download URL from an ID, pathname or filename.
+ */
+export function normalizeAttachment(input){
+ let value=input;
+ if(typeof value==="string"){
+  if(value.length>32768)return {error:"Attachment metadata exceeds the size limit."};
+  const trimmed=value.trim();
+  if(!trimmed.startsWith("{"))return {error:"ChatGPT supplied a string instead of a downloadable file object. No download URL was provided."};
+  try{value=JSON.parse(trimmed);}catch{return {error:"ChatGPT supplied invalid serialized attachment metadata."};}
+ }
+ if(!value||typeof value!=="object"||Array.isArray(value))return {error:"ChatGPT did not provide an attachment object."};
+ const fileId=value.file_id??value.fileId,downloadUrl=value.download_url??value.downloadUrl;
+ const fileName=value.file_name??value.fileName,mimeType=value.mime_type??value.mimeType;
+ if(typeof fileId!=="string"||!fileId.trim()||fileId.length>512||/[\x00-\x1f\x7f]/.test(fileId))return {error:"The attachment object is missing a valid file identifier."};
+ if(typeof downloadUrl!=="string"||!downloadUrl.trim()||downloadUrl.length>16384)return {error:"The attachment object is missing a downloadable URL."};
+ if(value.file_id!=null&&value.fileId!=null&&value.file_id!==value.fileId||value.download_url!=null&&value.downloadUrl!=null&&value.download_url!==value.downloadUrl||value.file_name!=null&&value.fileName!=null&&value.file_name!==value.fileName)return {error:"Conflicting attachment metadata."};
+ if(fileName!=null&&typeof fileName!=="string"||mimeType!=null&&typeof mimeType!=="string")return {error:"Invalid attachment metadata."};
+ return {file:{file_id:fileId,download_url:downloadUrl,file_name:fileName,mime_type:mimeType}};
+}
+
 export function permittedFileUrl(value,hosts){
  try{
   const u=new URL(value);

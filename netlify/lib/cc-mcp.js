@@ -1,7 +1,7 @@
 import {createHash} from "node:crypto";
 import {database,fail} from "./cc-server.js";
 import {documentMediaType} from "./cc-drive.js";
-import {CC_MCP_RESOURCE,CC_MCP_ISSUER,UUID,DOCUMENT_CATEGORIES,safeCallback,validMcpClaims,permittedFileUrl,resolveAttachmentName,DEFAULT_ATTACHMENT_HOSTS} from "../../packages/shared/command-center-mcp.js";
+import {CC_MCP_RESOURCE,CC_MCP_ISSUER,UUID,DOCUMENT_CATEGORIES,safeCallback,validMcpClaims,permittedFileUrl,resolveAttachmentName,normalizeAttachment,DEFAULT_ATTACHMENT_HOSTS} from "../../packages/shared/command-center-mcp.js";
 const BUCKET="cc-private-documents",MAX_BYTES=20*1024*1024;
 export function configuration(){
  const clientId=process.env.CC_MCP_CLIENT_ID||"",redirectUri=process.env.CC_MCP_REDIRECT_URI||"";
@@ -29,8 +29,10 @@ export async function findApplicant(db,name){
  const terms=query.split(/\s+/);
  return data.filter(x=>terms.every(t=>String(x.full_name||"").normalize("NFKC").toLocaleLowerCase("en-US").includes(t))).slice(0,12).map(({id,full_name,credential_type})=>({id,full_name,credential_type}));
 }
-async function downloadFile(file,originalName,hosts){
- if(!file||typeof file.file_id!=="string"||!/^file[-_][A-Za-z0-9_-]{5,200}$/.test(file.file_id))throw fail(400,"Select an actual ChatGPT attachment.");
+export async function downloadFile(input,originalName,hosts,fetcher=fetch){
+ const normalized=normalizeAttachment(input);
+ if(normalized.error)throw fail(400,normalized.error);
+ const file=normalized.file;
  const url=permittedFileUrl(file.download_url,hosts);
  if(!url)throw fail(400,"The attachment download host is not authorized. Use a supported ChatGPT attachment.");
  const filename=resolveAttachmentName(file,originalName);
@@ -38,7 +40,7 @@ async function downloadFile(file,originalName,hosts){
  const extension=filename.toLowerCase().split(".").pop();
  const extensions=["pdf","jpeg","jpg","png","gif","webp","doc","docx","xls","xlsx","txt"];
  if(!extensions.includes(extension))throw fail(400,"Unsupported document type.");
- const res=await fetch(url,{method:"GET",redirect:"error",signal:AbortSignal.timeout(12000)});
+ const res=await fetcher(url,{method:"GET",redirect:"error",signal:AbortSignal.timeout(12000)});
  if(!res.ok||!res.body)throw fail(422,"Could not retrieve the original attachment. Select the file again.");
  const length=Number(res.headers.get("content-length")||0);
  if(length>MAX_BYTES)throw fail(413,"Attachment exceeds 20 MB.");
