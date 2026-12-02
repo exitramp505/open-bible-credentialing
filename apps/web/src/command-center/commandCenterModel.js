@@ -25,3 +25,41 @@ export function filterApplicants(rows,{status="active",query="",waiting="",stage
 export function localDate(now = new Date()) {
   return [now.getFullYear(),String(now.getMonth()+1).padStart(2,"0"),String(now.getDate()).padStart(2,"0")].join("-");
 }
+
+/** Order the actual tracked requirements by workflow, not insertion time.
+ * Supplemental requirements stay visible in the profile, not in the core bar. */
+export const PROGRESS_GROUPS = [
+  {title:"Intake",items:[["getting_acquainted","Acquainted"],["approval","Approval"]]},
+  {title:"Requirements",items:[["application","Application"],["application_fee","Fee"],["uploads","Uploads"],["education","Education"],["references","References"],["doctrine","Doctrine"],["uniquely_you","Uniquely You"],["background_check","Background"],["pathwright","Pathwright"]]},
+  {title:"Interview",items:[["file_compiled","File"],["interview_requested","Requested"],["interview_date","Interview"]]},
+  {title:"Decisions",items:[["board_vote","Board"],["national_committee","National"]]}
+];
+export const isInitialReview = applicant => applicant.next_action === "Review imported pipeline record";
+export function progressGroups(requirements) {
+  const byKey=new Map((requirements||[]).map(r=>[r.requirement_key,r]));
+  return PROGRESS_GROUPS.map(group=>({title:group.title,items:group.items.map(([key,shortLabel])=>{
+    const row=byKey.get(key);
+    return {key,shortLabel,requirement:row||null,status:row?.status||"unknown"};
+  })}));
+}
+export function suggestedNextAction(requirements) {
+  const core=progressGroups(requirements).flatMap(g=>g.items).filter(item=>item.requirement);
+  const received=core.find(i=>i.status==="received");
+  if(received)return "Review "+received.requirement.label.toLowerCase();
+  const missing=core.find(i=>i.status==="missing");
+  if(missing)return "Check "+missing.requirement.label.toLowerCase();
+  return "Confirm readiness for next stage";
+}
+const normalizedIdentity = value => String(value??"").trim().replace(/\s+/g," ").toLowerCase();
+export function reviewExplanation(source) {
+  if(source.match_status==="new_intake")return "Decide whether to begin the credentialing process for this new East-region inquiry.";
+  const applicant=source.cc_applicants;
+  if(!applicant)return "The suggested applicant could not be loaded. Leave this submission pending until the record is available.";
+  const sourceName=normalizedIdentity(source.metadata?.applicant_name),sourceEmail=normalizedIdentity(source.metadata?.applicant_email);
+  const sameName=sourceName&&sourceName===normalizedIdentity(applicant.full_name);
+  const sameEmail=sourceEmail&&sourceEmail===normalizedIdentity(applicant.email);
+  if(!sourceEmail)return sameName?"The names match, but the form has no applicant email. Confirm that the submission refers to this person.":"The submitted name differs from the stored full name, and the form has no applicant email. Confirm the identity before linking.";
+  if(!sameEmail)return "The submitted email differs from the saved email. Check the original submission and applicant before linking.";
+  if(!sameName)return "The applicant email matches, but the submitted name differs from the saved full name. Confirm that they are the same person.";
+  return "Confirm that this submission belongs to the suggested applicant.";
+}

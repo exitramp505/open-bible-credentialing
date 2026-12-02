@@ -7,7 +7,8 @@ export type Applicant = {
   follow_up_on:string|null; assigned_to:string|null; notes:string; created_at:string; updated_at:string;
 };
 export type Requirement = {id:string;applicant_id:string;requirement_key:string;label:string;status:string;source:string;evidence_note:string};
-export type SourceRecord = {id:string;source_system:string;external_form_id:string;external_record_id:string;match_status:string;applicant_id:string|null;source_created_at:string|null;metadata:Record<string,unknown>};
+export type ApplicantWithRequirements = Applicant & {cc_requirements:Requirement[]};
+export type SourceRecord = {id:string;source_system:string;external_form_id:string;external_record_id:string;match_status:string;applicant_id:string|null;source_created_at:string|null;metadata:Record<string,unknown>;cc_applicants?:{id:string;status:string;full_name:string;email:string|null}|null};
 export type Activity = {id:string;event_type:string;created_at:string;details:Record<string,unknown>};
 export async function commandCenterAccess():Promise<"signed_out"|"denied"|"allowed"> {
   const client=requireSupabase();
@@ -18,16 +19,16 @@ export async function commandCenterAccess():Promise<"signed_out"|"denied"|"allow
   if(error)throw error;
   return data?"allowed":"denied";
 }
-export async function listApplicants():Promise<Applicant[]> {
-  const client=requireSupabase(); const {data,error}=await client.from("cc_applicants").select("*").order("full_name");
-  if(error)throw error; return (data||[]) as Applicant[];
+export async function listApplicants():Promise<ApplicantWithRequirements[]> {
+  const client=requireSupabase(); const {data,error}=await client.from("cc_applicants").select("*,cc_requirements(id,applicant_id,requirement_key,label,status,source,evidence_note)").order("full_name");
+  if(error)throw error; return (data||[]) as ApplicantWithRequirements[];
 }
 export async function loadApplicant(id:string) {
   const client=requireSupabase();
   const [a,r,s,h]=await Promise.all([
     client.from("cc_applicants").select("*").eq("id",id).single(),
     client.from("cc_requirements").select("*").eq("applicant_id",id).order("created_at",{ascending:true}),
-    client.from("cc_source_records").select("*").eq("applicant_id",id).eq("match_status","matched").order("last_seen_at",{ascending:false}),
+    client.from("cc_source_records").select("*").eq("applicant_id",id).in("match_status",["matched","needs_review"]).order("last_seen_at",{ascending:false}),
     client.from("cc_activity").select("*").eq("applicant_id",id).order("created_at",{ascending:false}).limit(100)
   ]);
   for(const result of [a,r,s,h])if(result.error)throw result.error;
@@ -50,7 +51,7 @@ export async function getLaunchConfig():Promise<{seeded_at:string;intake_start_d
 export async function listSourceReview():Promise<SourceRecord[]> {
   const client=requireSupabase();
   const [matches,intake]=await Promise.all([
-    client.from("cc_source_records").select("*,cc_applicants!inner(id,status)").eq("match_status","needs_review").eq("cc_applicants.status","active").order("last_seen_at",{ascending:false}).limit(200),
+    client.from("cc_source_records").select("*,cc_applicants!inner(id,status,full_name,email)").eq("match_status","needs_review").eq("cc_applicants.status","active").order("last_seen_at",{ascending:false}).limit(200),
     client.from("cc_source_records").select("*").eq("match_status","new_intake").order("last_seen_at",{ascending:false}).limit(200)
   ]);
   if(matches.error)throw matches.error;if(intake.error)throw intake.error;
