@@ -6,6 +6,7 @@ import ThankYou from "./public-intake/ThankYou";
 import ReferenceForm from "./public-intake/ReferenceForm";
 import InterviewCommitteePortal from "./public-intake/InterviewCommitteePortal";
 import Login from "./applicant/Login";
+import McpConsent from "./command-center/McpConsent";
 import Invite from "./applicant/Invite";
 import ApplicantPortal from "./applicant/ApplicantPortal";
 import MinisterialApplicationPortal from "./applicant/MinisterialApplicationPortal";
@@ -117,6 +118,7 @@ export default function App() {
         <Route path="/reference/:token" element={<ReferenceForm />} />
         <Route path="/interview/committee" element={<InterviewCommitteePortal />} />
         <Route path="/login" element={<Login />} />
+        <Route path="/oauth/consent" element={<McpConsent />} />
         <Route path="/invite/:token" element={<Invite />} />
         <Route path="/account/password" element={<ChangePassword />} />
         <Route path="/account/settings" element={<AccountSettings />} />

@@ -1,5 +1,6 @@
 
 import {createClient} from "@supabase/supabase-js";
+import {isDirectWebClaims} from "../../packages/shared/command-center-mcp.js";
 import {parseActiveRoster,parseTabular} from "../../packages/shared/command-center-pipeline.js";
 import {JOTFORM_FORMS,selectEligibleSubmissions} from "../../packages/shared/command-center-jotform.js";
 import {nativeAnswers} from "../../packages/shared/command-center-native-records.js";
@@ -17,10 +18,12 @@ export async function staffDatabase(event){
   const db=database();
   const {data:auth,error}=await db.auth.getUser(token);
   if(error||!auth.user)throw fail(401,"Sign in again.");
+  let claims;try{claims=JSON.parse(Buffer.from(token.split(".")[1],"base64url").toString("utf8"));}catch{throw fail(401,"Sign in again.");}
+  if(!isDirectWebClaims(claims)||claims.sub!==auth.user.id)throw fail(403,"Use a normal staff login for the website.");
   const {data:member,error:memberError}=await db.from("cc_staff").select("user_id").eq("user_id",auth.user.id).maybeSingle();
   if(memberError)throw fail(503,"Command Center database is not ready.");
   if(!member)throw fail(403,"Staff access required.");
-  return {db,staffId:auth.user.id};
+  return {db,staffId:auth.user.id,claims};
 }
 function dateValue(value){
   const date=new Date(value+"T00:00:00Z");
