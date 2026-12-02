@@ -1,5 +1,5 @@
 
-import {useEffect,useState,type ReactNode} from "react";
+import {useEffect,useRef,useState,type ReactNode} from "react";
 import {Link,Navigate,useNavigate,useParams,useSearchParams} from "react-router-dom";
 import {commandCenterAccess,listApplicants,loadApplicant,updateApplicant,addRequirement,updateRequirement,listSourceReview,confirmSource,ignoreSource,syncJotform,getLaunchConfig,seedInitialPipeline,enrollNewIntake,loadNativeSubmission,loadNativeDocuments,openNativeDocument,type Applicant,type ApplicantWithRequirements,type Requirement,type SourceRecord,type NativeSubmission,type NativeDocument,type ReconciliationCheck} from "./commandCenterApi";
 import {STAGES,STATUSES,WAITING,REQUIREMENT_STATUSES,dashboardSummary,filterApplicants,localDate,progressGroups,isInitialReview,suggestedNextAction,reviewExplanation,initialActionDraft,nextActionPatch,contactPatch,mergeSavedSection,latestApplicantProgress,cardNextAction,pipelineGroups,pipelineCellSymbol} from "./commandCenterModel.js";
@@ -206,9 +206,17 @@ function UploadedDocuments({sources,checks,requirements}:{sources:SourceRecord[]
     {check&&<p className="cc-document-note">Last checked {new Date(check.checked_at).toLocaleDateString("en-US")}{check.coverage==="partial"?" · Limited source coverage":""}.</p>}
   </div>;
 }
+function ProfileDialog({title,busy,onClose,children}:{title:string;busy:boolean;onClose:()=>void;children:ReactNode}){
+ const ref=useRef<HTMLDialogElement>(null);
+ useEffect(()=>{const dialog=ref.current;if(dialog&&!dialog.open)dialog.showModal();return()=>{if(dialog?.open)dialog.close();};},[]);
+ return <dialog className="cc-profile-dialog" ref={ref} aria-labelledby="cc-profile-dialog-title" onCancel={e=>{e.preventDefault();if(!busy)onClose();}} onClick={e=>{if(e.target===e.currentTarget&&!busy)onClose();}}>
+ <div className="cc-dialog-inner"><div className="cc-dialog-heading"><h2 id="cc-profile-dialog-title">{title}</h2><button type="button" className="cc-dialog-close" aria-label="Close dialog" disabled={busy} onClick={onClose}>×</button></div>{children}</div></dialog>;
+}
 function Profile(){
-  const {applicantId=""}=useParams();const [params]=useSearchParams();const selectedRequirement=params.get("requirement"),initialTask=params.get("task")==="initial";
+  const {applicantId=""}=useParams();const [params]=useSearchParams();const selectedRequirement=params.get("requirement");
   const [data,setData]=useState<Awaited<ReturnType<typeof loadApplicant>>|null>(null),[draft,setDraft]=useState<Applicant|null>(null),[error,setError]=useState(""),[notice,setNotice]=useState(""),[busy,setBusy]=useState(false),[requirement,setRequirement]=useState(""),[saveFeedback,setSaveFeedback]=useState<{section:"action"|"contact";kind:"error"|"success";text:string}|null>(null);
+  const [editor,setEditor]=useState<"action"|"contact"|null>(null);
+  useEffect(()=>{setEditor(null);},[applicantId]);
   useEffect(()=>{let alive=true;setData(null);setDraft(null);setError("");void loadApplicant(applicantId).then(r=>{if(alive){setData(r);setDraft({...r.applicant,next_action:initialActionDraft(r.applicant,r.requirements)});}}).catch(e=>{if(alive)setError(message(e));});return()=>{alive=false;};},[applicantId]);
   async function perform(work:()=>Promise<unknown>,success:string){setBusy(true);setError("");setNotice("");setSaveFeedback(null);try{await work();const r=await loadApplicant(applicantId);setData(r);setNotice(success);}catch(e){setError(message(e));}finally{setBusy(false);}}
   async function saveSection(section:"action"|"contact"){
@@ -222,40 +230,58 @@ function Profile(){
       const saved=await loadApplicant(applicantId);
       setData(saved);
       setDraft(previous=>previous?mergeSavedSection(previous,saved.applicant,section):previous);
-      setSaveFeedback({section,kind:"success",text:section==="contact"?"Contact details saved.":"Next action saved."});
+      setEditor(null);setNotice(section==="contact"?"Contact details saved.":"Task saved.");
     }catch(e){setSaveFeedback({section,kind:"error",text:message(e)});}
     finally{setBusy(false);}
   }
+  async function completeTask(){
+    if(!draft||!data||busy||!cardNextAction(data.applicant))return;
+    setBusy(true);setError("");setNotice("");setSaveFeedback(null);
+    try{
+      await updateApplicant(draft.id,{next_action:"",assigned_to:null,follow_up_on:null},draft.updated_at);
+      const saved=await loadApplicant(applicantId);
+      setData(saved);setDraft(previous=>previous?mergeSavedSection(previous,saved.applicant,"action"):previous);
+      setEditor(null);setNotice("Task completed.");
+    }catch(e){setSaveFeedback({section:"action",kind:"error",text:message(e)});}
+    finally{setBusy(false);}
+  }
+  function openEditor(section:"action"|"contact"){
+    if(!data)return;
+    setSaveFeedback(null);
+    const saved={...data.applicant,next_action:initialActionDraft(data.applicant,data.requirements)};
+    setDraft(saved);setEditor(section);
+  }
   function field<K extends keyof Applicant>(key:K,value:Applicant[K]){setDraft(d=>d?{...d,[key]:value}:d);}
-  useEffect(()=>{if(!data)return;const target=selectedRequirement?"cc-req-"+selectedRequirement:initialTask?"cc-next-action":null;if(!target)return;const timer=window.setTimeout(()=>{const el=document.getElementById(target);if(el instanceof HTMLDetailsElement)el.open=true;el?.scrollIntoView({block:"center",behavior:"instant"});el?.focus({preventScroll:true});},50);return()=>window.clearTimeout(timer);},[data?.applicant.id,selectedRequirement,initialTask]);
+  useEffect(()=>{if(!data)return;const target=selectedRequirement?"cc-req-"+selectedRequirement:null;if(!target)return;const timer=window.setTimeout(()=>{const el=document.getElementById(target);if(el instanceof HTMLDetailsElement)el.open=true;el?.scrollIntoView({block:"center",behavior:"instant"});el?.focus({preventScroll:true});},50);return()=>window.clearTimeout(timer);},[data?.applicant.id,selectedRequirement]);
   if(!draft||!data)return <div className="wrap page-shell"><Link to="/staff/applicants">Back to applicants</Link>{error?<div className="errors">{error}</div>:<p className="muted">Loading applicant…</p>}</div>;
 
   const pending=data.sources.filter(s=>s.match_status==="needs_review"),linked=data.sources.filter(s=>s.match_status==="matched");
   const orderedKeys=progressGroups(data.requirements).flatMap(g=>g.items.map(i=>i.key));
   const requirements=data.requirements;
-  return <div className="wrap wide page-shell page-workspace cc-page cc-profile"><Link to="/staff/applicants" className="back-link">← Applicants</Link><header className="cc-header"><div><h1>{data.applicant.full_name}</h1><p className="cc-subtitle">{[data.applicant.credential_type,label(STATUSES,data.applicant.status),label(STAGES,data.applicant.stage)].filter(Boolean).join(" · ")}</p></div></header>
+  const task=cardNextAction(data.applicant);
+  return <div className="wrap wide page-shell page-workspace cc-page cc-profile"><Link to="/staff/applicants" className="back-link">← Applicants</Link><header className="cc-header cc-profile-heading"><div><div className="cc-profile-name"><h1>{data.applicant.full_name}</h1><button type="button" className="cc-contact-icon" aria-label="Edit contact information, credentials and notes" title="Contact information and notes" onClick={()=>openEditor("contact")}><svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.7" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><rect x="3" y="5" width="18" height="14" rx="2"/><circle cx="9" cy="10" r="2"/><path d="M5.5 16c.5-2 2-3 3.5-3s3 1 3.5 3M15 9h3M15 13h3"/></svg></button></div><p className="cc-subtitle">{[data.applicant.credential_type,label(STATUSES,data.applicant.status),label(STAGES,data.applicant.stage)].filter(Boolean).join(" · ")}</p></div><button type="button" className="btn btn-secondary cc-add-task" onClick={()=>openEditor("action")}>{task?"Edit task":"+ Add task"}</button></header>
   {error&&<div className="errors" role="alert">{error}</div>}{notice&&<p className="ok" role="status">{notice}</p>}
   <section className="card cc-panel cc-profile-progress"><ProgressLegend/><ProgressTrack applicantId={applicantId} requirements={data.requirements}/></section>
-  <details className="card cc-panel cc-next-panel" id="cc-next-action" tabIndex={-1} open={initialTask}><summary>Next action</summary><form className="cc-form" onSubmit={e=>{e.preventDefault();void saveSection("action");}}>
-    <p className="cc-subtitle">Optional staff follow-up. Routine source reconciliation does not require a manual file check.</p>
-    <div className="cc-fields cc-next-fields">
-      <label className="cc-span-two">Next action<input id="cc-next-action-input" placeholder="e.g. Follow up on missing uploads" value={draft.next_action} onChange={e=>{field("next_action",e.target.value);setSaveFeedback(null);}}/></label>
+  {task&&<div className="cc-profile-task"><div><strong>{task.text}</strong><span>{[task.owner,data.applicant.assigned_to,task.followUp?"Follow up "+task.followUp:null].filter(Boolean).join(" · ")}</span></div><button type="button" className="cc-task-edit" onClick={()=>openEditor("action")}>Manage task ›</button></div>}
+  {editor==="action"&&<ProfileDialog title={task?"Edit task":"Add task"} busy={busy} onClose={()=>setEditor(null)}><form className="cc-form" onSubmit={e=>{e.preventDefault();void saveSection("action");}}>
+    <div className="cc-fields cc-dialog-fields">
+      <label className="cc-span-two">Task<input id="cc-next-action-input" placeholder="e.g. Call applicant about interview" value={draft.next_action} onChange={e=>{field("next_action",e.target.value);setSaveFeedback(null);}}/></label>
       <label>Waiting on<select value={draft.waiting_on} onChange={e=>field("waiting_on",e.target.value)}><Choices labels={WAITING}/></select></label>
       <label>Assigned to<input placeholder="Optional" value={draft.assigned_to||""} onChange={e=>field("assigned_to",e.target.value||null)}/></label>
       <label>Follow-up date<input type="date" value={draft.follow_up_on||""} onChange={e=>field("follow_up_on",e.target.value||null)}/></label>
-      <label>Stage<select value={draft.stage} onChange={e=>field("stage",e.target.value)}><Choices labels={STAGES}/></select></label>
     </div>
-    <div className="cc-actions cc-save-row"><button type="submit" className="btn btn-primary" disabled={busy}>{busy?"Saving…":"Save next action"}</button></div>
+    <div className="cc-actions cc-save-row"><button type="submit" className="btn btn-primary" disabled={busy}>{busy?"Saving…":"Save task"}</button>{task&&<button type="button" className="btn btn-secondary" disabled={busy} onClick={()=>void completeTask()}>Complete task</button>}<button type="button" className="btn btn-ghost" disabled={busy} onClick={()=>setEditor(null)}>Cancel</button></div>
     {saveFeedback?.section==="action"&&<p className={"cc-save-feedback "+(saveFeedback.kind==="error"?"errors":"ok")} role={saveFeedback.kind==="error"?"alert":"status"}>{saveFeedback.text}</p>}
-  </form></details>
-  <details className="card cc-panel cc-profile-details"><summary>Contact, credentials and notes</summary><form className="cc-form" onSubmit={e=>{e.preventDefault();void saveSection("contact");}}><div className="cc-fields">
+  </form></ProfileDialog>}
+  {editor==="contact"&&<ProfileDialog title="Contact, credentials and notes" busy={busy} onClose={()=>setEditor(null)}><form className="cc-form" onSubmit={e=>{e.preventDefault();void saveSection("contact");}}><div className="cc-fields cc-dialog-fields">
       <label>Full name<input id="cc-contact-name" value={draft.full_name} onChange={e=>field("full_name",e.target.value)}/></label>
       <label>Email<input type="email" value={draft.email||""} onChange={e=>field("email",e.target.value||null)}/></label>
       <label>Phone<input value={draft.phone||""} onChange={e=>field("phone",e.target.value||null)}/></label>
       <label>District<input value={draft.district||""} onChange={e=>field("district",e.target.value||null)}/></label>
       <label>Credential type<input value={draft.credential_type||""} onChange={e=>field("credential_type",e.target.value||null)}/></label>
+      <label>Stage<select value={draft.stage} onChange={e=>field("stage",e.target.value)}><Choices labels={STAGES}/></select></label>
       <label>Status<select value={draft.status} onChange={e=>field("status",e.target.value)}><Choices labels={STATUSES}/></select></label>
-    </div><label>Staff notes<textarea rows={4} value={draft.notes} onChange={e=>field("notes",e.target.value)}/></label><button type="submit" className="btn btn-secondary cc-start" disabled={busy}>{busy?"Saving…":"Save contact details"}</button>{saveFeedback?.section==="contact"&&<p className={"cc-save-feedback "+(saveFeedback.kind==="error"?"errors":"ok")} role={saveFeedback.kind==="error"?"alert":"status"}>{saveFeedback.text}</p>}</form></details>
+    </div><label>Staff notes<textarea rows={4} value={draft.notes} onChange={e=>field("notes",e.target.value)}/></label><div className="cc-actions"><button type="submit" className="btn btn-primary" disabled={busy}>{busy?"Saving…" :"Save contact details"}</button><button type="button" className="btn btn-ghost" disabled={busy} onClick={()=>setEditor(null)}>Cancel</button></div>{saveFeedback?.section==="contact"&&<p className={"cc-save-feedback "+(saveFeedback.kind==="error"?"errors":"ok")} role={saveFeedback.kind==="error"?"alert":"status"}>{saveFeedback.text}</p>}</form></ProfileDialog>}
   {pending.length>0&&<section className="card cc-panel"><h2>Confirm submitted forms</h2><p className="cc-subtitle">These submissions need an identity check before they can be linked.</p>{pending.map(s=><Link key={s.id} className="cc-work-item" to={reviewUrl(s.id)}><div><strong>{String(s.metadata.form_title||"Jotform")}</strong><span>{String(s.metadata.applicant_name||"Applicant")}</span></div><span>Verify identity ›</span></Link>)}</section>}
 
   <section id="cc-requirements" className="cc-requirement-sections" aria-label="Credentialing file">

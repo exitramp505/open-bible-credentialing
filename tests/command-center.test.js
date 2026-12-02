@@ -57,7 +57,7 @@ test("only Active rows in live pipeline are used; fail on duplicates and empty s
   assert.equal(importRequirementStatus("approval","2/31/2026"),"missing");
 });
 test("attention queue excludes inactive applicants and puts overdue actions first",()=>{
-  const rows=[{id:"a",full_name:"Alpha",status:"active",waiting_on:"applicant",stage:"entry",follow_up_on:"2026-12-01"},{id:"b",full_name:"Beta",status:"active",waiting_on:"staff",stage:"requirements"},{id:"c",full_name:"Gamma",status:"on_hold",waiting_on:"staff",stage:"entry",follow_up_on:"2026-01-01"},{id:"d",full_name:"Delta",status:"archived",waiting_on:"staff",stage:"entry"}];
+  const rows=[{id:"a",full_name:"Alpha",status:"active",waiting_on:"applicant",stage:"entry",next_action:"Follow up",follow_up_on:"2026-12-01"},{id:"b",full_name:"Beta",status:"active",waiting_on:"staff",stage:"requirements",next_action:"Call applicant"},{id:"c",full_name:"Gamma",status:"on_hold",waiting_on:"staff",stage:"entry",follow_up_on:"2026-01-01"},{id:"d",full_name:"Delta",status:"archived",waiting_on:"staff",stage:"entry"}];
   const s=dashboardSummary(rows,"2026-12-02");assert.deepEqual(s.attention.map(a=>a.id),["a","b"]);assert.deepEqual(filterApplicants(rows,{query:"beta"}).map(a=>a.id),["b"]);assert.equal(filterApplicants(rows,{query:"delta"}).length,0);assert.ok(closedRequirement("verified"));assert.ok(!closedRequirement("received"));
 });
 
@@ -298,4 +298,19 @@ test("Drive job uses private storage and writes document records only after byte
  assert.ok(server.indexOf(".upload(storagePath,bytes")<server.indexOf('.from("cc_native_documents").upsert'));
  assert.match(job,/CC_DRIVE_SERVICE_ACCOUNT_JSON/);
  assert.match(config,/\[functions\."jobs-cc-drive-sync"\]/);
+});
+
+test("profile puts contact and task editors in accessible dialogs and only displays actual saved tasks",()=>{
+ const cc=read("apps/web/src/command-center/CommandCenter.tsx");
+ assert.match(cc,/function ProfileDialog/);
+ assert.match(cc,/dialog\.showModal\(\)/);
+ assert.match(cc,/aria-label="Edit contact information, credentials and notes"/);
+ assert.match(cc,/task\?"Edit task":"\+ Add task"/);
+ assert.match(cc,/task&&<div className="cc-profile-task"/);
+ assert.match(cc,/next_action:"",assigned_to:null,follow_up_on:null/);
+ assert.doesNotMatch(cc,/<summary>Next action<\/summary>|<summary>Contact, credentials and notes<\/summary>/);
+ const row={id:"a",full_name:"A",status:"active",waiting_on:"staff",next_action:""};
+ assert.equal(dashboardSummary([row],"2026-12-02").attention.length,0);
+ assert.ok(!("stage" in nextActionPatch({...row,next_action:"Call"})));
+ assert.equal(contactPatch({...row,stage:"interview"}).stage,"interview");
 });

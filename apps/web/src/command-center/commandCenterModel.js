@@ -10,9 +10,9 @@ export const closedRequirement = status => ["verified","waived","not_applicable"
 export function dashboardSummary(rows, today) {
   const active = rows.filter(row => row.status === "active");
   const due = row => Boolean(row.follow_up_on && row.follow_up_on <= today);
-  const attention = active.filter(row => !isInitialReview(row) && (row.waiting_on === "staff" || row.waiting_on === "ready" || due(row)))
+  const attention = active.filter(row => Boolean(cardNextAction(row)) && (row.waiting_on === "staff" || row.waiting_on === "ready" || due(row)))
     .sort((a,b)=>Number(due(b))-Number(due(a)) || (a.follow_up_on||"9999").localeCompare(b.follow_up_on||"9999") || a.full_name.localeCompare(b.full_name));
-  return {active:active.length, attention, due:active.filter(due).length,
+  return {active:active.length, attention, due:active.filter(row=>cardNextAction(row)&&due(row)).length,
     ready:active.filter(row=>row.waiting_on==="ready").length,
     waiting:Object.fromEntries(Object.keys(WAITING).map(k=>[k,active.filter(row=>row.waiting_on===k).length])),
     stages:Object.fromEntries(Object.keys(STAGES).map(k=>[k,active.filter(row=>row.stage===k).length]))};
@@ -71,16 +71,16 @@ export function initialActionDraft(applicant,requirements){
 export function nextActionPatch(draft){
   const action=String(draft.next_action||"").trim();
   if(!action||action==="Review imported pipeline record")return null;
-  return {next_action:action,waiting_on:draft.waiting_on,assigned_to:draft.assigned_to,follow_up_on:draft.follow_up_on,stage:draft.stage};
+  return {next_action:action,waiting_on:draft.waiting_on,assigned_to:draft.assigned_to,follow_up_on:draft.follow_up_on};
 }
 export function contactPatch(draft){
   const full_name=String(draft.full_name||"").trim();
   if(!full_name)return null;
-  return {full_name,email:draft.email,phone:draft.phone,district:draft.district,credential_type:draft.credential_type,status:draft.status,notes:draft.notes};
+  return {full_name,email:draft.email,phone:draft.phone,district:draft.district,credential_type:draft.credential_type,status:draft.status,stage:draft.stage,notes:draft.notes};
 }
 /** Refresh concurrency token after one section saves; preserve unsaved edits in the other. */
 export function mergeSavedSection(draft,saved,section){
-  const fields=section==="action"?["next_action","waiting_on","assigned_to","follow_up_on","stage"]:["full_name","email","phone","district","credential_type","status","notes"];
+  const fields=section==="action"?["next_action","waiting_on","assigned_to","follow_up_on"]:["full_name","email","phone","district","credential_type","status","stage","notes"];
   return {...draft,...Object.fromEntries(fields.map(key=>[key,saved[key]])),updated_at:saved.updated_at};
 }
 
