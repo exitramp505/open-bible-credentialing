@@ -135,3 +135,12 @@ export function cardNextAction(applicant){
   if(isInitialReview(applicant)||!String(applicant.next_action||"").trim())return null;
   return {text:applicant.next_action,owner:WAITING[applicant.waiting_on]||null,followUp:applicant.follow_up_on||null};
 }
+
+/** Same requirement order and statuses as the cards, with compact cell labels. */
+const compactLabels={getting_acquainted:"Acquainted",application_fee:"Fee",uniquely_you:"Uniquely You",background_check:"Background",interview_requested:"Requested",interview_date:"Interview",national_committee:"National"};
+export function pipelineGroups(requirements){
+  return progressGroups(requirements).map(group=>({...group,items:group.items.map(item=>({...item,heading:compactLabels[item.key]||item.shortLabel}))}));
+}
+export function pipelineCellSymbol(status){
+  return ({verified:"✓",received:"•",missing:"–",waived:"N/A",not_applicable:"N/A",unknown:"?"})[status]||"?";
+}
