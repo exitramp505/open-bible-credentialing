@@ -315,3 +315,15 @@
 .cc-sort-option[aria-pressed=true]{font-weight:650;}
 .cc-sort-note{margin:0;padding:7px 7px 0;border-top:1px solid var(--cc-line);color:var(--cc-muted);font-size:.71rem;line-height:1.45;}
 @media(max-width:650px){.cc-list-toolbar{align-items:flex-start;gap:7px;}.cc-list-toolbar .cc-legend{flex-basis:100%;}.cc-tool-button{padding:6px 8px;}.cc-tool-popover{width:280px;}}
+
+/* Exception controls are contextual, not part of the permanent navigation. */
+.cc-name-with-review{display:flex;align-items:center;gap:8px;flex-wrap:wrap;min-width:0;}
+.cc-context-review{display:inline-flex;align-items:center;gap:5px;padding:4px 7px;border:1px solid #dcc49b;border-radius:6px;background:#fff8eb;color:#79511a;font-size:.72rem;font-weight:650;line-height:1.25;text-decoration:none;white-space:nowrap;flex-shrink:0;}
+.cc-context-review:hover{background:#f7ebd4;text-decoration:none;}
+.cc-context-review:focus-visible{outline:2px solid #92651e;outline-offset:2px;}
+.cc-review-indicator{display:inline-flex;align-items:center;justify-content:center;width:13px;height:13px;border:1px solid currentColor;border-radius:50%;font-size:.64rem;font-weight:750;line-height:1;}
+.cc-matrix-person .cc-name-with-review{gap:4px;}
+.cc-matrix-person .cc-context-review{font-size:.64rem;padding:3px 5px;}
+.cc-matrix-person .cc-review-indicator{width:11px;height:11px;font-size:.57rem;}
+.cc-submission-alert{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:8px 12px;background:#fff;border:1px solid var(--cc-line);border-radius:8px;color:var(--obe-navy);font-size:.8rem;}
+@media(max-width:520px){.cc-name-with-review{gap:5px;}.cc-context-review{font-size:.68rem;}.cc-submission-alert{flex-wrap:wrap;}}

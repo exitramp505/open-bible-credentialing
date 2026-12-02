@@ -2,7 +2,7 @@
 import {useEffect,useRef,useState,type ReactNode} from "react";
 import {Link,Navigate,useNavigate,useParams,useSearchParams} from "react-router-dom";
 import {commandCenterAccess,listApplicants,loadApplicant,updateApplicant,addRequirement,updateRequirement,listSourceReview,confirmSource,ignoreSource,syncJotform,getLaunchConfig,seedInitialPipeline,enrollNewIntake,loadNativeSubmission,loadNativeDocuments,openNativeDocument,type Applicant,type ApplicantWithRequirements,type Requirement,type SourceRecord,type NativeSubmission,type NativeDocument,type ReconciliationCheck} from "./commandCenterApi";
-import {STAGES,STATUSES,WAITING,REQUIREMENT_STATUSES,dashboardSummary,filterApplicants,localDate,progressGroups,isInitialReview,suggestedNextAction,reviewExplanation,initialActionDraft,nextActionPatch,contactPatch,mergeSavedSection,latestApplicantProgress,cardNextAction,pipelineGroups,pipelineCellSymbol,progressDescription,progressStatusLabel,requirementPresentation,referenceProgress,APPLICANT_SORTS,DEFAULT_APPLICANT_SORT,validApplicantSort,sortApplicants} from "./commandCenterModel.js";
+import {STAGES,STATUSES,WAITING,REQUIREMENT_STATUSES,dashboardSummary,filterApplicants,localDate,progressGroups,isInitialReview,suggestedNextAction,reviewExplanation,initialActionDraft,nextActionPatch,contactPatch,mergeSavedSection,latestApplicantProgress,cardNextAction,pipelineGroups,pipelineCellSymbol,progressDescription,progressStatusLabel,requirementPresentation,referenceProgress,APPLICANT_SORTS,DEFAULT_APPLICANT_SORT,validApplicantSort,sortApplicants,pendingSubmissionReviews} from "./commandCenterModel.js";
 import {JOTFORM_FORMS} from "@shared/command-center-jotform.js";
 import {documentInventory} from "@shared/command-center-documents.js";
 import {answerText,sourceSection} from "@shared/command-center-native-records.js";
@@ -23,14 +23,21 @@ function Gate({children}:{children:ReactNode}){
   if(access==="denied")return <div className="wrap page-shell"><p className="errors">This account has not been enabled for the internal Command Center.</p><Link to="/settings?section=pathway-applicants">Pathway Applicants</Link></div>;
   return <>{children}</>;
 }
-function useApplicants(){
+function useApplicants(refreshKey=""){
   const [rows,setRows]=useState<ApplicantWithRequirements[]>([]),[error,setError]=useState(""),[loading,setLoading]=useState(true);
-  useEffect(()=>{let alive=true;void listApplicants().then(r=>{if(alive)setRows(r);}).catch(e=>{if(alive)setError(message(e));}).finally(()=>{if(alive)setLoading(false);});return()=>{alive=false;};},[]);
+  useEffect(()=>{let alive=true;setLoading(true);setError("");void listApplicants().then(r=>{if(alive)setRows(r);}).catch(e=>{if(alive)setError(message(e));}).finally(()=>{if(alive)setLoading(false);});return()=>{alive=false;};},[refreshKey]);
   return {rows,error,loading};
 }
 
 const profileUrl=(id:string,key?:string)=>"/staff/applicants/"+id+(key?"?requirement="+encodeURIComponent(key):"");
-const reviewUrl=(id?:string)=>"/staff/applicants?view=review"+(id?"&submission="+encodeURIComponent(id):"");
+const reviewUrl=(id?:string,applicantId?:string)=>"/staff/applicants?view=review"+(id?"&submission="+encodeURIComponent(id):"")+(applicantId?"&applicant="+encodeURIComponent(applicantId):"");
+function ApplicantReviewLink({applicant,sources}:{applicant:Applicant;sources:ApplicantWithRequirements["cc_source_records"]}){
+ const pending=pendingSubmissionReviews(applicant,sources);
+ if(!pending.length)return null;
+ const title=pending.length===1?"Review form":"Review "+pending.length+" forms";
+ return <Link className="cc-context-review" to={reviewUrl(pending.length===1?pending[0].id:undefined,applicant.id)} title="Confirm an unresolved submitted form" aria-label={title+" for "+applicant.full_name}><span aria-hidden="true" className="cc-review-indicator">!</span>{title}</Link>;
+}
+
 function ProgressLegend(){return <div className="cc-legend" aria-label="Requirement status legend"><span><i data-state="verified"/> Complete</span><span><i data-state="in_progress"/> In progress</span><span><i data-state="received"/> Received / review</span><span><i data-state="missing"/> Outstanding</span><span><i data-state="waived"/> Waived / N/A</span></div>;}
 
 function ProgressTrack({applicantId,requirements,sources=[],onOpen}:{applicantId:string;requirements:Requirement[];sources?:ApplicantWithRequirements["cc_source_records"];onOpen?:(key:string)=>void}){
@@ -48,7 +55,7 @@ function ApplicantCards({rows,showLegend=true}:{rows:ApplicantWithRequirements[]
   return <>{showLegend&&<ProgressLegend/>}<div className="cc-applicant-list">{rows.map(a=>{
     const action=cardNextAction(a),progress=latestApplicantProgress(a);
     return <article className="cc-applicant-card" key={a.id}>
-      <header className="cc-applicant-head"><div><Link to={profileUrl(a.id)} className="cc-applicant-name">{a.full_name}</Link><p>{[a.credential_type,a.district].filter(Boolean).join(" · ")||"Credentialing applicant"}</p></div><div className="cc-card-meta"><Link className="cc-open-file" to={profileUrl(a.id)}>Open file <span aria-hidden="true">›</span></Link>{progress&&<span className="cc-last-progress" title={progress.label}>Last recorded progress <time dateTime={progress.date}>{new Date(progress.date+"T12:00:00Z").toLocaleDateString("en-US",{month:"short",day:"numeric",year:"numeric",timeZone:"UTC"})}</time></span>}</div></header>
+      <header className="cc-applicant-head"><div><div className="cc-name-with-review"><Link to={profileUrl(a.id)} className="cc-applicant-name">{a.full_name}</Link><ApplicantReviewLink applicant={a} sources={a.cc_source_records}/></div><p>{[a.credential_type,a.district].filter(Boolean).join(" · ")||"Credentialing applicant"}</p></div><div className="cc-card-meta"><Link className="cc-open-file" to={profileUrl(a.id)}>Open file <span aria-hidden="true">›</span></Link>{progress&&<span className="cc-last-progress" title={progress.label}>Last recorded progress <time dateTime={progress.date}>{new Date(progress.date+"T12:00:00Z").toLocaleDateString("en-US",{month:"short",day:"numeric",year:"numeric",timeZone:"UTC"})}</time></span>}</div></header>
       <ProgressTrack applicantId={a.id} requirements={a.cc_requirements} sources={a.cc_source_records}/>
       {action&&<footer className="cc-card-action"><div><span className="cc-action-label">Next step</span><Link to={profileUrl(a.id)}>{action.text}</Link></div><div className="cc-owner">{action.owner&&<span>{action.owner}</span>}{action.followUp&&<small>{action.followUp<=localDate()?"Due "+action.followUp:"Follow up "+action.followUp}</small>}</div></footer>}
     </article>;
@@ -80,7 +87,7 @@ function PipelineMatrix({rows,showLegend=true}:{rows:ApplicantWithRequirements[]
         <tbody>{rows.map(a=>{
           const progress=latestApplicantProgress(a);
           return <tr key={a.id}>
-            <th scope="row" className="cc-matrix-person"><Link to={profileUrl(a.id)} className="cc-matrix-name">{a.full_name}</Link><div className="cc-matrix-meta">{a.credential_type&&<span>{a.credential_type}</span>}{progress&&<time dateTime={progress.date} title={"Last recorded progress: "+progress.label}>{new Date(progress.date+"T12:00:00Z").toLocaleDateString("en-US",{month:"short",day:"numeric",year:"numeric",timeZone:"UTC"})}</time>}</div></th>
+            <th scope="row" className="cc-matrix-person"><div className="cc-name-with-review"><Link to={profileUrl(a.id)} className="cc-matrix-name">{a.full_name}</Link><ApplicantReviewLink applicant={a} sources={a.cc_source_records}/></div><div className="cc-matrix-meta">{a.credential_type&&<span>{a.credential_type}</span>}{progress&&<time dateTime={progress.date} title={"Last recorded progress: "+progress.label}>{new Date(progress.date+"T12:00:00Z").toLocaleDateString("en-US",{month:"short",day:"numeric",year:"numeric",timeZone:"UTC"})}</time>}</div></th>
             {pipelineGroups(a.cc_requirements,a.cc_source_records).flatMap(g=>g.items.map((item,i)=>{
               const r=item.requirement,name=r?.label||item.shortLabel,description=progressDescription(item);
               return <td key={item.key} className={i===0?"cc-matrix-cell cc-matrix-boundary":"cc-matrix-cell"}><Link className="cc-matrix-mark" data-state={item.status} to={profileUrl(a.id,item.key)} title={a.full_name+" · "+name+" — "+description} aria-label={a.full_name+": "+name+", "+description+". Open requirement."}><span aria-hidden="true">{pipelineCellSymbol(item.status)}</span></Link></td>;
@@ -136,6 +143,14 @@ function DashboardPipeline({rows}:{rows:ApplicantWithRequirements[]}){
     <PipelineMatrix rows={visible} showLegend={false}/>
   </>;
 }
+function DashboardSubmissionAttention({sources,sourceError,pipeline}:{sources:SourceRecord[]|null;sourceError:boolean;pipeline:boolean}){
+ if(sourceError)return <section className="card cc-panel cc-section-head"><div><h2>Submission check unavailable</h2><p className="muted">The outstanding submission queue could not load.</p></div><Link className="btn btn-secondary" to={reviewUrl()}>Retry</Link></section>;
+ if(!sources?.length)return null;
+ const groups=[{title:"New inquiries",subtitle:"New East applicants awaiting a decision to begin.",records:sources.filter(s=>s.match_status==="new_intake")},{title:"Forms needing confirmation",subtitle:"Only submitted forms whose applicant identity needs confirmation.",records:sources.filter(s=>s.match_status==="needs_review")}].filter(g=>g.records.length);
+ if(!groups.length)return null;
+ if(pipeline)return <div className="cc-submission-alert"><span>{groups.map(g=>g.records.length+" "+g.title.toLowerCase()).join(" · ")}</span><Link className="cc-context-review" to={reviewUrl()}><span className="cc-review-indicator" aria-hidden="true">!</span>Review</Link></div>;
+ return <>{groups.map(g=><section className="card cc-panel" key={g.title}><div className="cc-section-head"><div><h2>{g.title}</h2><p className="cc-subtitle">{g.subtitle}</p></div>{g.records.length>5&&<Link to={reviewUrl()}>View all</Link>}</div>{g.records.slice(0,5).map(s=><Link key={s.id} className="cc-work-item" to={reviewUrl(s.id)}><div><strong>{s.cc_applicants?.full_name||String(s.metadata.applicant_name||"Applicant")}</strong><span>{String(s.metadata.form_title||"Jotform submission")}</span></div><span className="cc-work-reason">{s.match_status==="new_intake"?"Decide on intake":"Verify identity"}</span><span className="cc-chevron" aria-hidden="true">›</span></Link>)}</section>)}</>;
+}
 function Dashboard(){
   const {rows,error,loading}=useApplicants();
   const [pipeline,setPipeline]=usePipelineView("cc-dashboard-view");
@@ -146,10 +161,10 @@ function Dashboard(){
   const work=attention.filter(a=>!isInitialReview(a));
   return <div className="wrap wide page-shell page-workspace cc-page">
     <header className="cc-header"><div><h1>Credentialing overview</h1><p className="cc-subtitle">{pipeline?"Applicant progress at a glance.":"Your next steps, in one place."}</p></div><div className="cc-actions"><ViewSwitch pipeline={pipeline} onChange={setPipeline} defaultLabel="Work queue"/><Link className="btn btn-secondary" to="/staff/applicants">View applicants</Link></div></header>
+    {!error&&!loading&&<DashboardSubmissionAttention sources={sources} sourceError={sourceError} pipeline={pipeline}/>}
     {error?<div className="errors" role="alert">{error}</div>:loading?<p className="muted">Loading credentialing work…</p>:pipeline?<DashboardPipeline rows={rows}/>:<>
       {launchError?<div className="errors">Initial import status could not load.</div>:launch===undefined?<p className="muted">Checking initial setup…</p>:launch===null?<section className="card cc-panel"><h2>Import existing applicants</h2><p className="muted">One-time import of active East applicants from the pipeline spreadsheet.</p><Link className="btn btn-primary cc-start" to="/staff/applicants?view=import">Initial pipeline import</Link></section>:null}
       {work.length>0&&<section className="card cc-panel"><h2>Needs your attention</h2><div className="cc-work-list">{work.map(a=><Link key={a.id} className="cc-work-item" to={profileUrl(a.id)}><div><strong>{a.full_name}</strong><span>{a.next_action||"Set next action"}</span>{a.assigned_to&&<small>{a.assigned_to}</small>}</div><div className="cc-work-reason">{a.follow_up_on&&a.follow_up_on<=today?<span className="cc-due">{a.follow_up_on===today?"Due today":"Overdue · "+a.follow_up_on}</span>:<span>{a.waiting_on==="ready"?"Ready to advance":"Staff action needed"}</span>}<small>{label(STAGES,a.stage)}</small></div><span className="cc-chevron" aria-hidden="true">›</span></Link>)}</div></section>}
-      {sourceError?<section className="card cc-panel cc-section-head"><div><h2>Submission review unavailable</h2><p className="muted">Open submissions to retry.</p></div><Link className="btn btn-secondary" to={reviewUrl()}>Open submissions</Link></section>:sources&&sources.length>0?<section className="card cc-panel"><div className="cc-section-head"><div><h2>Confirm submissions</h2><p className="cc-subtitle">Check which applicant each form belongs to.</p></div><Link to={reviewUrl()}>View all</Link></div>{sources.slice(0,5).map(s=><Link key={s.id} className="cc-work-item" to={reviewUrl(s.id)}><div><strong>{s.cc_applicants?.full_name||String(s.metadata.applicant_name||"Applicant")}</strong><span>{String(s.metadata.form_title||"Jotform submission")}</span></div><span className="cc-work-reason">{s.match_status==="new_intake"?"Decide on intake":"Verify identity"}</span><span className="cc-chevron" aria-hidden="true">›</span></Link>)}</section>:null}
 
       {launch&&work.length===0&&sources?.length===0&&!sourceError&&<section className="card cc-panel"><h2>You're caught up</h2><p className="muted">No saved staff actions or submission confirmations are due. Source checks are tracked separately in applicant files.</p></section>}
     </>}
@@ -158,7 +173,7 @@ function Dashboard(){
 function Applicants(){
   const [pipeline,setPipeline]=usePipelineView("cc-applicants-view");
   const [sort,setSort]=useApplicantSort();
-  const {rows,error,loading}=useApplicants();const [params,setParams]=useSearchParams();const [query,setQuery]=useState("");const [launch,setLaunch]=useState<Awaited<ReturnType<typeof getLaunchConfig>>|undefined>(undefined);
+  const [params,setParams]=useSearchParams();const {rows,error,loading}=useApplicants(params.get("view")||"");const [query,setQuery]=useState("");const [launch,setLaunch]=useState<Awaited<ReturnType<typeof getLaunchConfig>>|undefined>(undefined);
   useEffect(()=>{let alive=true;void getLaunchConfig().then(r=>{if(alive)setLaunch(r);}).catch(()=>{});return()=>{alive=false;};},[]);
   const status=params.get("status")||"active",waiting=params.get("waiting")||"",stage=params.get("stage")||"";
   const view=params.get("view");
@@ -170,7 +185,7 @@ function Applicants(){
   visible=sortApplicants(visible,sort) as ApplicantWithRequirements[];
   const extraFilters=["attention","due","initial"].filter(k=>params.has(k)).length;
   return <div className="wrap wide page-shell page-workspace cc-page">
-  <header className="cc-header"><div><h1>{view==="review"?"Review submissions":view==="import"?"Initial import":"Applicants"}</h1>{!view&&<p className="cc-subtitle">See each applicant's progress and next step.</p>}</div><div className="cc-actions">{view?<Link className="btn btn-secondary" to="/staff/applicants">Back to applicants</Link>:<><ViewSwitch pipeline={pipeline} onChange={setPipeline} defaultLabel="Cards"/><Link className="btn btn-secondary" to={reviewUrl()}>Submission review</Link>{launch===null&&<Link className="btn btn-secondary" to="/staff/applicants?view=import">Initial pipeline import</Link>}</>}</div></header>
+  <header className="cc-header"><div><h1>{view==="review"?"Review submissions":view==="import"?"Initial import":"Applicants"}</h1>{!view&&<p className="cc-subtitle">See each applicant's progress and next step.</p>}</div><div className="cc-actions">{view?<Link className="btn btn-secondary" to={view==="review"&&params.get("applicant")?profileUrl(params.get("applicant")!):"/staff/applicants"}>{view==="review"&&params.get("applicant")?"Back to applicant":"Back to applicants"}</Link>:<><ViewSwitch pipeline={pipeline} onChange={setPipeline} defaultLabel="Cards"/>{launch===null&&<Link className="btn btn-secondary" to="/staff/applicants?view=import">Initial pipeline import</Link>}</>}</div></header>
   {error?<div className="errors" role="alert">{error}</div>:loading?<p className="muted">Loading applicants…</p>:view==="review"?<Review/>:view==="import"?<PipelineSeed/>:<>
     <div className="cc-list-toolbar"><ProgressLegend/><ApplicantTools query={query} onQuery={setQuery} status={status} onStatus={v=>setFilter("status",v)} waiting={waiting} onWaiting={v=>setFilter("waiting",v)} stage={stage} onStage={v=>setFilter("stage",v)} sort={sort} onSort={setSort} extraFilters={extraFilters} onReset={()=>{setParams({});setQuery("");}}/></div>
     {params.has("initial")&&<p className="cc-filter-note">Imported files needing an initial next action.</p>}
@@ -190,15 +205,16 @@ function Review(){
   const navigate=useNavigate(),[params,setParams]=useSearchParams();
   const [sources,setSources]=useState<SourceRecord[]>([]),[loading,setLoading]=useState(true),[error,setError]=useState(""),[notice,setNotice]=useState(""),[busy,setBusy]=useState(false),[rejectId,setRejectId]=useState("");
   const [formId,setFormId]=useState(JOTFORM_FORMS[0].id),[since,setSince]=useState("");
-  const selected=params.get("submission");
-  async function refresh(){setLoading(true);try{setSources(await listSourceReview());}catch(e){setError(message(e));}finally{setLoading(false);}}
-  useEffect(()=>{void refresh();},[]);
-  async function perform(work:()=>Promise<unknown>,success?:string){setBusy(true);setError("");setNotice("");try{await work();setRejectId("");if(success){setNotice(success);if(selected)setParams({view:"review"});}await refresh();}catch(e){setError(message(e));}finally{setBusy(false);}}
+  const selected=params.get("submission"),applicantScope=params.get("applicant")||undefined;
+  const queueUrl=reviewUrl(undefined,applicantScope);
+  async function refresh(){setLoading(true);setError("");try{setSources(await listSourceReview(applicantScope));}catch(e){setError(message(e));}finally{setLoading(false);}}
+  useEffect(()=>{void refresh();},[applicantScope]);
+  async function perform(work:()=>Promise<unknown>,success?:string){setBusy(true);setError("");setNotice("");try{await work();setRejectId("");if(success){setNotice(success);if(selected)setParams(applicantScope?{view:"review",applicant:applicantScope}:{view:"review"});}await refresh();}catch(e){setError(message(e));}finally{setBusy(false);}}
   const visible=selected?sources.filter(s=>s.id===selected):sources;
   return <div className="cc-review-page">
-  <section className="cc-review-intro"><div><h2>{selected?"Confirm this submission":"Submission confirmation queue"}</h2><p className="cc-subtitle">Verify identity here, not the applicant's eligibility or assessment results. Confirming links the form and records receipt.</p></div>{selected&&<Link to={reviewUrl()}>View all pending submissions</Link>}</section>
+  <section className="cc-review-intro"><div><h2>{selected?"Confirm this submission":applicantScope?"Confirm this applicant's forms":"Submission confirmation queue"}</h2><p className="cc-subtitle">Verify identity here, not the applicant's eligibility or assessment results. Confirming links the form and records receipt.</p></div>{selected&&<Link to={queueUrl}>{applicantScope?"Other pending forms":"View all pending submissions"}</Link>}</section>
   {notice&&<p className="ok" role="status">{notice}</p>}{error&&<div className="errors" role="alert">{error}</div>}
-  {loading?<p className="muted">Loading submissions…</p>:visible.length===0?<div className="card cc-panel"><p className="cc-empty">{selected?"This submission is no longer awaiting review.":"No submissions need confirmation."}</p>{selected&&<Link to={reviewUrl()}>Return to review queue</Link>}</div>:visible.map(s=>{
+  {loading?<p className="muted">Loading submissions…</p>:visible.length===0?<div className="card cc-panel"><p className="cc-empty">{selected?"This submission is no longer awaiting review.":"No submissions need confirmation."}</p>{applicantScope?<Link to={profileUrl(applicantScope)}>Back to applicant</Link>:selected&&<Link to={queueUrl}>Return to review queue</Link>}</div>:visible.map(s=>{
     const newIntake=s.match_status==="new_intake",applicant=s.cc_applicants,sourceName=String(s.metadata.applicant_name||"Not provided"),sourceEmail=String(s.metadata.applicant_email||"Not provided"),sourceTitle=String(s.metadata.form_title||"Jotform");
     return <article key={s.id} className="cc-review-card">
       <header className="cc-review-heading"><div><span className="cc-action-label">{newIntake?"New inquiry":"Identity check"}</span><h3>{applicant?.full_name||sourceName}</h3><p>{sourceTitle} · {String(s.metadata.source_date||"Date unknown")}</p></div></header>
@@ -210,10 +226,10 @@ function Review(){
       <div className="cc-review-decision"><p>{newIntake?"Add to the process only when you are ready to work with this applicant.": "If the form belongs to this person, confirm the match. This records receipt only; it does not approve references, grades or credentials."}</p>
       {rejectId===s.id?<div className="cc-dismiss"><p>{newIntake?"Dismiss this inquiry from the review queue?":"Dismiss this suggested match? It will no longer appear in the review queue, but the source record is preserved."}</p><div className="cc-actions"><button className="btn btn-secondary" disabled={busy} onClick={()=>setRejectId("")}>Cancel</button><button className="btn danger" disabled={busy} onClick={()=>void perform(()=>ignoreSource(s.id),"Review dismissed. The original submission was not changed.")}>Dismiss</button></div></div>:<div className="cc-actions cc-decision-actions">
       {newIntake?<button className="btn btn-primary" disabled={busy} onClick={()=>void perform(async()=>{const r=await enrollNewIntake(s.id);navigate(profileUrl(r.applicantId));})}>Add to process</button>:<button className="btn btn-primary" disabled={busy||!applicant} onClick={()=>void perform(()=>confirmSource(s.id),"Match confirmed. The form is linked to "+(applicant?.full_name||"the applicant")+" and receipt recorded.")}>Confirm — same applicant</button>}
-      <button className="btn btn-secondary" disabled={busy} onClick={()=>setRejectId(s.id)}>{newIntake?"Do not enroll":"Not the same applicant"}</button>{selected&&<Link to={reviewUrl()} className="cc-later">Review later</Link>}</div>}</div>
+      <button className="btn btn-secondary" disabled={busy} onClick={()=>setRejectId(s.id)}>{newIntake?"Do not enroll":"Not the same applicant"}</button>{selected&&<Link to={applicantScope?profileUrl(applicantScope):queueUrl} className="cc-later">Review later</Link>}</div>}</div>
     </article>;
   })}
-  <details className="card cc-panel cc-sync-panel"><summary>Retrieve additional Jotform submissions</summary><p className="muted">Scan only the current numbered East forms. Unknown historical inquiries and other regions are excluded.</p><form className="cc-filters" onSubmit={e=>{e.preventDefault();void perform(async()=>{const r=await syncJotform(formId,since);setNotice(r.inserted?"New eligible submissions retrieved.":"No new eligible submissions.");if(r.unclassified)setNotice(n=>n+" Some submissions had an unrecognized region and were excluded.");});}}><label>Form<select value={formId} onChange={e=>setFormId(e.target.value)}>{JOTFORM_FORMS.map(f=><option key={f.id} value={f.id}>{f.title}</option>)}</select></label><label>Optional historical cutoff<input type="date" value={since} max={localDate()} onChange={e=>setSince(e.target.value)}/></label><button className="btn btn-secondary" disabled={busy}>Scan form</button></form></details>
+  {!applicantScope&&<details className="card cc-panel cc-sync-panel"><summary>Retrieve additional Jotform submissions</summary><p className="muted">Scan only the current numbered East forms. Unknown historical inquiries and other regions are excluded.</p><form className="cc-filters" onSubmit={e=>{e.preventDefault();void perform(async()=>{const r=await syncJotform(formId,since);setNotice(r.inserted?"New eligible submissions retrieved.":"No new eligible submissions.");if(r.unclassified)setNotice(n=>n+" Some submissions had an unrecognized region and were excluded.");});}}><label>Form<select value={formId} onChange={e=>setFormId(e.target.value)}>{JOTFORM_FORMS.map(f=><option key={f.id} value={f.id}>{f.title}</option>)}</select></label><label>Optional historical cutoff<input type="date" value={since} max={localDate()} onChange={e=>setSince(e.target.value)}/></label><button className="btn btn-secondary" disabled={busy}>Scan form</button></form></details>}
   </div>;
 }
 
@@ -295,7 +311,7 @@ function Profile(){
 
   if(!draft||!data)return <div className="wrap page-shell"><Link to="/staff/applicants">Back to applicants</Link>{error?<div className="errors">{error}</div>:<p className="muted">Loading applicant…</p>}</div>;
 
-  const pending=data.sources.filter(s=>s.match_status==="needs_review"),linked=data.sources.filter(s=>s.match_status==="matched");
+  const linked=data.sources.filter(s=>s.match_status==="matched");
   const groups=progressGroups(data.requirements,linked);
   const orderedKeys=groups.flatMap(g=>g.items.map(i=>i.key));
   const requirements=data.requirements;
@@ -307,7 +323,7 @@ function Profile(){
   const activeRecord=activeItem?.requirement;
   const activeSources=activeItem?linked.filter(s=>sourceSection(s.metadata.kind)===activeItem.key):[];
   const refs=activeItem?.key==="references"?referenceProgress(linked):null;
-  return <div className="wrap wide page-shell page-workspace cc-page cc-profile"><Link to="/staff/applicants" className="back-link">← Applicants</Link><header className="cc-header cc-profile-heading"><div><div className="cc-profile-name"><h1>{data.applicant.full_name}</h1><button type="button" className="cc-contact-icon" aria-label="Edit contact information, credentials and notes" title="Contact information and notes" onClick={()=>openEditor("contact")}><svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.7" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><rect x="3" y="5" width="18" height="14" rx="2"/><circle cx="9" cy="10" r="2"/><path d="M5.5 16c.5-2 2-3 3.5-3s3 1 3.5 3M15 9h3M15 13h3"/></svg></button></div><p className="cc-subtitle">{[data.applicant.credential_type,label(STATUSES,data.applicant.status),label(STAGES,data.applicant.stage)].filter(Boolean).join(" · ")}</p></div><button type="button" className="btn btn-secondary cc-add-task" onClick={()=>openEditor("action")}>{task?"Edit task":"+ Add task"}</button></header>
+  return <div className="wrap wide page-shell page-workspace cc-page cc-profile"><Link to="/staff/applicants" className="back-link">← Applicants</Link><header className="cc-header cc-profile-heading"><div><div className="cc-profile-name"><h1>{data.applicant.full_name}</h1><button type="button" className="cc-contact-icon" aria-label="Edit contact information, credentials and notes" title="Contact information and notes" onClick={()=>openEditor("contact")}><svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.7" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><rect x="3" y="5" width="18" height="14" rx="2"/><circle cx="9" cy="10" r="2"/><path d="M5.5 16c.5-2 2-3 3.5-3s3 1 3.5 3M15 9h3M15 13h3"/></svg></button><ApplicantReviewLink applicant={data.applicant} sources={data.sources}/></div><p className="cc-subtitle">{[data.applicant.credential_type,label(STATUSES,data.applicant.status),label(STAGES,data.applicant.stage)].filter(Boolean).join(" · ")}</p></div><button type="button" className="btn btn-secondary cc-add-task" onClick={()=>openEditor("action")}>{task?"Edit task":"+ Add task"}</button></header>
   {error&&<div className="errors" role="alert">{error}</div>}{notice&&<p className="ok" role="status">{notice}</p>}
   <section className="card cc-panel cc-profile-progress"><ProgressLegend/><ProgressTrack applicantId={applicantId} requirements={data.requirements} sources={linked} onOpen={openRequirement}/></section>
   {task&&<div className="cc-profile-task"><div><strong>{task.text}</strong><span>{[task.owner,data.applicant.assigned_to,task.followUp?"Follow up "+task.followUp:null].filter(Boolean).join(" · ")}</span></div><button type="button" className="cc-task-edit" onClick={()=>openEditor("action")}>Manage task ›</button></div>}
@@ -330,7 +346,7 @@ function Profile(){
       <label>Stage<select value={draft.stage} onChange={e=>field("stage",e.target.value)}><Choices labels={STAGES}/></select></label>
       <label>Status<select value={draft.status} onChange={e=>field("status",e.target.value)}><Choices labels={STATUSES}/></select></label>
     </div><label>Staff notes<textarea rows={4} value={draft.notes} onChange={e=>field("notes",e.target.value)}/></label><div className="cc-actions"><button type="submit" className="btn btn-primary" disabled={busy}>{busy?"Saving…" :"Save contact details"}</button><button type="button" className="btn btn-ghost" disabled={busy} onClick={()=>setEditor(null)}>Cancel</button></div>{saveFeedback?.section==="contact"&&<p className={"cc-save-feedback "+(saveFeedback.kind==="error"?"errors":"ok")} role={saveFeedback.kind==="error"?"alert":"status"}>{saveFeedback.text}</p>}</form></ProfileDialog>}
-  {pending.length>0&&<section className="card cc-panel"><h2>Confirm submitted forms</h2><p className="cc-subtitle">These submissions need an identity check before they can be linked.</p>{pending.map(s=><Link key={s.id} className="cc-work-item" to={reviewUrl(s.id)}><div><strong>{String(s.metadata.form_title||"Jotform")}</strong><span>{String(s.metadata.applicant_name||"Applicant")}</span></div><span>Verify identity ›</span></Link>)}</section>}
+
 
 
   <section id="cc-requirements" className="cc-requirement-sections" aria-label="Credentialing file">

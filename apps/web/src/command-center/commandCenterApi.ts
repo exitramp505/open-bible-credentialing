@@ -54,8 +54,13 @@ export async function getLaunchConfig():Promise<{seeded_at:string;intake_start_d
   const {data,error}=await requireSupabase().from("cc_launch_config").select("seeded_at,intake_start_date").maybeSingle();
   if(error)throw error;return data;
 }
-export async function listSourceReview():Promise<SourceRecord[]> {
+export async function listSourceReview(applicantId?:string):Promise<SourceRecord[]> {
   const client=requireSupabase();
+  if(applicantId){
+    const {data,error}=await client.from("cc_source_records").select("*,cc_applicants!inner(id,status,full_name,email)").eq("match_status","needs_review").eq("applicant_id",applicantId).eq("cc_applicants.status","active").order("last_seen_at",{ascending:false});
+    if(error)throw error;
+    return (data||[]) as SourceRecord[];
+  }
   const [matches,intake]=await Promise.all([
     client.from("cc_source_records").select("*,cc_applicants!inner(id,status,full_name,email)").eq("match_status","needs_review").eq("cc_applicants.status","active").order("last_seen_at",{ascending:false}).limit(200),
     client.from("cc_source_records").select("*").eq("match_status","new_intake").order("last_seen_at",{ascending:false}).limit(200)

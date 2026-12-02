@@ -4,7 +4,7 @@ import assert from "node:assert/strict";
 import {readFileSync} from "node:fs";
 import {JOTFORM_FORMS,extractSubmission,matchApplicant,selectEligibleSubmissions,regionClass} from "../packages/shared/command-center-jotform.js";
 import {parseActiveRoster,PIPELINE_COLUMNS,importRequirementStatus} from "../packages/shared/command-center-pipeline.js";
-import {dashboardSummary,filterApplicants,closedRequirement,progressGroups,isInitialReview,suggestedNextAction,reviewExplanation,initialActionDraft,nextActionPatch,contactPatch,mergeSavedSection,latestApplicantProgress,cardNextAction,validProgressDate,pipelineGroups,pipelineCellSymbol,referenceProgress,requirementPresentation,progressDescription,applicantStartedDate,sortApplicants,validApplicantSort,DEFAULT_APPLICANT_SORT} from "../apps/web/src/command-center/commandCenterModel.js";
+import {dashboardSummary,filterApplicants,closedRequirement,progressGroups,isInitialReview,suggestedNextAction,reviewExplanation,initialActionDraft,nextActionPatch,contactPatch,mergeSavedSection,latestApplicantProgress,cardNextAction,validProgressDate,pipelineGroups,pipelineCellSymbol,referenceProgress,requirementPresentation,progressDescription,applicantStartedDate,sortApplicants,validApplicantSort,DEFAULT_APPLICANT_SORT,pendingSubmissionReviews} from "../apps/web/src/command-center/commandCenterModel.js";
 const read=p=>readFileSync(new URL("../"+p,import.meta.url),"utf8");
 const person={id:"1",full_name:"Test Person",email:"test@example.invalid",status:"active"};
 const form=JOTFORM_FORMS[0];
@@ -390,4 +390,32 @@ test("applicant list tools hide detailed filters and remember sort in both list 
  assert.equal((cc.match(/<ApplicantTools query=/g)||[]).length,2);
  assert.match(css,/\.cc-tool-popover\{position:absolute/);
  assert.doesNotMatch(cc,/className="cc-filters cc-filter-bar"/);
+});
+
+test("contextual submission links only appear for real outstanding identity checks",()=>{
+ const applicant={id:"a",status:"active",cc_source_records:[
+  {id:"matched",match_status:"matched"},{id:"question",match_status:"needs_review"},
+  {id:"ignored",match_status:"ignored"},{id:"inquiry",match_status:"new_intake"},
+  {id:"",match_status:"needs_review"}
+ ]};
+ assert.deepEqual(pendingSubmissionReviews(applicant).map(s=>s.id),["question"]);
+ assert.deepEqual(pendingSubmissionReviews({...applicant,status:"archived"}),[]);
+ assert.deepEqual(pendingSubmissionReviews(applicant,[{id:"question",match_status:"matched"}]),[]);
+ assert.deepEqual(pendingSubmissionReviews({id:"b",status:"active"}),[]);
+ assert.deepEqual(pendingSubmissionReviews(null),[]);
+});
+test("submission review is contextual across cards, pipeline and profile; inquiries remain discoverable on both dashboard views",()=>{
+ const cc=read("apps/web/src/command-center/CommandCenter.tsx"),api=read("apps/web/src/command-center/commandCenterApi.ts");
+ assert.match(cc,/function ApplicantReviewLink/);
+ assert.match(cc,/if\(!pending.length\)return null/);
+ assert.equal((cc.match(/<ApplicantReviewLink applicant=/g)||[]).length,3);
+ assert.doesNotMatch(cc,/>Submission review<\/Link>/);
+ assert.match(cc,/reviewUrl\(pending.length===1\?pending\[0\].id:undefined,applicant.id\)/);
+ assert.match(cc,/listSourceReview\(applicantScope\)/);
+ assert.match(api,/\.eq\("applicant_id",applicantId\)\.eq\("cc_applicants.status","active"\)/);
+ assert.match(cc,/New inquiries/);
+ assert.match(cc,/Forms needing confirmation/);
+ assert.match(cc,/!error&&!loading&&<DashboardSubmissionAttention/);
+ assert.match(cc,/if\(!sources\?\.length\)return null/);
+ assert.match(cc,/useApplicants\(params.get\("view"\)\|\|""\)/);
 });
