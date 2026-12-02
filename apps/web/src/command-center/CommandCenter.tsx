@@ -179,10 +179,15 @@ function Review(){
 }
 
 
-function NativeSubmissionView({source}:{source:SourceRecord}){
-  const [opened,setOpened]=useState(false),[record,setRecord]=useState<NativeSubmission|null|undefined>(undefined),[error,setError]=useState("");
+
+function NativeSubmissionView({source,expanded=false}:{source:SourceRecord;expanded?:boolean}){
+  const [opened,setOpened]=useState(expanded),[record,setRecord]=useState<NativeSubmission|null|undefined>(undefined),[error,setError]=useState("");
   useEffect(()=>{if(!opened||record!==undefined)return;let alive=true;void loadNativeSubmission(source.id).then(r=>{if(alive)setRecord(r);}).catch(e=>{if(alive)setError(message(e));});return()=>{alive=false;};},[opened,source.id,record]);
-  return <details className="cc-native-submission" onToggle={e=>setOpened(e.currentTarget.open)}><summary><span>{String(source.metadata.form_title||"Submitted form")}</span><small>{String(source.metadata.source_date||"").slice(0,10)}</small></summary>{opened&&<div className="cc-native-answers">{error?<p className="errors">{error}</p>:record===undefined?<p className="muted">Loading imported answers…</p>:record===null?<p className="muted">Submission receipt is linked; its answers have not yet been imported.</p>:record.answers.length===0?<p className="muted">No text answers were recorded.</p>:record.answers.map(a=><div className="cc-native-answer" key={a.id}><strong>{a.question}</strong><p>{answerText(a.answer)}</p></div>)}</div>}</details>;
+  return <details className="cc-native-submission" open={expanded||undefined} onToggle={e=>setOpened(e.currentTarget.open)}><summary><span>{String(source.metadata.form_title||"Submitted form")}</span><small>{String(source.metadata.source_date||"").slice(0,10)}</small></summary>{opened&&<div className="cc-native-answers">{error?<p className="errors">{error}</p>:record===undefined?<p className="muted">Loading imported answers…</p>:record===null?<p className="muted">Submission receipt is linked; its answers have not yet been imported.</p>:record.answers.length===0?<p className="muted">No text answers were recorded.</p>:record.answers.map(a=><div className="cc-native-answer" key={a.id}><strong>{a.question}</strong><p>{answerText(a.answer)}</p></div>)}</div>}</details>;
+}
+function RequirementDisclosure({id,summary,children}:{id:string;summary:ReactNode;children:ReactNode}){
+  const [opened,setOpened]=useState(false);
+  return <details className="cc-file-section" id={id} tabIndex={-1} onToggle={e=>setOpened(e.currentTarget.open)}><summary>{summary}</summary>{opened&&<div className="cc-file-section-body">{children}</div>}</details>;
 }
 function UploadedDocuments({sources,checks,requirements}:{sources:SourceRecord[];checks:ReconciliationCheck[];requirements:Requirement[]}){
   const inventory=documentInventory(sources),check=checks.find(c=>c.check_key==="jotform_uploads"),status=requirements.find(r=>r.requirement_key==="uploads");
@@ -256,12 +261,10 @@ function Profile(){
   <section id="cc-requirements" className="cc-requirement-sections" aria-label="Credentialing file">
     {progressGroups(requirements).map(group=><div className="cc-file-group" key={group.title}><h2>{group.title}</h2>{group.items.map(item=>{
       const r=item.requirement,sectionSources=linked.filter(s=>sourceSection(s.metadata.kind)===item.key);
-      return <details className="cc-file-section" id={"cc-req-"+item.key} key={item.key} tabIndex={-1}><summary><span className="cc-status-dot" data-state={item.status} aria-hidden="true"/><strong>{r?.label||item.shortLabel}</strong><span className="cc-file-status">{r?label(REQUIREMENT_STATUSES,r.status):"Not configured"}</span></summary>
-        <div className="cc-file-section-body">
-          {item.key==="uploads"?<UploadedDocuments sources={data.sources} checks={data.checks} requirements={data.requirements}/>:sectionSources.length?sectionSources.map(s=><NativeSubmissionView key={s.id} source={s}/>):<p className="muted">No imported submission for this section.</p>}
+      return <RequirementDisclosure id={"cc-req-"+item.key} key={item.key} summary={<><span className="cc-status-dot" data-state={item.status} aria-hidden="true"/><strong>{r?.label||item.shortLabel}</strong><span className="cc-file-status">{r?label(REQUIREMENT_STATUSES,r.status):"Not configured"}</span></>}>
+          {item.key==="uploads"?<UploadedDocuments sources={data.sources} checks={data.checks} requirements={data.requirements}/>:sectionSources.length?sectionSources.map(s=><NativeSubmissionView key={s.id} source={s} expanded={sectionSources.length===1}/>):<p className="muted">No imported submission for this section.</p>}
           {r&&<div className="cc-file-status-edit"><label>Requirement status<select aria-label={r.label+" status"} value={r.status} disabled={busy} onChange={e=>void perform(()=>updateRequirement(r.id,e.target.value),"Requirement updated.")}><Choices labels={REQUIREMENT_STATUSES}/></select></label>{r.evidence_note&&<small>{r.evidence_note}</small>}</div>}
-        </div>
-      </details>;
+      </RequirementDisclosure>;
     })}</div>)}
     {(()=>{const extra=requirements.filter(r=>!orderedKeys.includes(r.requirement_key)),otherSources=linked.filter(s=>!orderedKeys.includes(sourceSection(s.metadata.kind)));return extra.length||otherSources.length?<div className="cc-file-group"><h2>Additional records</h2>{otherSources.map(s=><NativeSubmissionView key={s.id} source={s}/>)}{extra.map(r=><details className="cc-file-section" id={"cc-req-"+r.requirement_key} key={r.id}><summary><span className="cc-status-dot" data-state={r.status}/><strong>{r.label}</strong><span className="cc-file-status">{label(REQUIREMENT_STATUSES,r.status)}</span></summary><div className="cc-file-section-body"><select aria-label={r.label+" status"} value={r.status} disabled={busy} onChange={e=>void perform(()=>updateRequirement(r.id,e.target.value),"Requirement updated.")}><Choices labels={REQUIREMENT_STATUSES}/></select>{r.evidence_note&&<small>{r.evidence_note}</small>}</div></details>)}</div>:null;})()}
     <details className="cc-add-requirement"><summary>Add another requirement</summary><form className="cc-actions" onSubmit={e=>{e.preventDefault();if(requirement.trim())void perform(async()=>{await addRequirement(applicantId,requirement);setRequirement("");},"Requirement added.");}}><input required aria-label="Requirement name" placeholder="Requirement name" value={requirement} onChange={e=>setRequirement(e.target.value)}/><button className="btn btn-secondary" disabled={busy||!requirement.trim()}>Add</button></form></details>

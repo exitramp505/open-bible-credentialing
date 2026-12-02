@@ -254,3 +254,14 @@ test("profile displays native answers and files only in expandable requirement s
  assert.match(cc,/if\(el instanceof HTMLDetailsElement\)el.open=true/);
  assert.match(cc,/File transfer pending/);assert.doesNotMatch(cc,/href=\{file.url\}/);
 });
+
+test("native records load only when a requirement is opened; scheduled sync is server-side",()=>{
+ const cc=read("apps/web/src/command-center/CommandCenter.tsx");
+ assert.match(cc,/function RequirementDisclosure/);
+ assert.match(cc,/opened&&<div className="cc-file-section-body"/);
+ assert.match(cc,/expanded=\{sectionSources.length===1\}/);
+ const config=read("netlify.toml"),job=read("netlify/functions/jobs-cc-jotform-sync.js");
+ assert.match(config,/\[functions\."jobs-cc-jotform-sync"\]/);
+ assert.match(job,/scanJotform\(database\(\),form\)/);
+ assert.match(job,/process.env.JOTFORM_API_KEY/);
+});

@@ -9,6 +9,9 @@
 [functions."jobs-process-sla-timers"]
   schedule = "@hourly"
 
+[functions."jobs-cc-jotform-sync"]
+  schedule = "15 * * * *"
+
 [[redirects]]
   from = "/api/*"
   to = "/.netlify/functions/:splat"
