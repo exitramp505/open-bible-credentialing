@@ -4,7 +4,7 @@ export const STAGES = Object.freeze({
   regional: "Regional approval", national: "National approval"
 });
 export const STATUSES = Object.freeze({active:"In process",on_hold:"On hold",completed:"Completed",archived:"Archived"});
-export const WAITING = Object.freeze({staff:"Our office",applicant:"Applicant",third_party:"Third party",ready:"Ready to advance"});
+export const WAITING = Object.freeze({staff:"Staff action needed",applicant:"Waiting on applicant",third_party:"Waiting on third party",ready:"Ready to advance"});
 export const REQUIREMENT_STATUSES = Object.freeze({missing:"Not received",received:"Received",verified:"Complete",waived:"Waived",not_applicable:"Not applicable"});
 export const closedRequirement = status => ["verified","waived","not_applicable"].includes(status);
 export function dashboardSummary(rows, today) {
@@ -82,4 +82,56 @@ export function contactPatch(draft){
 export function mergeSavedSection(draft,saved,section){
   const fields=section==="action"?["next_action","waiting_on","assigned_to","follow_up_on","stage"]:["full_name","email","phone","district","credential_type","status","notes"];
   return {...draft,...Object.fromEntries(fields.map(key=>[key,saved[key]])),updated_at:saved.updated_at};
+}
+
+/** Only real, dated applicant accomplishments count. Never use updated_at,
+ * last_seen_at, staff review timestamps, or an imported row's creation date. */
+const applicantProgressForms={
+  intake:"Getting acquainted submitted", application:"Application submitted",
+  uploads:"Documents submitted", reference_request:"References requested",
+  doctrine:"Doctrine assessment submitted", beneficiary:"Beneficiary form submitted",
+  sit_waiver:"Tithe waiver submitted"
+};
+const historicalApplicantRequirements={
+  getting_acquainted:"Getting acquainted completed",application:"Application completed",
+  application_fee:"Application fee paid",uploads:"Documents completed",
+  education:"Educational requirements completed",doctrine:"Doctrine assessment completed",
+  uniquely_you:"Uniquely You completed",pathwright:"Pathwright completed",
+  background_check:"Background check completed"
+};
+export function validProgressDate(raw,today=localDate()){
+  const str=String(raw??"").trim();
+  let parts;
+  const iso=str.match(/^(\d{4})-(\d{2})-(\d{2})(?:$|[T ]\d{2}:\d{2}:\d{2}(?:\.\d+)?(?:Z|[+-]\d{2}:?\d{2})?$)/);
+  const us=str.match(/^(\d{1,2})\/(\d{1,2})\/(\d{4})$/);
+  if(iso)parts=[Number(iso[1]),Number(iso[2]),Number(iso[3])];
+  else if(us)parts=[Number(us[3]),Number(us[1]),Number(us[2])];
+  else return null;
+  const [year,month,day]=parts;
+  if(year<1900||month<1||month>12||day<1||day>31)return null;
+  const d=new Date(Date.UTC(year,month-1,day));
+  if(d.getUTCFullYear()!==year||d.getUTCMonth()!==month-1||d.getUTCDate()!==day)return null;
+  const date=[year,String(month).padStart(2,"0"),String(day).padStart(2,"0")].join("-");
+  return date<=today?date:null;
+}
+export function latestApplicantProgress(applicant,today=localDate()){
+  const candidates=[];
+  for(const r of applicant.cc_requirements||[]){
+    const event=historicalApplicantRequirements[r.requirement_key];
+    const prefix="Original pipeline value: ";
+    if(!event||r.status!=="verified"||!String(r.evidence_note||"").startsWith(prefix))continue;
+    const date=validProgressDate(r.evidence_note.slice(prefix.length),today);
+    if(date)candidates.push({date,label:event});
+  }
+  for(const s of applicant.cc_source_records||[]){
+    const event=applicantProgressForms[s.metadata?.kind];
+    if(s.match_status!=="matched"||!event)continue;
+    const date=validProgressDate(s.metadata?.source_date,today)||validProgressDate(s.source_created_at,today);
+    if(date)candidates.push({date,label:event});
+  }
+  return candidates.sort((a,b)=>b.date.localeCompare(a.date))[0]||null;
+}
+export function cardNextAction(applicant){
+  if(isInitialReview(applicant)||!String(applicant.next_action||"").trim())return null;
+  return {text:applicant.next_action,owner:WAITING[applicant.waiting_on]||null,followUp:applicant.follow_up_on||null};
 }

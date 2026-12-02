@@ -133,3 +133,9 @@
 .cc-save-feedback{margin:0!important;font-size:.86rem;line-height:1.5;}
 .cc-profile-details>form{margin-top:14px;}
 .cc-page .cc-profile-details{border-top:1px solid var(--cc-line);}
+
+.cc-card-meta{display:grid;justify-items:end;gap:4px;flex-shrink:0;}
+.cc-last-progress{font-size:.72rem;color:var(--cc-muted);font-weight:400;line-height:1.35;text-align:right;}
+.cc-last-progress time{white-space:nowrap;font-variant-numeric:tabular-nums;}
+.cc-progress-label{overflow-wrap:normal;word-break:normal;hyphens:none;}
+@media(max-width:600px){.cc-card-meta{max-width:45%;}.cc-last-progress{font-size:.68rem;}.cc-progress-label{font-size:.65rem;}}

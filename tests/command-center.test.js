@@ -4,7 +4,7 @@ import assert from "node:assert/strict";
 import {readFileSync} from "node:fs";
 import {JOTFORM_FORMS,extractSubmission,matchApplicant,selectEligibleSubmissions,regionClass} from "../packages/shared/command-center-jotform.js";
 import {parseActiveRoster,PIPELINE_COLUMNS,importRequirementStatus} from "../packages/shared/command-center-pipeline.js";
-import {dashboardSummary,filterApplicants,closedRequirement,progressGroups,isInitialReview,suggestedNextAction,reviewExplanation,initialActionDraft,nextActionPatch,contactPatch,mergeSavedSection} from "../apps/web/src/command-center/commandCenterModel.js";
+import {dashboardSummary,filterApplicants,closedRequirement,progressGroups,isInitialReview,suggestedNextAction,reviewExplanation,initialActionDraft,nextActionPatch,contactPatch,mergeSavedSection,latestApplicantProgress,cardNextAction,validProgressDate} from "../apps/web/src/command-center/commandCenterModel.js";
 const read=p=>readFileSync(new URL("../"+p,import.meta.url),"utf8");
 const person={id:"1",full_name:"Test Person",email:"test@example.invalid",status:"active"};
 const form=JOTFORM_FORMS[0];
@@ -150,4 +150,37 @@ test("profile buttons submit independent forms and display errors next to save c
  assert.match(source,/saveFeedback\?\.section==="action"/);
  assert.match(source,/saveFeedback\?\.section==="contact"/);
  assert.match(source,/type="submit" className="btn btn-primary" disabled=\{busy\}/);
+});
+
+test("cards omit migration placeholders and only show explicitly saved next actions",()=>{
+ assert.equal(cardNextAction({next_action:"Review imported pipeline record",waiting_on:"staff"}),null);
+ assert.equal(cardNextAction({next_action:"",waiting_on:"staff"}),null);
+ assert.deepEqual(cardNextAction({next_action:"Request photo",waiting_on:"applicant",follow_up_on:"2026-12-05"}),{text:"Request photo",owner:"Waiting on applicant",followUp:"2026-12-05"});
+ assert.equal(cardNextAction({next_action:"Call applicant",waiting_on:"staff"}).owner,"Staff action needed");
+});
+test("last recorded progress uses real applicant submission and dated completion, not import or staff activity",()=>{
+ const applicant={updated_at:"2026-12-02T18:00:00Z",cc_requirements:[
+  {requirement_key:"getting_acquainted",status:"verified",evidence_note:"Original pipeline value: 10/19/2026",updated_at:"2026-12-02"},
+  {requirement_key:"application",status:"verified",evidence_note:"Original pipeline value: 11/1/2026"},
+  {requirement_key:"approval",status:"verified",evidence_note:"Original pipeline value: 12/2/2026"},
+  {requirement_key:"uploads",status:"missing",evidence_note:"Original pipeline value: 12/1/2026"}
+ ],cc_source_records:[
+  {match_status:"matched",metadata:{kind:"doctrine",source_date:"2026-11-07 19:28:26"},last_seen_at:"2026-12-02"},
+  {match_status:"needs_review",metadata:{kind:"uploads",source_date:"2026-11-30 10:00:00"}},
+  {match_status:"matched",metadata:{kind:"reference_pastor",source_date:"2026-11-29 10:00:00"}},
+  {match_status:"matched",metadata:{kind:"application",source_date:"2027-01-01 00:00:00"}}
+ ]};
+ assert.deepEqual(latestApplicantProgress(applicant,"2026-12-02"),{date:"2026-11-07",label:"Doctrine assessment submitted"});
+ assert.equal(latestApplicantProgress({updated_at:"2026-12-02",cc_requirements:[{requirement_key:"uploads",status:"verified",evidence_note:"Original pipeline value: Completed",updated_at:"2026-12-02"}]},"2026-12-02"),null);
+ assert.equal(validProgressDate("2/31/2026","2026-12-02"),null);
+ assert.equal(validProgressDate("2026-02-29","2026-12-02"),null);
+ assert.equal(validProgressDate("2024-02-29","2026-12-02"),"2024-02-29");
+});
+test("applicant card fetches submission dates and displays progress only when known",()=>{
+ const cc=read("apps/web/src/command-center/CommandCenter.tsx"),api=read("apps/web/src/command-center/commandCenterApi.ts");
+ assert.match(api,/cc_source_records\(match_status,source_created_at,metadata\)/);
+ assert.match(cc,/latestApplicantProgress\(a\)/);
+ assert.match(cc,/progress&&<span className="cc-last-progress"/);
+ assert.match(cc,/action&&<footer className="cc-card-action"/);
+ assert.doesNotMatch(cc,/Check imported requirements and set next action/);
 });
