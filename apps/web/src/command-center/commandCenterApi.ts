@@ -7,7 +7,7 @@ export type Applicant = {
   follow_up_on:string|null; assigned_to:string|null; notes:string; created_at:string; updated_at:string;
 };
 export type Requirement = {id:string;applicant_id:string;requirement_key:string;label:string;status:string;source:string;evidence_note:string};
-export type ProgressSource = {match_status:string;source_created_at:string|null;metadata:Record<string,unknown>};
+export type ProgressSource = {id:string;external_record_id:string;match_status:string;source_created_at:string|null;metadata:Record<string,unknown>};
 export type ApplicantWithRequirements = Applicant & {cc_requirements:Requirement[];cc_source_records:ProgressSource[]};
 export type SourceRecord = {id:string;source_system:string;external_form_id:string;external_record_id:string;match_status:string;applicant_id:string|null;source_created_at:string|null;metadata:Record<string,unknown>;cc_applicants?:{id:string;status:string;full_name:string;email:string|null}|null};
 export type NativeAnswer = {id:string;question:string;answer:unknown};
@@ -25,7 +25,7 @@ export async function commandCenterAccess():Promise<"signed_out"|"denied"|"allow
   return data?"allowed":"denied";
 }
 export async function listApplicants():Promise<ApplicantWithRequirements[]> {
-  const client=requireSupabase(); const {data,error}=await client.from("cc_applicants").select("*,cc_requirements(id,applicant_id,requirement_key,label,status,source,evidence_note),cc_source_records(match_status,source_created_at,metadata)").order("full_name");
+  const client=requireSupabase(); const {data,error}=await client.from("cc_applicants").select("*,cc_requirements(id,applicant_id,requirement_key,label,status,source,evidence_note),cc_source_records(id,external_record_id,match_status,source_created_at,metadata)").order("full_name");
   if(error)throw error; return (data||[]) as ApplicantWithRequirements[];
 }
 export async function loadApplicant(id:string) {

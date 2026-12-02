@@ -4,7 +4,7 @@ import assert from "node:assert/strict";
 import {readFileSync} from "node:fs";
 import {JOTFORM_FORMS,extractSubmission,matchApplicant,selectEligibleSubmissions,regionClass} from "../packages/shared/command-center-jotform.js";
 import {parseActiveRoster,PIPELINE_COLUMNS,importRequirementStatus} from "../packages/shared/command-center-pipeline.js";
-import {dashboardSummary,filterApplicants,closedRequirement,progressGroups,isInitialReview,suggestedNextAction,reviewExplanation,initialActionDraft,nextActionPatch,contactPatch,mergeSavedSection,latestApplicantProgress,cardNextAction,validProgressDate,pipelineGroups,pipelineCellSymbol} from "../apps/web/src/command-center/commandCenterModel.js";
+import {dashboardSummary,filterApplicants,closedRequirement,progressGroups,isInitialReview,suggestedNextAction,reviewExplanation,initialActionDraft,nextActionPatch,contactPatch,mergeSavedSection,latestApplicantProgress,cardNextAction,validProgressDate,pipelineGroups,pipelineCellSymbol,referenceProgress,requirementPresentation,progressDescription} from "../apps/web/src/command-center/commandCenterModel.js";
 const read=p=>readFileSync(new URL("../"+p,import.meta.url),"utf8");
 const person={id:"1",full_name:"Test Person",email:"test@example.invalid",status:"active"};
 const form=JOTFORM_FORMS[0];
@@ -178,7 +178,7 @@ test("last recorded progress uses real applicant submission and dated completion
 });
 test("applicant card fetches submission dates and displays progress only when known",()=>{
  const cc=read("apps/web/src/command-center/CommandCenter.tsx"),api=read("apps/web/src/command-center/commandCenterApi.ts");
- assert.match(api,/cc_source_records\(match_status,source_created_at,metadata\)/);
+ assert.match(api,/cc_source_records\(id,external_record_id,match_status,source_created_at,metadata\)/);
  assert.match(cc,/latestApplicantProgress\(a\)/);
  assert.match(cc,/progress&&<span className="cc-last-progress"/);
  assert.match(cc,/action&&<footer className="cc-card-action"/);
@@ -208,7 +208,7 @@ test("dashboard and applicants both expose the persistent pipeline display",()=>
  assert.match(source,/pipeline\?<DashboardPipeline rows=\{rows\}/);
  assert.match(source,/pipeline\?<PipelineMatrix rows=\{visible\}/);
  assert.match(source,/scope="row" className="cc-matrix-person"/);
- assert.match(source,/pipelineGroups\(a\.cc_requirements\)/);
+ assert.match(source,/pipelineGroups\(a\.cc_requirements,a\.cc_source_records\)/);
  assert.match(source,/aria-pressed=\{pipeline\}/);
  const css=read("apps/web/src/command-center/command-center.css");
  assert.match(css,/\.cc-matrix thead\{position:sticky;top:0/);
@@ -250,16 +250,16 @@ test("native submission answers preserve fields as text and exclude secrets and 
 });
 test("profile displays native answers and files only in expandable requirement sections",()=>{
  const cc=read("apps/web/src/command-center/CommandCenter.tsx");
- assert.match(cc,/function NativeSubmissionView/);assert.match(cc,/className="cc-file-section"/);
- assert.match(cc,/if\(el instanceof HTMLDetailsElement\)el.open=true/);
+ assert.match(cc,/function NativeSubmissionView/);assert.match(cc,/className="cc-file-section cc-requirement-row"/);
+ assert.match(cc,/function openRequirement/);assert.match(cc,/wide title=\{activeItem/);
  assert.match(cc,/File transfer pending/);assert.doesNotMatch(cc,/href=\{file.url\}/);
 });
 
 test("native records load only when a requirement is opened; scheduled sync is server-side",()=>{
  const cc=read("apps/web/src/command-center/CommandCenter.tsx");
- assert.match(cc,/function RequirementDisclosure/);
- assert.match(cc,/opened&&<div className="cc-file-section-body"/);
- assert.match(cc,/expanded=\{sectionSources.length===1\}/);
+ assert.match(cc,/function RequirementRow/);
+ assert.match(cc,/\(activeItem\|\|activeSource\)&&!editor&&<ProfileDialog/);
+ assert.match(cc,/expanded=\{activeSources.length===1\}/);
  const config=read("netlify.toml"),job=read("netlify/functions/jobs-cc-jotform-sync.js");
  assert.match(config,/\[functions\."jobs-cc-jotform-sync"\]/);
  assert.match(job,/scanJotform\(database\(\),form\)/);
@@ -313,4 +313,47 @@ test("profile puts contact and task editors in accessible dialogs and only displ
  assert.equal(dashboardSummary([row],"2026-12-02").attention.length,0);
  assert.ok(!("stage" in nextActionPatch({...row,next_action:"Call"})));
  assert.equal(contactPatch({...row,stage:"interview"}).stage,"interview");
+});
+
+test("partial reference receipts display blue without changing verified decisions or guessing a target",()=>{
+ const row={requirement_key:"references",label:"References",status:"missing"};
+ const sources=[
+ {match_status:"matched",external_record_id:"r1",metadata:{kind:"reference_pastor"}},
+ {match_status:"matched",external_record_id:"r2",metadata:{kind:"reference_individual_1"}},
+ {match_status:"matched",external_record_id:"r2",metadata:{kind:"reference_individual_1"}},
+ {match_status:"matched",external_record_id:"request",metadata:{kind:"reference_request"}},
+ {match_status:"needs_review",external_record_id:"r3",metadata:{kind:"reference_individual_2"}}
+ ];
+ assert.deepEqual(referenceProgress(sources),{requested:true,received:2});
+ assert.deepEqual(requirementPresentation(row,sources),{status:"in_progress",detail:"2 reference responses received"});
+ assert.equal(requirementPresentation({...row,status:"verified"},sources).status,"verified");
+ assert.equal(requirementPresentation({...row,status:"received"},sources).status,"received");
+ assert.equal(requirementPresentation(row,[]).status,"missing");
+ assert.equal(requirementPresentation(row,[sources[3]]).status,"in_progress");
+ assert.equal(pipelineGroups([row],sources).flatMap(g=>g.items).find(i=>i.key==="references").status,"in_progress");
+ assert.equal(pipelineCellSymbol("in_progress"),"◐");
+ assert.equal(progressDescription(requirementPresentation(row,sources)),"In progress · 2 reference responses received");
+});
+test("partial document inventories are recognized without inferring eligibility",()=>{
+ const row={requirement_key:"uploads",status:"received",source:"Jotform"};
+ const source={match_status:"matched",metadata:{kind:"uploads",documents:[{category:"photos",url:"https://www.jotform.com/uploads/example"}]}};
+ assert.equal(requirementPresentation(row,[source]).status,"in_progress");
+ assert.equal(requirementPresentation({...row,status:"verified"},[source]).status,"verified");
+ assert.equal(requirementPresentation({...row,source:"Staff"},[source]).status,"received");
+ assert.equal(requirementPresentation({...row,status:"missing"},[{...source,match_status:"needs_review"}]).status,"missing");
+});
+test("requirement dialogs are accessible, URL-addressable and shared by all progress views",()=>{
+ const cc=read("apps/web/src/command-center/CommandCenter.tsx"),css=read("apps/web/src/command-center/command-center.css");
+ assert.match(cc,/aria-haspopup="dialog"/);
+ assert.match(cc,/next.set\("requirement",key\)/);
+ assert.match(cc,/next.delete\("requirement"\)/);
+ assert.match(cc,/preventScrollReset:true/);
+ assert.match(cc,/onOpen=\{openRequirement\}/);
+ assert.match(cc,/function closeRequirement/);
+ assert.match(cc,/dialog\.showModal\(\)/);
+ assert.match(cc,/previous\.focus\(\{preventScroll:true\}\)/);
+ assert.doesNotMatch(cc,/function RequirementDisclosure/);
+ assert.match(css,/\.cc-requirement-dialog-body\{overflow:auto/);
+ assert.match(css,/\.cc-matrix-mark\[data-state=in_progress\]/);
+ assert.match(cc,/data-state="in_progress"\/> In progress/);
 });
