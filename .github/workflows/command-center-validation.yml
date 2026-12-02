@@ -5,6 +5,7 @@ on:
     branches:
       - dev/credentialing-command-center
       - 'dev/command-center-*'
+      - dev/command-center-pipeline-view
   workflow_dispatch:
 
 permissions:
