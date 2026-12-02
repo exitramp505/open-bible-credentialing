@@ -234,3 +234,10 @@ export function sortApplicants(rows,sort=DEFAULT_APPLICANT_SORT,today=localDate(
   return direction*names(a,b);
  }).map(item=>item.row);
 }
+
+/** Only actual unresolved identity checks for active applicant records should
+ * create an applicant-specific review control. Routine receipts are not tasks. */
+export function pendingSubmissionReviews(applicant,sources=applicant?.cc_source_records||[]){
+ if(!applicant||applicant.status!=="active")return [];
+ return (sources||[]).filter(s=>s?.match_status==="needs_review"&&typeof s.id==="string"&&s.id.length>0);
+}
