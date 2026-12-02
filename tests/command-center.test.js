@@ -113,17 +113,17 @@ test("applicant progress is sourced from requirements and reviews have focused a
  assert.match(cc,/function ProgressTrack/);
  assert.match(cc,/reviewUrl\(s\.id\)/);
  assert.match(cc,/Confirm — same applicant/);
- assert.match(cc,/Complete check & save next action/);
+ assert.match(cc,/UploadedDocuments sources=\{data.sources\}/);
  assert.match(cc,/cc-req-/);
 });
 
-test("initial review suggestion is populated, can be saved, and never changes stored input before submit",()=>{
+test("initial migration placeholder is not a required staff action",()=>{
  const a={id:"a",next_action:"Review imported pipeline record",full_name:"Test Person",waiting_on:"staff",assigned_to:null,follow_up_on:null,stage:"requirements",updated_at:"old"};
  const r=[{requirement_key:"uploads",label:"Uploads",status:"missing"}];
  const draft={...a,next_action:initialActionDraft(a,r)};
- assert.equal(draft.next_action,"Check uploads");
+ assert.equal(draft.next_action,"");
  assert.equal(a.next_action,"Review imported pipeline record");
- assert.equal(nextActionPatch(draft).next_action,"Check uploads");
+ assert.equal(nextActionPatch(draft),null);
  assert.equal(nextActionPatch({...draft,next_action:" "}),null);
  assert.equal(nextActionPatch(a),null);
  assert.equal(initialActionDraft({...a,next_action:"Call applicant"},r),"Call applicant");
@@ -213,4 +213,31 @@ test("dashboard and applicants both expose the persistent pipeline display",()=>
  const css=read("apps/web/src/command-center/command-center.css");
  assert.match(css,/\.cc-matrix thead\{position:sticky;top:0/);
  assert.match(css,/\.cc-matrix-person\{position:sticky;left:0/);
+});
+
+import {extractUploadDocuments,safeDocumentUrl,documentInventory,matchUploadApplicant,UPLOAD_FORM_ID} from "../packages/shared/command-center-documents.js";
+test("uploads link only validated Jotform files under the correct submission",()=>{
+ const id="123",url="https://www.jotform.com/uploads/OpenBibleChurches/"+UPLOAD_FORM_ID+"/"+id+"/resume.pdf";
+ const answers={a:{name:"fileUpload32",text:"Ministerial Experience Resume",type:"control_fileupload",answer:[url,url,"https://example.invalid/a","https://www.jotform.com/uploads/OpenBibleChurches/"+UPLOAD_FORM_ID+"/999/other.pdf"]}};
+ const docs=extractUploadDocuments(answers,id);
+ assert.deepEqual(docs,[{category:"resume",url,filename:"resume.pdf"}]);
+ assert.equal(safeDocumentUrl(url+"?apiKey=secret",id),null);
+ assert.equal(safeDocumentUrl(url.replace("resume.pdf","%2fetc"),id),null);
+ const inventory=documentInventory([{match_status:"matched",external_form_id:UPLOAD_FORM_ID,external_record_id:id,metadata:{documents:docs,source_date:"2026-12-02"}}]);
+ assert.equal(inventory.groups.find(x=>x.key==="resume").files.length,1);
+ assert.equal(inventory.groups.find(x=>x.key==="photos").files.length,0);
+});
+test("upload form has no email, so match only unique exact or unambiguous shortened name",()=>{
+ const a={id:"1",full_name:"Jane Marie Example",status:"active"};
+ assert.deepEqual(matchUploadApplicant({applicant_name:"Jane Example"},[a]),{applicant_id:"1",match_status:"matched"});
+ assert.equal(matchUploadApplicant({applicant_name:"Jane Other Example"},[a]),null);
+ assert.equal(matchUploadApplicant({applicant_name:"Jane Example"},[a,{id:"2",full_name:"Jane Other Example",status:"archived"}]),null);
+ assert.equal(matchUploadApplicant({applicant_name:"Jane Example"},[{...a,status:"on_hold"}]),null);
+});
+test("routine migration placeholder is absent from attention and profile review",()=>{
+ const r={id:"1",full_name:"Example",status:"active",waiting_on:"staff",next_action:"Review imported pipeline record"};
+ assert.equal(dashboardSummary([r],"2026-12-02").attention.length,0);
+ const cc=read("apps/web/src/command-center/CommandCenter.tsx");
+ assert.doesNotMatch(cc,/Initial file check|Complete check & save next action|Set next steps for imported files/);
+ assert.match(cc,/View file/);
 });

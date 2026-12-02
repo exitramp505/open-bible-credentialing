@@ -10,7 +10,7 @@ export const closedRequirement = status => ["verified","waived","not_applicable"
 export function dashboardSummary(rows, today) {
   const active = rows.filter(row => row.status === "active");
   const due = row => Boolean(row.follow_up_on && row.follow_up_on <= today);
-  const attention = active.filter(row => row.waiting_on === "staff" || row.waiting_on === "ready" || due(row))
+  const attention = active.filter(row => !isInitialReview(row) && (row.waiting_on === "staff" || row.waiting_on === "ready" || due(row)))
     .sort((a,b)=>Number(due(b))-Number(due(a)) || (a.follow_up_on||"9999").localeCompare(b.follow_up_on||"9999") || a.full_name.localeCompare(b.full_name));
   return {active:active.length, attention, due:active.filter(due).length,
     ready:active.filter(row=>row.waiting_on==="ready").length,
@@ -66,7 +66,7 @@ export function reviewExplanation(source) {
 
 /** An initial suggestion is a draft only; no status is changed until staff save. */
 export function initialActionDraft(applicant,requirements){
-  return isInitialReview(applicant)?suggestedNextAction(requirements):applicant.next_action||"";
+  return isInitialReview(applicant)?"":applicant.next_action||"";
 }
 export function nextActionPatch(draft){
   const action=String(draft.next_action||"").trim();

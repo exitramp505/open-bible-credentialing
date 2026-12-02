@@ -78,5 +78,22 @@ export async function scanJotform(db,form,since=""){
     if(error)throw fail(409,"The source import was not saved. Refresh the roster and retry.");
     inserted=(data||[]).length;
   }
+  if(form.kind==="uploads"){
+    // Backfill file metadata for an already matched source without touching a
+    // staff rejection or changing the linked identity. Inserted records already
+    // contain this metadata. Do not overwrite other source metadata.
+    for(const record of records){
+      const {data:prior,error:lookupError}=await db.from("cc_source_records").select("id,applicant_id,match_status,metadata").eq("source_system","jotform").eq("external_form_id",form.id).eq("external_record_id",record.external_record_id).maybeSingle();
+      if(lookupError)throw fail(503,"Upload inventory could not be reconciled.");
+      if(!prior||prior.applicant_id!==record.applicant_id||prior.match_status!=="matched")continue;
+      const {error:writeError}=await db.from("cc_source_records").update({metadata:{...prior.metadata,documents:record.metadata.documents,documents_checked_at:new Date().toISOString()}}).eq("id",prior.id).eq("applicant_id",record.applicant_id).eq("match_status","matched");
+      if(writeError)throw fail(503,"Upload inventory could not be saved.");
+    }
+    if(!since){
+      const active=applicants.filter(a=>a.status==="active");
+      const checks=active.map(a=>({applicant_id:a.id,check_key:"jotform_uploads",checked_at:new Date().toISOString(),coverage:"complete",source:"Jotform API"}));
+      if(checks.length){const {error}=await db.from("cc_reconciliation_checks").upsert(checks,{onConflict:"applicant_id,check_key"});if(error)throw fail(503,"Upload check status could not be recorded.");}
+    }
+  }
   return {matched:records.filter(r=>r.match_status==="matched").length,review:records.filter(r=>r.match_status==="needs_review").length,newIntake:records.filter(r=>r.match_status==="new_intake").length,inserted,existing:records.length-inserted,unclassified};
 }

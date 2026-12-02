@@ -10,6 +10,7 @@ export type Requirement = {id:string;applicant_id:string;requirement_key:string;
 export type ProgressSource = {match_status:string;source_created_at:string|null;metadata:Record<string,unknown>};
 export type ApplicantWithRequirements = Applicant & {cc_requirements:Requirement[];cc_source_records:ProgressSource[]};
 export type SourceRecord = {id:string;source_system:string;external_form_id:string;external_record_id:string;match_status:string;applicant_id:string|null;source_created_at:string|null;metadata:Record<string,unknown>;cc_applicants?:{id:string;status:string;full_name:string;email:string|null}|null};
+export type ReconciliationCheck = {check_key:string;checked_at:string;coverage:"partial"|"complete";source:string};
 export type Activity = {id:string;event_type:string;created_at:string;details:Record<string,unknown>};
 export async function commandCenterAccess():Promise<"signed_out"|"denied"|"allowed"> {
   const client=requireSupabase();
@@ -26,14 +27,15 @@ export async function listApplicants():Promise<ApplicantWithRequirements[]> {
 }
 export async function loadApplicant(id:string) {
   const client=requireSupabase();
-  const [a,r,s,h]=await Promise.all([
+  const [a,r,s,h,c]=await Promise.all([
     client.from("cc_applicants").select("*").eq("id",id).single(),
     client.from("cc_requirements").select("*").eq("applicant_id",id).order("created_at",{ascending:true}),
     client.from("cc_source_records").select("*").eq("applicant_id",id).in("match_status",["matched","needs_review"]).order("last_seen_at",{ascending:false}),
-    client.from("cc_activity").select("*").eq("applicant_id",id).order("created_at",{ascending:false}).limit(100)
+    client.from("cc_activity").select("*").eq("applicant_id",id).order("created_at",{ascending:false}).limit(100),
+    client.from("cc_reconciliation_checks").select("check_key,checked_at,coverage,source").eq("applicant_id",id)
   ]);
-  for(const result of [a,r,s,h])if(result.error)throw result.error;
-  return {applicant:a.data as Applicant,requirements:(r.data||[]) as Requirement[],sources:(s.data||[]) as SourceRecord[],activity:(h.data||[]) as Activity[]};
+  for(const result of [a,r,s,h,c])if(result.error)throw result.error;
+  return {applicant:a.data as Applicant,requirements:(r.data||[]) as Requirement[],sources:(s.data||[]) as SourceRecord[],activity:(h.data||[]) as Activity[],checks:(c.data||[]) as ReconciliationCheck[]};
 }
 export async function updateApplicant(id:string,patch:Partial<Applicant>,expectedUpdatedAt:string) {
   const {data,error}=await requireSupabase().from("cc_applicants").update(patch).eq("id",id).eq("updated_at",expectedUpdatedAt).select("id").maybeSingle(); if(error)throw error;if(!data)throw new Error("This applicant was updated by another staff member. Reopen the record before saving.");
