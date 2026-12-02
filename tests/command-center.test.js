@@ -241,3 +241,16 @@ test("routine migration placeholder is absent from attention and profile review"
  assert.doesNotMatch(cc,/Initial file check|Complete check & save next action|Set next steps for imported files/);
  assert.match(cc,/View file/);
 });
+
+import {nativeAnswers,answerText,sourceSection} from "../packages/shared/command-center-native-records.js";
+test("native submission answers preserve fields as text and exclude secrets and static content",()=>{
+ const values=nativeAnswers({a:{type:"control_textarea",text:"Essay",answer:"<script>alert(1)</script>",order:"2"},b:{type:"control_fullname",text:"Name",answer:{first:"Test",last:"Person"},order:"1"},c:{type:"control_textbox",text:"Social Security Number",answer:"private"},d:{type:"control_text",text:"Heading",answer:"ignored"},e:{type:"control_fileupload",text:"File",answer:["url"]}});
+ assert.equal(values.length,2);assert.equal(values[0].question,"Name");assert.equal(answerText(values[0].answer),"Test Person");assert.equal(values[1].answer,"<script>alert(1)</script>");
+ assert.equal(sourceSection("reference_pastor"),"references");
+});
+test("profile displays native answers and files only in expandable requirement sections",()=>{
+ const cc=read("apps/web/src/command-center/CommandCenter.tsx");
+ assert.match(cc,/function NativeSubmissionView/);assert.match(cc,/className="cc-file-section"/);
+ assert.match(cc,/if\(el instanceof HTMLDetailsElement\)el.open=true/);
+ assert.match(cc,/File transfer pending/);assert.doesNotMatch(cc,/href=\{file.url\}/);
+});

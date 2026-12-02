@@ -2,6 +2,7 @@
 import {createClient} from "@supabase/supabase-js";
 import {parseActiveRoster,parseTabular} from "../../packages/shared/command-center-pipeline.js";
 import {JOTFORM_FORMS,selectEligibleSubmissions} from "../../packages/shared/command-center-jotform.js";
+import {nativeAnswers} from "../../packages/shared/command-center-native-records.js";
 
 export const json=(statusCode,body)=>({statusCode,headers:{"Content-Type":"application/json","Cache-Control":"no-store"},body:JSON.stringify(body)});
 export const fail=(status,message)=>Object.assign(new Error(message),{status});
@@ -77,6 +78,14 @@ export async function scanJotform(db,form,since=""){
     const {data,error}=await db.from("cc_source_records").upsert(records,{onConflict:"source_system,external_form_id,external_record_id",ignoreDuplicates:true}).select("id");
     if(error)throw fail(409,"The source import was not saved. Refresh the roster and retry.");
     inserted=(data||[]).length;
+  }
+  if(records.length){
+    const rawById=new Map(result.content.map(s=>[String(s.id),s]));
+    const {data:linked,error:linkError}=await db.from("cc_source_records").select("id,applicant_id,external_record_id,match_status").eq("source_system","jotform").eq("external_form_id",form.id).in("external_record_id",records.map(r=>r.external_record_id));
+    if(linkError)throw fail(503,"Submitted answers could not be associated.");
+    const expected=new Map(records.map(r=>[r.external_record_id,r]));
+    const details=(linked||[]).filter(s=>s.match_status!=="ignored"&&expected.has(s.external_record_id)&&s.applicant_id===expected.get(s.external_record_id).applicant_id&&["matched","needs_review","new_intake"].includes(s.match_status)).map(s=>({source_id:s.id,answers:nativeAnswers(rawById.get(s.external_record_id)?.answers),imported_at:new Date().toISOString()}));
+    if(details.length){const {error}=await db.from("cc_native_submissions").upsert(details,{onConflict:"source_id"});if(error)throw fail(503,"Submitted answers could not be saved.");}
   }
   if(form.kind==="uploads"){
     // Backfill file metadata for an already matched source without touching a

@@ -1,10 +1,11 @@
 
 import {useEffect,useState,type ReactNode} from "react";
 import {Link,Navigate,useNavigate,useParams,useSearchParams} from "react-router-dom";
-import {commandCenterAccess,listApplicants,loadApplicant,updateApplicant,addRequirement,updateRequirement,listSourceReview,confirmSource,ignoreSource,syncJotform,getLaunchConfig,seedInitialPipeline,enrollNewIntake,type Applicant,type ApplicantWithRequirements,type Requirement,type SourceRecord,type ReconciliationCheck} from "./commandCenterApi";
+import {commandCenterAccess,listApplicants,loadApplicant,updateApplicant,addRequirement,updateRequirement,listSourceReview,confirmSource,ignoreSource,syncJotform,getLaunchConfig,seedInitialPipeline,enrollNewIntake,loadNativeSubmission,loadNativeDocuments,openNativeDocument,type Applicant,type ApplicantWithRequirements,type Requirement,type SourceRecord,type NativeSubmission,type NativeDocument,type ReconciliationCheck} from "./commandCenterApi";
 import {STAGES,STATUSES,WAITING,REQUIREMENT_STATUSES,dashboardSummary,filterApplicants,localDate,progressGroups,isInitialReview,suggestedNextAction,reviewExplanation,initialActionDraft,nextActionPatch,contactPatch,mergeSavedSection,latestApplicantProgress,cardNextAction,pipelineGroups,pipelineCellSymbol} from "./commandCenterModel.js";
 import {JOTFORM_FORMS} from "@shared/command-center-jotform.js";
 import {documentInventory} from "@shared/command-center-documents.js";
+import {answerText,sourceSection} from "@shared/command-center-native-records.js";
 import {parseTabular,parseActiveRoster} from "@shared/command-center-pipeline.js";
 import "./command-center.css";
 
@@ -164,7 +165,7 @@ function Review(){
       <header className="cc-review-heading"><div><span className="cc-action-label">{newIntake?"New inquiry":"Identity check"}</span><h3>{applicant?.full_name||sourceName}</h3><p>{sourceTitle} · {String(s.metadata.source_date||"Date unknown")}</p></div></header>
       <div className="cc-review-reason"><strong>{newIntake?"Should we begin credentialing?":"Why this needs your attention"}</strong><p>{reviewExplanation(s)}</p></div>
       <div className="cc-compare">
-        <div><h4>Submitted in Jotform</h4><dl><dt>Name</dt><dd>{sourceName}</dd><dt>Applicant email</dt><dd>{sourceEmail}</dd><dt>Region</dt><dd>{String(s.metadata.region||"Unknown")}</dd></dl><a href={"https://www.jotform.com/submission/"+encodeURIComponent(s.external_record_id)} target="_blank" rel="noreferrer">Open original form ↗</a></div>
+        <div><h4>Submitted in Jotform</h4><dl><dt>Name</dt><dd>{sourceName}</dd><dt>Applicant email</dt><dd>{sourceEmail}</dd><dt>Region</dt><dd>{String(s.metadata.region||"Unknown")}</dd></dl><NativeSubmissionView source={s}/></div>
         {!newIntake&&<div><h4>Suggested applicant file</h4>{applicant?<><dl><dt>Name</dt><dd>{applicant.full_name}</dd><dt>Saved email</dt><dd>{applicant.email||"Not on file"}</dd></dl><Link to={profileUrl(applicant.id)} target="_blank" rel="noreferrer">Open applicant file ↗</Link></>:<p className="muted">Applicant information unavailable. Keep this item pending.</p>}</div>}
       </div>
       <div className="cc-review-decision"><p>{newIntake?"Add to the process only when you are ready to work with this applicant.": "If the form belongs to this person, confirm the match. This records receipt only; it does not approve references, grades or credentials."}</p>
@@ -177,21 +178,29 @@ function Review(){
   </div>;
 }
 
-function UploadedDocuments({sources,checks,requirements}:{sources:SourceRecord[];checks:ReconciliationCheck[];requirements:Requirement[]}){
-  const inventory=documentInventory(sources),check=checks.find(c=>c.check_key==="jotform_uploads");
-  const uploadStatus=requirements.find(r=>r.requirement_key==="uploads");
-  const dated=check?new Date(check.checked_at).toLocaleDateString("en-US",{month:"short",day:"numeric",year:"numeric"}):null;
-  return <section id="cc-documents" className="card cc-panel cc-documents" tabIndex={-1}>
-    <div className="cc-section-head"><div><h2>Uploaded documents</h2><p className="cc-subtitle">{check?("Jotform checked "+dated+(check.coverage==="partial"?" · Limited search":"")):"Jotform check not yet recorded"}</p></div></div>
-    {uploadStatus?.status==="verified"&&<p className="cc-document-note">Uploads were previously marked complete. The files below are those located in Jotform; other documents may have been received separately.</p>}
-    {inventory.groups.map(group=><div className="cc-document-group" key={group.key}><div className="cc-document-heading"><strong>{group.label}</strong>{group.files.length>0&&<span className="cc-document-received">Received</span>}</div>
-      {group.files.length===0?<p className="cc-document-empty">{check?"No file located in Jotform":"No linked file yet"}</p>:group.files.map(file=><div className="cc-document-row" key={file.url}><div className="cc-document-file"><span className="cc-document-icon" aria-hidden="true">↗</span><div><strong>{file.filename}</strong>{file.submitted&&<small>Submitted {String(file.submitted).slice(0,10)}</small>}</div></div><a className="btn btn-secondary" href={file.url} target="_blank" rel="noopener noreferrer">View file</a></div>)}
-    </div>)}
-    {inventory.uncatalogued>0&&<p className="cc-document-note">Some linked upload submissions have not been indexed yet.</p>}
-    {check?.coverage==="partial"&&<p className="cc-document-note">This search may not include every submission or emailed file. No file located does not mean the requirement is definitively missing.</p>}
-  </section>;
-}
 
+function NativeSubmissionView({source}:{source:SourceRecord}){
+  const [opened,setOpened]=useState(false),[record,setRecord]=useState<NativeSubmission|null|undefined>(undefined),[error,setError]=useState("");
+  useEffect(()=>{if(!opened||record!==undefined)return;let alive=true;void loadNativeSubmission(source.id).then(r=>{if(alive)setRecord(r);}).catch(e=>{if(alive)setError(message(e));});return()=>{alive=false;};},[opened,source.id,record]);
+  return <details className="cc-native-submission" onToggle={e=>setOpened(e.currentTarget.open)}><summary><span>{String(source.metadata.form_title||"Submitted form")}</span><small>{String(source.metadata.source_date||"").slice(0,10)}</small></summary>{opened&&<div className="cc-native-answers">{error?<p className="errors">{error}</p>:record===undefined?<p className="muted">Loading imported answers…</p>:record===null?<p className="muted">Submission receipt is linked; its answers have not yet been imported.</p>:record.answers.length===0?<p className="muted">No text answers were recorded.</p>:record.answers.map(a=><div className="cc-native-answer" key={a.id}><strong>{a.question}</strong><p>{answerText(a.answer)}</p></div>)}</div>}</details>;
+}
+function UploadedDocuments({sources,checks,requirements}:{sources:SourceRecord[];checks:ReconciliationCheck[];requirements:Requirement[]}){
+  const inventory=documentInventory(sources),check=checks.find(c=>c.check_key==="jotform_uploads"),status=requirements.find(r=>r.requirement_key==="uploads");
+  const [stored,setStored]=useState<NativeDocument[]|null>(null),[error,setError]=useState(""),[preview,setPreview]=useState<{url:string;mediaType:string;filename:string}|null>(null);
+  useEffect(()=>{let alive=true;void loadNativeDocuments(sources.filter(s=>s.match_status==="matched").map(s=>s.id)).then(r=>{if(alive)setStored(r);}).catch(e=>{if(alive)setError(message(e));});return()=>{alive=false;};},[sources]);
+  async function view(file:NativeDocument){setError("");try{const result=await openNativeDocument(file.id);setPreview({...result,filename:file.filename});}catch(e){setError(message(e));}}
+  return <div id="cc-documents" className="cc-documents-native">
+    {error&&<p className="errors" role="alert">{error}</p>}
+    {status?.status==="verified"&&<p className="cc-document-note">Previously marked complete. Imported files and the recorded completion status may come from different sources.</p>}
+    {inventory.groups.map(group=>{const files=(stored||[]).filter(f=>f.category===group.key);const pending=group.files.filter(f=>!files.some(s=>s.filename===f.filename));return <div className="cc-document-group" key={group.key}><div className="cc-document-heading"><strong>{group.label}</strong>{files.length>0&&<span className="cc-document-received">Available</span>}</div>
+      {stored===null?<p className="cc-document-empty">Loading file inventory…</p>:files.length===0&&pending.length===0?<p className="cc-document-empty">{check?"No file located":"Not yet checked"}</p>:null}
+      {files.map(file=><div className="cc-document-row" key={file.id}><span>{file.filename}</span><button type="button" className="btn btn-secondary" onClick={()=>void view(file)}>View file</button></div>)}
+      {pending.map(file=><div className="cc-document-row" key={file.url}><span>{file.filename}</span><small>File transfer pending</small></div>)}
+    </div>;})}
+    {preview&&<div className="cc-native-preview"><div className="cc-section-head"><strong>{preview.filename}</strong><button type="button" className="btn btn-secondary" onClick={()=>setPreview(null)}>Close preview</button></div>{preview.mediaType==="application/pdf"?<iframe title={preview.filename} src={preview.url} referrerPolicy="no-referrer"/>:["image/jpeg","image/png","image/webp","image/gif"].includes(preview.mediaType)?<img src={preview.url} alt={preview.filename} referrerPolicy="no-referrer"/>:<a className="btn btn-secondary" href={preview.url} download>Download imported file</a>}</div>}
+    {check&&<p className="cc-document-note">Last checked {new Date(check.checked_at).toLocaleDateString("en-US")}{check.coverage==="partial"?" · Limited source coverage":""}.</p>}
+  </div>;
+}
 function Profile(){
   const {applicantId=""}=useParams();const [params]=useSearchParams();const selectedRequirement=params.get("requirement"),initialTask=params.get("task")==="initial";
   const [data,setData]=useState<Awaited<ReturnType<typeof loadApplicant>>|null>(null),[draft,setDraft]=useState<Applicant|null>(null),[error,setError]=useState(""),[notice,setNotice]=useState(""),[busy,setBusy]=useState(false),[requirement,setRequirement]=useState(""),[saveFeedback,setSaveFeedback]=useState<{section:"action"|"contact";kind:"error"|"success";text:string}|null>(null);
@@ -213,18 +222,16 @@ function Profile(){
     finally{setBusy(false);}
   }
   function field<K extends keyof Applicant>(key:K,value:Applicant[K]){setDraft(d=>d?{...d,[key]:value}:d);}
-  useEffect(()=>{if(!data)return;const target=selectedRequirement==="uploads"?"cc-documents":selectedRequirement?"cc-req-"+selectedRequirement:initialTask?"cc-next-action":null;if(!target)return;const timer=window.setTimeout(()=>{const el=document.getElementById(target);el?.scrollIntoView({block:"center",behavior:"instant"});el?.focus({preventScroll:true});},50);return()=>window.clearTimeout(timer);},[data?.applicant.id,selectedRequirement,initialTask]);
+  useEffect(()=>{if(!data)return;const target=selectedRequirement?"cc-req-"+selectedRequirement:initialTask?"cc-next-action":null;if(!target)return;const timer=window.setTimeout(()=>{const el=document.getElementById(target);if(el instanceof HTMLDetailsElement)el.open=true;el?.scrollIntoView({block:"center",behavior:"instant"});el?.focus({preventScroll:true});},50);return()=>window.clearTimeout(timer);},[data?.applicant.id,selectedRequirement,initialTask]);
   if(!draft||!data)return <div className="wrap page-shell"><Link to="/staff/applicants">Back to applicants</Link>{error?<div className="errors">{error}</div>:<p className="muted">Loading applicant…</p>}</div>;
 
   const pending=data.sources.filter(s=>s.match_status==="needs_review"),linked=data.sources.filter(s=>s.match_status==="matched");
   const orderedKeys=progressGroups(data.requirements).flatMap(g=>g.items.map(i=>i.key));
-  const rank=(r:Requirement)=>{const index=orderedKeys.indexOf(r.requirement_key);return index<0?999:index;};
-  const requirements=[...data.requirements].sort((a,b)=>rank(a)-rank(b));
+  const requirements=data.requirements;
   return <div className="wrap wide page-shell page-workspace cc-page cc-profile"><Link to="/staff/applicants" className="back-link">← Applicants</Link><header className="cc-header"><div><h1>{data.applicant.full_name}</h1><p className="cc-subtitle">{[data.applicant.credential_type,label(STATUSES,data.applicant.status),label(STAGES,data.applicant.stage)].filter(Boolean).join(" · ")}</p></div></header>
   {error&&<div className="errors" role="alert">{error}</div>}{notice&&<p className="ok" role="status">{notice}</p>}
   <section className="card cc-panel cc-profile-progress"><ProgressLegend/><ProgressTrack applicantId={applicantId} requirements={data.requirements}/></section>
-  <UploadedDocuments sources={data.sources} checks={data.checks} requirements={data.requirements}/>
-  <details className="card cc-panel cc-next-panel" id="cc-next-action" tabIndex={-1} open={Boolean(cardNextAction(data.applicant))||initialTask}><summary>Next action</summary><form className="cc-form" onSubmit={e=>{e.preventDefault();void saveSection("action");}}>
+  <details className="card cc-panel cc-next-panel" id="cc-next-action" tabIndex={-1} open={initialTask}><summary>Next action</summary><form className="cc-form" onSubmit={e=>{e.preventDefault();void saveSection("action");}}>
     <p className="cc-subtitle">Optional staff follow-up. Routine source reconciliation does not require a manual file check.</p>
     <div className="cc-fields cc-next-fields">
       <label className="cc-span-two">Next action<input id="cc-next-action-input" placeholder="e.g. Follow up on missing uploads" value={draft.next_action} onChange={e=>{field("next_action",e.target.value);setSaveFeedback(null);}}/></label>
@@ -233,7 +240,7 @@ function Profile(){
       <label>Follow-up date<input type="date" value={draft.follow_up_on||""} onChange={e=>field("follow_up_on",e.target.value||null)}/></label>
       <label>Stage<select value={draft.stage} onChange={e=>field("stage",e.target.value)}><Choices labels={STAGES}/></select></label>
     </div>
-    <div className="cc-actions cc-save-row"><button type="submit" className="btn btn-primary" disabled={busy}>{busy?"Saving…":"Save next action"}</button><a href="#cc-requirements">Review requirements ↓</a></div>
+    <div className="cc-actions cc-save-row"><button type="submit" className="btn btn-primary" disabled={busy}>{busy?"Saving…":"Save next action"}</button></div>
     {saveFeedback?.section==="action"&&<p className={"cc-save-feedback "+(saveFeedback.kind==="error"?"errors":"ok")} role={saveFeedback.kind==="error"?"alert":"status"}>{saveFeedback.text}</p>}
   </form></details>
   <details className="card cc-panel cc-profile-details"><summary>Contact, credentials and notes</summary><form className="cc-form" onSubmit={e=>{e.preventDefault();void saveSection("contact");}}><div className="cc-fields">
@@ -245,11 +252,20 @@ function Profile(){
       <label>Status<select value={draft.status} onChange={e=>field("status",e.target.value)}><Choices labels={STATUSES}/></select></label>
     </div><label>Staff notes<textarea rows={4} value={draft.notes} onChange={e=>field("notes",e.target.value)}/></label><button type="submit" className="btn btn-secondary cc-start" disabled={busy}>{busy?"Saving…":"Save contact details"}</button>{saveFeedback?.section==="contact"&&<p className={"cc-save-feedback "+(saveFeedback.kind==="error"?"errors":"ok")} role={saveFeedback.kind==="error"?"alert":"status"}>{saveFeedback.text}</p>}</form></details>
   {pending.length>0&&<section className="card cc-panel"><h2>Confirm submitted forms</h2><p className="cc-subtitle">These submissions need an identity check before they can be linked.</p>{pending.map(s=><Link key={s.id} className="cc-work-item" to={reviewUrl(s.id)}><div><strong>{String(s.metadata.form_title||"Jotform")}</strong><span>{String(s.metadata.applicant_name||"Applicant")}</span></div><span>Verify identity ›</span></Link>)}</section>}
-  <section id="cc-requirements" className="card cc-panel"><div className="cc-section-head"><h2>Requirements</h2></div><p className="cc-subtitle">Recorded requirements are updated from matched submissions; staff can correct them or make credentialing decisions here.</p>
-    {requirements.map(r=><div id={"cc-req-"+r.requirement_key} tabIndex={-1} data-selected={selectedRequirement===r.requirement_key?"true":undefined} className="cc-requirement" key={r.id}><div className="cc-requirement-main"><span className="cc-status-dot" data-state={r.status} aria-hidden="true"/><div><strong>{r.label}</strong>{r.evidence_note&&<small>{r.evidence_note}</small>}{!r.evidence_note&&r.source&&<small>{r.source}</small>}</div></div><select aria-label={r.label+" status"} value={r.status} disabled={busy} onChange={e=>void perform(()=>updateRequirement(r.id,e.target.value),"Requirement updated.")}><Choices labels={REQUIREMENT_STATUSES}/></select></div>)}
+
+  <section id="cc-requirements" className="cc-requirement-sections" aria-label="Credentialing file">
+    {progressGroups(requirements).map(group=><div className="cc-file-group" key={group.title}><h2>{group.title}</h2>{group.items.map(item=>{
+      const r=item.requirement,sectionSources=linked.filter(s=>sourceSection(s.metadata.kind)===item.key);
+      return <details className="cc-file-section" id={"cc-req-"+item.key} key={item.key} tabIndex={-1}><summary><span className="cc-status-dot" data-state={item.status} aria-hidden="true"/><strong>{r?.label||item.shortLabel}</strong><span className="cc-file-status">{r?label(REQUIREMENT_STATUSES,r.status):"Not configured"}</span></summary>
+        <div className="cc-file-section-body">
+          {item.key==="uploads"?<UploadedDocuments sources={data.sources} checks={data.checks} requirements={data.requirements}/>:sectionSources.length?sectionSources.map(s=><NativeSubmissionView key={s.id} source={s}/>):<p className="muted">No imported submission for this section.</p>}
+          {r&&<div className="cc-file-status-edit"><label>Requirement status<select aria-label={r.label+" status"} value={r.status} disabled={busy} onChange={e=>void perform(()=>updateRequirement(r.id,e.target.value),"Requirement updated.")}><Choices labels={REQUIREMENT_STATUSES}/></select></label>{r.evidence_note&&<small>{r.evidence_note}</small>}</div>}
+        </div>
+      </details>;
+    })}</div>)}
+    {(()=>{const extra=requirements.filter(r=>!orderedKeys.includes(r.requirement_key)),otherSources=linked.filter(s=>!orderedKeys.includes(sourceSection(s.metadata.kind)));return extra.length||otherSources.length?<div className="cc-file-group"><h2>Additional records</h2>{otherSources.map(s=><NativeSubmissionView key={s.id} source={s}/>)}{extra.map(r=><details className="cc-file-section" id={"cc-req-"+r.requirement_key} key={r.id}><summary><span className="cc-status-dot" data-state={r.status}/><strong>{r.label}</strong><span className="cc-file-status">{label(REQUIREMENT_STATUSES,r.status)}</span></summary><div className="cc-file-section-body"><select aria-label={r.label+" status"} value={r.status} disabled={busy} onChange={e=>void perform(()=>updateRequirement(r.id,e.target.value),"Requirement updated.")}><Choices labels={REQUIREMENT_STATUSES}/></select>{r.evidence_note&&<small>{r.evidence_note}</small>}</div></details>)}</div>:null;})()}
     <details className="cc-add-requirement"><summary>Add another requirement</summary><form className="cc-actions" onSubmit={e=>{e.preventDefault();if(requirement.trim())void perform(async()=>{await addRequirement(applicantId,requirement);setRequirement("");},"Requirement added.");}}><input required aria-label="Requirement name" placeholder="Requirement name" value={requirement} onChange={e=>setRequirement(e.target.value)}/><button className="btn btn-secondary" disabled={busy||!requirement.trim()}>Add</button></form></details>
   </section>
-  <section className="card cc-panel"><h2>Linked submissions</h2>{linked.length===0?<p className="muted">No linked submissions yet.</p>:linked.map(s=><div key={s.id} className="cc-stat-line"><span>{String(s.metadata.form_title||s.source_system)}</span><span>{String(s.metadata.source_date||"—")} <a href={"https://www.jotform.com/submission/"+encodeURIComponent(s.external_record_id)} target="_blank" rel="noreferrer">Open source</a></span></div>)}</section>
   <details className="card cc-panel"><summary>Activity history</summary>{data.activity.map(a=><div className="cc-stat-line" key={a.id}><span>{a.event_type.replace("cc_applicants.","Applicant ").replace("cc_requirements.","Requirement ")}</span><small>{new Date(a.created_at).toLocaleString()}</small></div>)}</details>
   </div>;
 }

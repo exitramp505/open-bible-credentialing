@@ -10,6 +10,9 @@ export type Requirement = {id:string;applicant_id:string;requirement_key:string;
 export type ProgressSource = {match_status:string;source_created_at:string|null;metadata:Record<string,unknown>};
 export type ApplicantWithRequirements = Applicant & {cc_requirements:Requirement[];cc_source_records:ProgressSource[]};
 export type SourceRecord = {id:string;source_system:string;external_form_id:string;external_record_id:string;match_status:string;applicant_id:string|null;source_created_at:string|null;metadata:Record<string,unknown>;cc_applicants?:{id:string;status:string;full_name:string;email:string|null}|null};
+export type NativeAnswer = {id:string;question:string;answer:unknown};
+export type NativeSubmission = {source_id:string;answers:NativeAnswer[];imported_at:string};
+export type NativeDocument = {id:string;source_id:string;category:string;filename:string;media_type:string;imported_at:string};
 export type ReconciliationCheck = {check_key:string;checked_at:string;coverage:"partial"|"complete";source:string};
 export type Activity = {id:string;event_type:string;created_at:string;details:Record<string,unknown>};
 export async function commandCenterAccess():Promise<"signed_out"|"denied"|"allowed"> {
@@ -84,4 +87,17 @@ export async function seedInitialPipeline(paste:string,intakeStartDate:string){
 }
 export async function enrollNewIntake(sourceId:string){
   return staffPost("/api/cc-enroll-intake",{sourceId}) as Promise<{applicantId:string}>;
+}
+
+export async function loadNativeSubmission(sourceId:string):Promise<NativeSubmission|null>{
+ const {data,error}=await requireSupabase().from("cc_native_submissions").select("source_id,answers,imported_at").eq("source_id",sourceId).maybeSingle();
+ if(error)throw error;return data as NativeSubmission|null;
+}
+export async function loadNativeDocuments(sourceIds:string[]):Promise<NativeDocument[]>{
+ if(!sourceIds.length)return [];
+ const {data,error}=await requireSupabase().from("cc_native_documents").select("id,source_id,category,filename,media_type,imported_at").in("source_id",sourceIds);
+ if(error)throw error;return (data||[]) as NativeDocument[];
+}
+export async function openNativeDocument(id:string):Promise<{url:string;mediaType:string}>{
+ return staffPost("/api/cc-native-document",{id}) as Promise<{url:string;mediaType:string}>;
 }
