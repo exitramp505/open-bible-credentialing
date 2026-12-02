@@ -46,26 +46,28 @@ export function importRequirementStatus(key,value){
   // Keep scores, counts, free text and ambiguous statuses as notes; don't infer completion.
   return "missing";
 }
-export function parsePipelinePaste(text,existing=[]){
-  const grid=parseTabular(text);
-  if(grid.length<2)throw new Error("Paste the header and at least one active applicant row.");
-  if(grid.length>251)throw new Error("Import no more than 250 applicant rows at once.");
+
+/** Only the active East pipeline tab is an authorized roster. Fail the whole
+ * snapshot on ambiguity rather than silently dropping or merging a person. */
+export function parseActiveRoster(grid){
+  if(!Array.isArray(grid)||!Array.isArray(grid[0]))throw new Error("Pipeline header is missing.");
   const headers=grid[0].map(normal);
   const required=["Name","Status","License Type","Email","Phone number",...PIPELINE_COLUMNS.map(c=>c[0])];
-  for(const label of required)if(!headers.includes(normal(label)))throw new Error("Missing column: "+label+". Copy columns A–T including the header.");
+  for(const label of required)if(headers.filter(x=>x===normal(label)).length!==1)throw new Error("Pipeline column missing or duplicated: "+label+".");
   const get=(row,label)=>clean(row[headers.indexOf(normal(label))]);
-  const knownNames=new Set(existing.map(a=>normal(a.full_name)).filter(Boolean));
-  const knownEmails=new Set(existing.map(a=>normal(a.email)).filter(Boolean));
-  const rows=[],skipped=[];
-  for(const [i,row] of grid.slice(1).entries()){
+  const names=new Set(),emails=new Set(),rows=[];
+  for(const [index,row] of grid.slice(1).entries()){
+    if(!Array.isArray(row))throw new Error("Invalid pipeline row.");
+    if(normal(get(row,"Status"))!=="active")continue;
     const name=get(row,"Name"),email=get(row,"Email").toLowerCase();
-    if(!name){skipped.push("Row "+(i+2)+": no applicant name.");continue;}
-    if(normal(get(row,"Status"))!=="active"){skipped.push(name+": not marked Active.");continue;}
-    if(knownNames.has(normal(name))||(email&&knownEmails.has(normal(email)))){skipped.push(name+": possible duplicate; existing record preserved.");continue;}
-    if(email&&!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)){skipped.push(name+": invalid email; review before import.");continue;}
+    if(!name)throw new Error("Active pipeline row "+(index+2)+" has no name.");
+    if(email&&!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email))throw new Error("Active pipeline row "+(index+2)+" has an invalid email.");
+    if(names.has(normal(name))||(email&&emails.has(normal(email))))throw new Error("Duplicate identity in active pipeline row "+(index+2)+". Review the spreadsheet before syncing.");
+    names.add(normal(name));if(email)emails.add(normal(email));
     rows.push({full_name:name,email:email||null,phone:get(row,"Phone number")||null,credential_type:get(row,"License Type")||null,
       requirements:PIPELINE_COLUMNS.map(([header,key,label])=>{const raw=get(row,header);return {requirement_key:key,label,status:importRequirementStatus(key,raw),evidence_note:raw?("Original pipeline value: "+raw):""};})});
-    knownNames.add(normal(name));if(email)knownEmails.add(normal(email));
   }
-  return {rows,skipped};
+  // Empty or truncated snapshots must not deactivate everyone.
+  if(!rows.length||rows.length>250)throw new Error("Expected 1 to 250 active applicants. Review the pipeline before syncing.");
+  return rows;
 }

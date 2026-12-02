@@ -42,15 +42,39 @@ export function extractSubmission(form,submission){
   const region=regionClass(findAnswer(submission.answers,form.region));
   if(region!=="east")return {region};
   const email=findAnswer(submission.answers,form.email).toLowerCase();
+  if(email&&!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email))return null;
   return {region,external_form_id:form.id,external_record_id:String(submission.id),source_created_at:null,
     metadata:{form_title:form.title,kind:form.kind,applicant_name:findAnswer(submission.answers,form.name),applicant_email:/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)?email:"",source_date:text(submission.created_at).slice(0,19),region:"East"}};
 }
+
+/** Match only active people on the authoritative East pipeline roster.
+ * An exact name without applicant email is only a review candidate, not proof.
+ * Unknown names, conflicts and inactive records never enter the database. */
 export function matchApplicant(metadata,applicants){
   const email=normalized(metadata.applicant_email),name=normalized(metadata.applicant_name);
-  // Reference writers' own emails are never extracted. Require both identity
-  // fields and exactly one match; name-only records are routed to staff.
-  if(!email||!name)return {applicant_id:null,match_status:"needs_review"};
-  const candidates=applicants.filter(a=>normalized(a.email)===email);
-  if(candidates.length===1&&normalized(candidates[0].full_name)===name&&candidates[0].status!=="archived")return {applicant_id:candidates[0].id,match_status:"matched"};
-  return {applicant_id:null,match_status:"needs_review"};
+  if(!name)return null;
+  const roster=applicants.filter(a=>a.roster_active===true&&a.status==="active");
+  const named=roster.filter(a=>normalized(a.full_name)===name);
+  if(named.length!==1)return null;
+  const candidate=named[0],knownEmail=normalized(candidate.email);
+  if(email){
+    if(!knownEmail||email!==knownEmail||roster.filter(a=>normalized(a.email)===email).length!==1)return null;
+    return {applicant_id:candidate.id,match_status:"matched"};
+  }
+  return {applicant_id:candidate.id,match_status:"needs_review"};
+}
+export function selectRosterSubmissions(form,submissions,applicants){
+  const records=[];
+  let unclassified=0;
+  for(const submission of submissions){
+    const row=extractSubmission(form,submission);
+    if(!row)continue;
+    if(row.region==="unclassified"){unclassified++;continue;}
+    if(row.region!=="east")continue;
+    const match=matchApplicant(row.metadata,applicants);
+    if(!match)continue;
+    const {region,...record}=row;
+    records.push({...record,source_system:"jotform",...match});
+  }
+  return {records,unclassified};
 }

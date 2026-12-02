@@ -16,6 +16,7 @@ create table if not exists public.cc_applicants (
   id uuid primary key default gen_random_uuid(),
   full_name text not null check (length(trim(full_name)) > 0),
   email text,
+  roster_active boolean not null default false,
   phone text,
   district text,
   credential_type text,
@@ -52,14 +53,14 @@ create table if not exists public.cc_source_records (
   source_system text not null,
   external_form_id text not null,
   external_record_id text not null,
-  applicant_id uuid references public.cc_applicants(id) on delete restrict,
-  match_status text not null default 'unmatched' check (match_status in ('unmatched','needs_review','matched','ignored')),
+  applicant_id uuid not null references public.cc_applicants(id) on delete restrict,
+  match_status text not null check (match_status in ('needs_review','matched','ignored')),
   source_created_at timestamptz,
   last_seen_at timestamptz not null default now(),
   -- Minimize stored data. Sensitive full answers remain in their source.
   metadata jsonb not null default '{}'::jsonb,
   unique(source_system,external_form_id,external_record_id),
-  check ((match_status = 'matched') = (applicant_id is not null))
+  check (source_system <> 'jotform' or (metadata->>'region' is not null and metadata->>'region' = 'East'))
 );
 create index if not exists cc_source_records_match_idx on public.cc_source_records(match_status);
 
@@ -73,8 +74,9 @@ create table if not exists public.cc_activity (
 );
 create index if not exists cc_activity_applicant_idx on public.cc_activity(applicant_id,created_at desc);
 
--- Every new public table has RLS and explicit grants. Staff may create and
--- update records; no browser-side deletion. Activity is append-only.
+-- All three staff have equal access. Applicant creation and roster membership
+-- are trusted server operations only; browser updates cannot change identity.
+-- No browser-side deletion. Activity is append-only.
 do $$
 declare t text;
 begin
@@ -86,11 +88,13 @@ begin
     execute format('create policy cc_read on public.%I for select to authenticated using (exists (select 1 from public.cc_staff s where s.user_id = (select auth.uid())))',t);
     if t in ('cc_applicants','cc_requirements','cc_source_records') then
       if t = 'cc_source_records' then
-        execute 'grant update (applicant_id,match_status) on public.cc_source_records to authenticated';
+        execute 'grant update (match_status) on public.cc_source_records to authenticated';
+      elsif t = 'cc_applicants' then
+        execute 'grant update (phone,district,credential_type,status,stage,waiting_on,next_action,follow_up_on,assigned_to,notes) on public.cc_applicants to authenticated';
       else
         execute format('grant insert,update on public.%I to authenticated',t);
       end if;
-      if t <> 'cc_source_records' then
+      if t = 'cc_requirements' then
         execute format('create policy cc_insert on public.%I for insert to authenticated with check (exists (select 1 from public.cc_staff s where s.user_id = (select auth.uid())))',t);
       end if;
       execute format('create policy cc_update on public.%I for update to authenticated using (exists (select 1 from public.cc_staff s where s.user_id = (select auth.uid()))) with check (exists (select 1 from public.cc_staff s where s.user_id = (select auth.uid())))',t);
@@ -202,66 +206,99 @@ revoke all on function cc_private.record_source_receipt() from public,anon,authe
 create trigger cc_source_receipt after insert or update of applicant_id,match_status on public.cc_source_records
 for each row execute function cc_private.record_source_receipt();
 
--- Staff-initiated import: one transaction, no overwrite of an existing applicant.
--- This is SECURITY INVOKER; all existing RLS restrictions still apply.
-create or replace function public.cc_import_pipeline(p_rows jsonb)
-returns jsonb language plpgsql security invoker set search_path = '' as $
-declare item jsonb; req jsonb; aid uuid; n text; e text; imported integer:=0; skipped integer:=0;
+
+-- Only the trusted server can reconcile a successfully read live spreadsheet.
+-- No staff browser RPC can create applicants outside that source.
+create table if not exists public.cc_roster_sync (
+  singleton boolean primary key default true check (singleton),
+  read_at timestamptz not null
+);
+alter table public.cc_roster_sync enable row level security;
+revoke all on public.cc_roster_sync from public,anon,authenticated;
+grant select,insert,update on public.cc_roster_sync to service_role;
+
+create or replace function public.cc_sync_pipeline(p_rows jsonb,p_read_at timestamptz)
+returns jsonb language plpgsql security invoker set search_path = '' as $$
+declare item jsonb; req jsonb; aid uuid; n text; e text; prior record;
+  seen uuid[]:=array[]::uuid[]; imported integer:=0; restored integer:=0; removed integer:=0;
+  last_read timestamptz;
 begin
-  if auth.uid() is null or not exists(select 1 from public.cc_staff where user_id=auth.uid()) then
-    raise exception 'Staff access required' using errcode='42501';
-  end if;
-  if jsonb_typeof(p_rows) <> 'array' or jsonb_array_length(p_rows) not between 1 and 250 then raise exception 'Import 1 to 250 applicant rows at a time'; end if;
+  if p_read_at is null or p_read_at > now() + interval '5 minutes' then raise exception 'Invalid roster read time'; end if;
+  if p_rows is null or jsonb_typeof(p_rows) <> 'array' then raise exception 'Invalid roster'; end if;
+  if jsonb_array_length(p_rows) not between 1 and 250 then raise exception 'Expected 1 to 250 active applicant rows'; end if;
   perform pg_advisory_xact_lock(66028001);
+  select read_at into last_read from public.cc_roster_sync where singleton=true;
+  if last_read is not null and p_read_at < last_read then raise exception 'Roster snapshot is stale; refresh again'; end if;
   for item in select value from jsonb_array_elements(p_rows) loop
     n:=trim(coalesce(item->>'full_name',''));
     e:=nullif(lower(trim(coalesce(item->>'email',''))),'');
     if n='' then raise exception 'Applicant name is required'; end if;
-    if exists(select 1 from public.cc_applicants a where lower(trim(a.full_name))=lower(n) or (e is not null and lower(trim(a.email))=e)) then
-      skipped:=skipped+1;continue;
+    if (select count(*) from public.cc_applicants a where lower(trim(a.full_name))=lower(n) or (e is not null and lower(trim(a.email))=e))>1 then
+      raise exception 'Multiple existing identities match a pipeline row; review before syncing';
     end if;
-    insert into public.cc_applicants(full_name,email,phone,credential_type,status,stage,waiting_on,next_action)
-    values(n,e,nullif(item->>'phone',''),nullif(item->>'credential_type',''),'active','requirements','staff','Review imported pipeline record')
-    returning id into aid;
-    for req in select value from jsonb_array_elements(coalesce(item->'requirements','[]'::jsonb)) loop
-      insert into public.cc_requirements(applicant_id,requirement_key,label,status,source,evidence_note)
-      values(aid,req->>'requirement_key',req->>'label',req->>'status','Pipeline spreadsheet',coalesce(req->>'evidence_note',''))
-      on conflict(applicant_id,requirement_key) do update set status=excluded.status,source=excluded.source,evidence_note=excluded.evidence_note;
-    end loop;
-    imported:=imported+1;
+    select id,full_name,email,roster_active into prior from public.cc_applicants a
+      where lower(trim(a.full_name))=lower(n) or (e is not null and lower(trim(a.email))=e)
+      for update;
+    if found then
+      if lower(trim(prior.full_name))<>lower(n) or
+        (e is not null and prior.email is not null and lower(trim(prior.email))<>e) then
+        raise exception 'Pipeline identity conflict; review before syncing';
+      end if;
+      aid:=prior.id;
+      if aid=any(seen) then raise exception 'Duplicate pipeline identity'; end if;
+      if not prior.roster_active then restored:=restored+1; end if;
+      update public.cc_applicants set roster_active=true,full_name=n,email=coalesce(e,email)
+      where id=aid and (not roster_active or full_name is distinct from n or (e is not null and email is distinct from e));
+    else
+      insert into public.cc_applicants(full_name,email,phone,credential_type,roster_active,status,stage,waiting_on,next_action)
+      values(n,e,nullif(item->>'phone',''),nullif(item->>'credential_type',''),true,'active','requirements','staff','Review imported pipeline record')
+      returning id into aid;
+      for req in select value from jsonb_array_elements(coalesce(item->'requirements','[]'::jsonb)) loop
+        insert into public.cc_requirements(applicant_id,requirement_key,label,status,source,evidence_note)
+        values(aid,req->>'requirement_key',req->>'label',req->>'status','Pipeline spreadsheet',coalesce(req->>'evidence_note',''))
+        on conflict(applicant_id,requirement_key) do update set status=excluded.status,source=excluded.source,evidence_note=excluded.evidence_note;
+      end loop;
+      imported:=imported+1;
+    end if;
+    seen:=array_append(seen,aid);
   end loop;
-  return jsonb_build_object('inserted',imported,'skipped',skipped);
+  -- Do not delete previous history. Stop showing or importing for applicants
+  -- absent from the current active tab, including paused/completed/archived.
+  update public.cc_applicants set roster_active=false where roster_active and not(id=any(seen));
+  get diagnostics removed=row_count;
+  insert into public.cc_roster_sync(singleton,read_at) values(true,p_read_at)
+    on conflict(singleton) do update set read_at=excluded.read_at;
+  return jsonb_build_object('inserted',imported,'restored',restored,'removed',removed);
 end;
-$;
-revoke all on function public.cc_import_pipeline(jsonb) from public,anon,authenticated;
-grant execute on function public.cc_import_pipeline(jsonb) to authenticated;
+$$;
+revoke all on function public.cc_sync_pipeline(jsonb,timestamptz) from public,anon,authenticated;
+grant execute on function public.cc_sync_pipeline(jsonb,timestamptz) to service_role;
 
--- Staff confirms a new East intake with no confident identity match.
-create or replace function public.cc_create_from_intake(p_source_id uuid)
-returns uuid language plpgsql security invoker set search_path = '' as $
-declare src public.cc_source_records%rowtype; n text; e text; aid uuid;
+-- Defense in depth: source rows must refer to an active roster member. Check
+-- during insert and confirmation, not just when a server fetch starts.
+create or replace function cc_private.enforce_active_roster_source()
+returns trigger language plpgsql security definer set search_path = '' as $$
 begin
-  if auth.uid() is null or not exists(select 1 from public.cc_staff where user_id=auth.uid()) then
-    raise exception 'Staff access required' using errcode='42501';
+  if tg_op='UPDATE' then
+    if new.applicant_id is distinct from old.applicant_id then raise exception 'Source cannot be reassigned'; end if;
+    if old.match_status<>'needs_review' or new.match_status not in ('matched','ignored') then
+      raise exception 'Only pending source matches may be confirmed or ignored';
+    end if;
   end if;
-  perform pg_advisory_xact_lock(66028001);
-  select * into src from public.cc_source_records where id=p_source_id for update;
-  if not found or src.source_system <> 'jotform' or src.external_form_id <> '90424467685163'
-    or src.match_status not in ('unmatched','needs_review') then raise exception 'Intake record is not available for creation'; end if;
-  n:=trim(coalesce(src.metadata->>'applicant_name',''));
-  e:=nullif(lower(trim(coalesce(src.metadata->>'applicant_email',''))),'');
-  if n='' then raise exception 'Applicant name is missing'; end if;
-  if exists(select 1 from public.cc_applicants a where lower(trim(a.full_name))=lower(n) or (e is not null and lower(trim(a.email))=e)) then
-    raise exception 'An applicant with this name or email already exists. Link the existing record instead.';
+  if new.source_system='jotform' then
+    if new.metadata->>'region' is distinct from 'East' then raise exception 'East source required'; end if;
+    if new.external_form_id not in ('90424467685163','233254583657161','240225334020135','240047815765157','240047922053045','240047901138046','240047739466059','240047114167044','240047155881052','240046330217140','240046031179145','240046291623147','92053701401140') then
+      raise exception 'Source form is not in the current numbered registry';
+    end if;
   end if;
-  insert into public.cc_applicants(full_name,email) values(n,e) returning id into aid;
-  update public.cc_source_records set applicant_id=aid,match_status='matched' where id=src.id;
-  return aid;
+  perform 1 from public.cc_applicants where id=new.applicant_id and roster_active and status='active' for share;
+  if not found then raise exception 'Applicant is no longer active on the East pipeline'; end if;
+  return new;
 end;
-$;
-revoke all on function public.cc_create_from_intake(uuid) from public,anon,authenticated;
-grant execute on function public.cc_create_from_intake(uuid) to authenticated;
+$$;
+revoke all on function cc_private.enforce_active_roster_source() from public,anon,authenticated;
+create trigger cc_source_scope before insert or update of match_status,applicant_id on public.cc_source_records
+for each row execute function cc_private.enforce_active_roster_source();
 
 commit;
--- Provision only the three approved existing auth user IDs using trusted
--- administration. Do not infer membership from applicant credentials or email.
+-- Provision only the three approved existing auth user IDs via trusted administration.
