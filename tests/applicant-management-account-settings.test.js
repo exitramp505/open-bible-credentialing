@@ -14,14 +14,15 @@ const accountClient = fs.readFileSync(new URL("../apps/web/src/lib/accountSettin
 const migration = fs.readFileSync(new URL("../supabase/migrations/0044_applicant_management_account_settings.sql", import.meta.url), "utf8");
 const hardening = fs.readFileSync(new URL("../supabase/migrations/0045_applicant_management_security_hardening.sql", import.meta.url), "utf8");
 
-test("staff navigation keeps applicant management in one applicant-first area", () => {
-  assert.match(app, /<NavLink to="\/staff">Applicants<\/NavLink>/);
+test("staff navigation opens Command Center and preserves the legacy pathway in Settings", () => {
+  assert.match(app, /<NavLink to="\/staff" end>Dashboard<\/NavLink>/);
+  assert.match(app, /<NavLink to="\/staff\/applicants">Applicants<\/NavLink>/);
   assert.doesNotMatch(app, /<NavLink to="\/staff\/references">References<\/NavLink>/);
   assert.doesNotMatch(app, /<NavLink to="\/staff\/doctrine">Doctrine<\/NavLink>/);
   assert.doesNotMatch(app, /<NavLink to="\/staff\/background-checks">Background checks<\/NavLink>/);
-  assert.match(app, /path="\/staff\/references" element={<Navigate to="\/staff" replace \/>}/);
-  assert.match(app, /path="\/staff\/doctrine" element={<Navigate to="\/staff" replace \/>}/);
-  assert.match(app, /path="\/staff\/background-checks" element={<Navigate to="\/staff" replace \/>}/);
+  assert.match(app, /path="\/staff\/references" element={<Navigate to="\/settings\?section=pathway-applicants" replace \/>}/);
+  assert.match(app, /path="\/staff\/doctrine" element={<Navigate to="\/settings\?section=pathway-applicants" replace \/>}/);
+  assert.match(app, /path="\/staff\/background-checks" element={<Navigate to="\/settings\?section=pathway-applicants" replace \/>}/);
 });
 
 test("applicant list is compact and opens a dedicated applicant page", () => {

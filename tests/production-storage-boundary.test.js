@@ -36,15 +36,20 @@ test("production ministerial application explicitly prefers Supabase", () => {
   assert.match(source, /if \(!import\.meta\.env\.DEV\) return <LiveMinisterialApplication \/>/);
 });
 
-test("production staff applicants route uses the live Supabase screens", () => {
+test("production Command Center and preserved pathway use live Supabase screens", () => {
   const app = read("apps/web/src/App.tsx");
+  const settings = read("apps/web/src/staff/StaffSettings.tsx");
+  const ccApi = read("apps/web/src/command-center/commandCenterApi.ts");
   const staffHome = read("apps/web/src/staff/LiveStaffHome.tsx");
   const summaryCard = read("apps/web/src/staff/ApplicantSummaryCard.tsx");
   const timeline = read("apps/web/src/staff/ApplicantCredentialingTimeline.tsx");
   const staffApplicantPage = read("apps/web/src/staff/StaffApplicantPage.tsx");
-  assert.match(app, /import LiveStaffHome from ".\/staff\/LiveStaffHome";/);
+  assert.match(settings, /import LiveStaffHome from ".\/LiveStaffHome";/);
+  assert.match(settings, /section==="pathway-applicants"&&<LiveStaffHome embedded\/>/);
+  assert.match(ccApi, /\.from\("cc_applicants"\)/);
   assert.match(app, /import StaffApplicantPage from ".\/staff\/StaffApplicantPage";/);
-  assert.match(app, /<Route path="\/staff" element={<LiveStaffHome \/>} \/>/);
+  assert.match(app, /<Route path="\/staff" element={<CommandCenterDashboard \/>} \/>/);
+  assert.match(app, /<Route path="\/staff\/applicants" element={<CommandCenterApplicants \/>} \/>/);
   assert.match(app, /<Route path="\/staff\/:id" element={<StaffApplicantPage \/>} \/>/);
   assert.match(staffHome, /getStaffApplicantQueue/);
   assert.match(staffHome, /ApplicantSummaryCard/);
