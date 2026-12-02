@@ -2,7 +2,7 @@
 import {useEffect,useState,type ReactNode} from "react";
 import {Link,Navigate,useNavigate,useParams,useSearchParams} from "react-router-dom";
 import {commandCenterAccess,listApplicants,loadApplicant,updateApplicant,addRequirement,updateRequirement,listSourceReview,confirmSource,ignoreSource,syncJotform,getLaunchConfig,seedInitialPipeline,enrollNewIntake,type Applicant,type ApplicantWithRequirements,type Requirement,type SourceRecord} from "./commandCenterApi";
-import {STAGES,STATUSES,WAITING,REQUIREMENT_STATUSES,dashboardSummary,filterApplicants,localDate,progressGroups,isInitialReview,suggestedNextAction,reviewExplanation} from "./commandCenterModel.js";
+import {STAGES,STATUSES,WAITING,REQUIREMENT_STATUSES,dashboardSummary,filterApplicants,localDate,progressGroups,isInitialReview,suggestedNextAction,reviewExplanation,initialActionDraft,nextActionPatch,contactPatch,mergeSavedSection} from "./commandCenterModel.js";
 import {JOTFORM_FORMS} from "@shared/command-center-jotform.js";
 import {parseTabular,parseActiveRoster} from "@shared/command-center-pipeline.js";
 import "./command-center.css";
@@ -126,11 +126,26 @@ function Review(){
 }
 function Profile(){
   const {applicantId=""}=useParams();const [params]=useSearchParams();const selectedRequirement=params.get("requirement"),initialTask=params.get("task")==="initial";
-  const [data,setData]=useState<Awaited<ReturnType<typeof loadApplicant>>|null>(null),[draft,setDraft]=useState<Applicant|null>(null),[error,setError]=useState(""),[notice,setNotice]=useState(""),[busy,setBusy]=useState(false),[requirement,setRequirement]=useState("");
-  useEffect(()=>{let alive=true;setData(null);setDraft(null);setError("");void loadApplicant(applicantId).then(r=>{if(alive){setData(r);setDraft({...r.applicant,next_action:isInitialReview(r.applicant)?"":r.applicant.next_action});}}).catch(e=>{if(alive)setError(message(e));});return()=>{alive=false;};},[applicantId]);
-  async function perform(work:()=>Promise<unknown>,success:string,reloadApplicant=false){setBusy(true);setError("");setNotice("");try{await work();const r=await loadApplicant(applicantId);setData(r);if(reloadApplicant)setDraft({...r.applicant,next_action:isInitialReview(r.applicant)?"":r.applicant.next_action});setNotice(success);}catch(e){setError(message(e));}finally{setBusy(false);}}
+  const [data,setData]=useState<Awaited<ReturnType<typeof loadApplicant>>|null>(null),[draft,setDraft]=useState<Applicant|null>(null),[error,setError]=useState(""),[notice,setNotice]=useState(""),[busy,setBusy]=useState(false),[requirement,setRequirement]=useState(""),[saveFeedback,setSaveFeedback]=useState<{section:"action"|"contact";kind:"error"|"success";text:string}|null>(null);
+  useEffect(()=>{let alive=true;setData(null);setDraft(null);setError("");void loadApplicant(applicantId).then(r=>{if(alive){setData(r);setDraft({...r.applicant,next_action:initialActionDraft(r.applicant,r.requirements)});}}).catch(e=>{if(alive)setError(message(e));});return()=>{alive=false;};},[applicantId]);
+  async function perform(work:()=>Promise<unknown>,success:string){setBusy(true);setError("");setNotice("");setSaveFeedback(null);try{await work();const r=await loadApplicant(applicantId);setData(r);setNotice(success);}catch(e){setError(message(e));}finally{setBusy(false);}}
+  async function saveSection(section:"action"|"contact"){
+    if(!draft||!data||busy)return;
+    setSaveFeedback(null);setError("");setNotice("");
+    const patch=section==="action"?nextActionPatch(draft):contactPatch(draft);
+    if(!patch){setSaveFeedback({section,kind:"error",text:section==="action"?"Enter a next action or use the suggested action before saving.":"Enter the applicant's name before saving."});document.getElementById(section==="action"?"cc-next-action-input":"cc-contact-name")?.focus();return;}
+    setBusy(true);
+    try{
+      await updateApplicant(draft.id,patch,draft.updated_at);
+      const saved=await loadApplicant(applicantId);
+      setData(saved);
+      setDraft(previous=>previous?mergeSavedSection(previous,saved.applicant,section):previous);
+      setSaveFeedback({section,kind:"success",text:section==="contact"?"Contact details saved.":isInitialReview(data.applicant)?"Initial file check complete. Next action saved.":"Next action saved."});
+    }catch(e){setSaveFeedback({section,kind:"error",text:message(e)});}
+    finally{setBusy(false);}
+  }
   function field<K extends keyof Applicant>(key:K,value:Applicant[K]){setDraft(d=>d?{...d,[key]:value}:d);}
-  useEffect(()=>{if(!data)return;const target=selectedRequirement?"cc-req-"+selectedRequirement:initialTask?"cc-next-action":null;if(!target)return;const timer=window.setTimeout(()=>{const el=document.getElementById(target);el?.scrollIntoView({block:"center",behavior:"instant"});el?.focus({preventScroll:true});},50);return()=>window.clearTimeout(timer);},[data,selectedRequirement,initialTask]);
+  useEffect(()=>{if(!data)return;const target=selectedRequirement?"cc-req-"+selectedRequirement:initialTask?"cc-next-action":null;if(!target)return;const timer=window.setTimeout(()=>{const el=document.getElementById(target);el?.scrollIntoView({block:"center",behavior:"instant"});el?.focus({preventScroll:true});},50);return()=>window.clearTimeout(timer);},[data?.applicant.id,selectedRequirement,initialTask]);
   if(!draft||!data)return <div className="wrap page-shell"><Link to="/staff/applicants">Back to applicants</Link>{error?<div className="errors">{error}</div>:<p className="muted">Loading applicant…</p>}</div>;
 
   const initial=isInitialReview(data.applicant),pending=data.sources.filter(s=>s.match_status==="needs_review"),linked=data.sources.filter(s=>s.match_status==="matched");
@@ -140,26 +155,27 @@ function Profile(){
   return <div className="wrap wide page-shell page-workspace cc-page cc-profile"><Link to="/staff/applicants" className="back-link">← Applicants</Link><header className="cc-header"><div><h1>{data.applicant.full_name}</h1><p className="cc-subtitle">{[data.applicant.credential_type,label(STATUSES,data.applicant.status),label(STAGES,data.applicant.stage)].filter(Boolean).join(" · ")}</p></div></header>
   {error&&<div className="errors" role="alert">{error}</div>}{notice&&<p className="ok" role="status">{notice}</p>}
   <section className="card cc-panel cc-profile-progress"><ProgressLegend/><ProgressTrack applicantId={applicantId} requirements={data.requirements}/></section>
-  <form id="cc-next-action" tabIndex={-1} className="card cc-panel cc-form cc-next-panel" onSubmit={e=>{e.preventDefault();if(!draft.next_action.trim())return;const {id,updated_at}=draft;const patch={full_name:draft.full_name.trim(),email:draft.email,phone:draft.phone,district:draft.district,credential_type:draft.credential_type,status:draft.status,stage:draft.stage,waiting_on:draft.waiting_on,next_action:draft.next_action.trim(),follow_up_on:draft.follow_up_on,assigned_to:draft.assigned_to,notes:draft.notes};void perform(()=>updateApplicant(id,patch,updated_at),initial?"Initial file check complete. Next action saved.":"Applicant saved.",true);}}>
+  <form id="cc-next-action" tabIndex={-1} className="card cc-panel cc-form cc-next-panel" onSubmit={e=>{e.preventDefault();void saveSection("action");}}>
     <div><h2>{initial?"Initial file check":"Next action"}</h2>{initial?<p className="cc-subtitle">Check the imported requirements below. Correct anything that is inaccurate, then choose who has the next step and what they need to do. Saving a next action completes this one-time check.</p>:<p className="cc-subtitle">Set the next task and who is responsible.</p>}</div>
-    {initial&&<div className="cc-initial-suggestion"><div><span className="cc-action-label">Suggested starting point</span><strong>{suggestedNextAction(data.requirements)}</strong><small>Based on recorded statuses only. Check the actual requirements before using it.</small></div><button type="button" className="btn btn-secondary" onClick={()=>field("next_action",suggestedNextAction(data.requirements))}>Use suggestion</button></div>}
+    {initial&&<div className="cc-initial-suggestion"><div><span className="cc-action-label">Suggested starting point</span><strong>{suggestedNextAction(data.requirements)}</strong><small>The suggested action is filled in below. Edit it if needed before saving.</small></div><button type="button" className="btn btn-secondary" onClick={()=>{field("next_action",suggestedNextAction(data.requirements));setSaveFeedback(null);document.getElementById("cc-next-action-input")?.focus();}}>Use suggestion</button></div>}
     <div className="cc-fields cc-next-fields">
-      <label className="cc-span-two">Next action<input required placeholder="e.g. Follow up on missing uploads" value={draft.next_action} onChange={e=>field("next_action",e.target.value)}/></label>
+      <label className="cc-span-two">Next action<input id="cc-next-action-input" placeholder="e.g. Follow up on missing uploads" value={draft.next_action} onChange={e=>{field("next_action",e.target.value);setSaveFeedback(null);}}/></label>
       <label>Waiting on<select value={draft.waiting_on} onChange={e=>field("waiting_on",e.target.value)}><Choices labels={WAITING}/></select></label>
       <label>Assigned to<input placeholder="Optional" value={draft.assigned_to||""} onChange={e=>field("assigned_to",e.target.value||null)}/></label>
       <label>Follow-up date<input type="date" value={draft.follow_up_on||""} onChange={e=>field("follow_up_on",e.target.value||null)}/></label>
       <label>Stage<select value={draft.stage} onChange={e=>field("stage",e.target.value)}><Choices labels={STAGES}/></select></label>
     </div>
-    <div className="cc-actions cc-save-row"><button className="btn btn-primary" disabled={busy||!draft.full_name.trim()||!draft.next_action.trim()||draft.next_action.trim()==="Review imported pipeline record"}>{initial?"Complete check & save next action":"Save changes"}</button><a href="#cc-requirements">Review requirements ↓</a></div>
-    <details className="cc-profile-details"><summary>Contact, credentials and notes</summary><div className="cc-fields">
-      <label>Full name<input required value={draft.full_name} onChange={e=>field("full_name",e.target.value)}/></label>
+    <div className="cc-actions cc-save-row"><button type="submit" className="btn btn-primary" disabled={busy}>{busy?"Saving…":initial?"Complete check & save next action":"Save next action"}</button><a href="#cc-requirements">Review requirements ↓</a></div>
+    {saveFeedback?.section==="action"&&<p className={"cc-save-feedback "+(saveFeedback.kind==="error"?"errors":"ok")} role={saveFeedback.kind==="error"?"alert":"status"}>{saveFeedback.text}</p>}
+  </form>
+  <details className="card cc-panel cc-profile-details"><summary>Contact, credentials and notes</summary><form className="cc-form" onSubmit={e=>{e.preventDefault();void saveSection("contact");}}><div className="cc-fields">
+      <label>Full name<input id="cc-contact-name" value={draft.full_name} onChange={e=>field("full_name",e.target.value)}/></label>
       <label>Email<input type="email" value={draft.email||""} onChange={e=>field("email",e.target.value||null)}/></label>
       <label>Phone<input value={draft.phone||""} onChange={e=>field("phone",e.target.value||null)}/></label>
       <label>District<input value={draft.district||""} onChange={e=>field("district",e.target.value||null)}/></label>
       <label>Credential type<input value={draft.credential_type||""} onChange={e=>field("credential_type",e.target.value||null)}/></label>
       <label>Status<select value={draft.status} onChange={e=>field("status",e.target.value)}><Choices labels={STATUSES}/></select></label>
-    </div><label>Staff notes<textarea rows={4} value={draft.notes} onChange={e=>field("notes",e.target.value)}/></label><button className="btn btn-secondary cc-start" disabled={busy||!draft.full_name.trim()||!draft.next_action.trim()}>Save changes</button></details>
-  </form>
+    </div><label>Staff notes<textarea rows={4} value={draft.notes} onChange={e=>field("notes",e.target.value)}/></label><button type="submit" className="btn btn-secondary cc-start" disabled={busy}>{busy?"Saving…":"Save contact details"}</button>{saveFeedback?.section==="contact"&&<p className={"cc-save-feedback "+(saveFeedback.kind==="error"?"errors":"ok")} role={saveFeedback.kind==="error"?"alert":"status"}>{saveFeedback.text}</p>}</form></details>
   {pending.length>0&&<section className="card cc-panel"><h2>Confirm submitted forms</h2><p className="cc-subtitle">These submissions need an identity check before they can be linked.</p>{pending.map(s=><Link key={s.id} className="cc-work-item" to={reviewUrl(s.id)}><div><strong>{String(s.metadata.form_title||"Jotform")}</strong><span>{String(s.metadata.applicant_name||"Applicant")}</span></div><span>Verify identity ›</span></Link>)}</section>}
   <section id="cc-requirements" className="card cc-panel"><div className="cc-section-head"><h2>Requirements</h2></div><p className="cc-subtitle">Update statuses directly. An outstanding imported item may need verification; it is not proof that a document is missing.</p>
     {requirements.map(r=><div id={"cc-req-"+r.requirement_key} tabIndex={-1} data-selected={selectedRequirement===r.requirement_key?"true":undefined} className="cc-requirement" key={r.id}><div className="cc-requirement-main"><span className="cc-status-dot" data-state={r.status} aria-hidden="true"/><div><strong>{r.label}</strong>{r.evidence_note&&<small>{r.evidence_note}</small>}{!r.evidence_note&&r.source&&<small>{r.source}</small>}</div></div><select aria-label={r.label+" status"} value={r.status} disabled={busy} onChange={e=>void perform(()=>updateRequirement(r.id,e.target.value),"Requirement updated.")}><Choices labels={REQUIREMENT_STATUSES}/></select></div>)}

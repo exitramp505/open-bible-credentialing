@@ -4,7 +4,7 @@ import assert from "node:assert/strict";
 import {readFileSync} from "node:fs";
 import {JOTFORM_FORMS,extractSubmission,matchApplicant,selectEligibleSubmissions,regionClass} from "../packages/shared/command-center-jotform.js";
 import {parseActiveRoster,PIPELINE_COLUMNS,importRequirementStatus} from "../packages/shared/command-center-pipeline.js";
-import {dashboardSummary,filterApplicants,closedRequirement,progressGroups,isInitialReview,suggestedNextAction,reviewExplanation} from "../apps/web/src/command-center/commandCenterModel.js";
+import {dashboardSummary,filterApplicants,closedRequirement,progressGroups,isInitialReview,suggestedNextAction,reviewExplanation,initialActionDraft,nextActionPatch,contactPatch,mergeSavedSection} from "../apps/web/src/command-center/commandCenterModel.js";
 const read=p=>readFileSync(new URL("../"+p,import.meta.url),"utf8");
 const person={id:"1",full_name:"Test Person",email:"test@example.invalid",status:"active"};
 const form=JOTFORM_FORMS[0];
@@ -115,4 +115,39 @@ test("applicant progress is sourced from requirements and reviews have focused a
  assert.match(cc,/Confirm — same applicant/);
  assert.match(cc,/Complete check & save next action/);
  assert.match(cc,/cc-req-/);
+});
+
+test("initial review suggestion is populated, can be saved, and never changes stored input before submit",()=>{
+ const a={id:"a",next_action:"Review imported pipeline record",full_name:"Test Person",waiting_on:"staff",assigned_to:null,follow_up_on:null,stage:"requirements",updated_at:"old"};
+ const r=[{requirement_key:"uploads",label:"Uploads",status:"missing"}];
+ const draft={...a,next_action:initialActionDraft(a,r)};
+ assert.equal(draft.next_action,"Check uploads");
+ assert.equal(a.next_action,"Review imported pipeline record");
+ assert.equal(nextActionPatch(draft).next_action,"Check uploads");
+ assert.equal(nextActionPatch({...draft,next_action:" "}),null);
+ assert.equal(nextActionPatch(a),null);
+ assert.equal(initialActionDraft({...a,next_action:"Call applicant"},r),"Call applicant");
+});
+test("contact save is independent of initial action and separate saves preserve unsaved draft fields",()=>{
+ const draft={full_name:" Test Person ",next_action:"Check uploads",email:"test@example.invalid",updated_at:"old",waiting_on:"applicant",status:"active",notes:"my unsaved note"};
+ const patch=contactPatch({...draft,next_action:""});
+ assert.equal(patch.full_name,"Test Person");
+ assert.ok(!("next_action" in patch));
+ assert.ok(!("notes" in nextActionPatch(draft)));
+ const merged=mergeSavedSection(draft,{...draft,updated_at:"new",next_action:"Review imported pipeline record",full_name:"Test Person"},"contact");
+ assert.equal(merged.updated_at,"new");
+ assert.equal(merged.next_action,"Check uploads");
+ assert.equal(merged.full_name,"Test Person");
+ const action=mergeSavedSection(draft,{...draft,updated_at:"new",notes:"old note"},"action");
+ assert.equal(action.notes,"my unsaved note");
+ assert.equal(action.updated_at,"new");
+});
+test("profile buttons submit independent forms and display errors next to save controls",()=>{
+ const source=read("apps/web/src/command-center/CommandCenter.tsx");
+ assert.match(source,/initialActionDraft\(r\.applicant,r\.requirements\)/);
+ assert.match(source,/void saveSection\("action"\)/);
+ assert.match(source,/void saveSection\("contact"\)/);
+ assert.match(source,/saveFeedback\?\.section==="action"/);
+ assert.match(source,/saveFeedback\?\.section==="contact"/);
+ assert.match(source,/type="submit" className="btn btn-primary" disabled=\{busy\}/);
 });
