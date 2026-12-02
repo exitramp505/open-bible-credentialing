@@ -259,7 +259,7 @@ test("native records load only when a requirement is opened; scheduled sync is s
  const cc=read("apps/web/src/command-center/CommandCenter.tsx");
  assert.match(cc,/function RequirementRow/);
  assert.match(cc,/\(activeItem\|\|activeSource\)&&!editor&&<ProfileDialog/);
- assert.match(cc,/expanded=\{sectionSources.length===1\}/);
+ assert.match(cc,/expanded=\{activeSources.length===1\}/);
  const config=read("netlify.toml"),job=read("netlify/functions/jobs-cc-jotform-sync.js");
  assert.match(config,/\[functions\."jobs-cc-jotform-sync"\]/);
  assert.match(job,/scanJotform\(database\(\),form\)/);
