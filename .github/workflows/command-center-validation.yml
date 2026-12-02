@@ -4,6 +4,7 @@ on:
   push:
     branches:
       - dev/credentialing-command-center
+      - dev/command-center-ux
   workflow_dispatch:
 
 permissions:
