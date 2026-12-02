@@ -4,7 +4,7 @@ import assert from "node:assert/strict";
 import {readFileSync} from "node:fs";
 import {JOTFORM_FORMS,extractSubmission,matchApplicant,selectEligibleSubmissions,regionClass} from "../packages/shared/command-center-jotform.js";
 import {parseActiveRoster,PIPELINE_COLUMNS,importRequirementStatus} from "../packages/shared/command-center-pipeline.js";
-import {dashboardSummary,filterApplicants,closedRequirement,progressGroups,isInitialReview,suggestedNextAction,reviewExplanation,initialActionDraft,nextActionPatch,contactPatch,mergeSavedSection,latestApplicantProgress,cardNextAction,validProgressDate} from "../apps/web/src/command-center/commandCenterModel.js";
+import {dashboardSummary,filterApplicants,closedRequirement,progressGroups,isInitialReview,suggestedNextAction,reviewExplanation,initialActionDraft,nextActionPatch,contactPatch,mergeSavedSection,latestApplicantProgress,cardNextAction,validProgressDate,pipelineGroups,pipelineCellSymbol} from "../apps/web/src/command-center/commandCenterModel.js";
 const read=p=>readFileSync(new URL("../"+p,import.meta.url),"utf8");
 const person={id:"1",full_name:"Test Person",email:"test@example.invalid",status:"active"};
 const form=JOTFORM_FORMS[0];
@@ -183,4 +183,34 @@ test("applicant card fetches submission dates and displays progress only when kn
  assert.match(cc,/progress&&<span className="cc-last-progress"/);
  assert.match(cc,/action&&<footer className="cc-card-action"/);
  assert.doesNotMatch(cc,/Check imported requirements and set next action/);
+});
+
+test("matrix shares card requirement order and maps each actual status without guessing",()=>{
+ const req=[{requirement_key:"application",label:"Application",status:"verified"},{requirement_key:"uploads",label:"Uploads",status:"received"},{requirement_key:"education",label:"Education",status:"waived"}];
+ const groups=pipelineGroups(req),items=groups.flatMap(g=>g.items);
+ assert.deepEqual(groups.map(g=>g.items.length),[2,9,3,2]);
+ assert.deepEqual(items.map(i=>i.key),progressGroups(req).flatMap(g=>g.items.map(i=>i.key)));
+ assert.equal(items.find(i=>i.key==="application").status,"verified");
+ assert.equal(items.find(i=>i.key==="references").status,"unknown");
+ assert.equal(pipelineCellSymbol("verified"),"✓");
+ assert.equal(pipelineCellSymbol("received"),"•");
+ assert.equal(pipelineCellSymbol("missing"),"–");
+ assert.equal(pipelineCellSymbol("waived"),"N/A");
+ assert.equal(pipelineCellSymbol("not_applicable"),"N/A");
+ assert.equal(pipelineCellSymbol("unknown"),"?");
+});
+test("dashboard and applicants both expose the persistent pipeline display",()=>{
+ const source=read("apps/web/src/command-center/CommandCenter.tsx");
+ assert.match(source,/usePipelineView\("cc-dashboard-view"\)/);
+ assert.match(source,/usePipelineView\("cc-applicants-view"\)/);
+ assert.match(source,/defaultLabel="Work queue"/);
+ assert.match(source,/defaultLabel="Cards"/);
+ assert.match(source,/pipeline\?<DashboardPipeline rows=\{rows\}/);
+ assert.match(source,/pipeline\?<PipelineMatrix rows=\{visible\}/);
+ assert.match(source,/scope="row" className="cc-matrix-person"/);
+ assert.match(source,/pipelineGroups\(a\.cc_requirements\)/);
+ assert.match(source,/aria-pressed=\{pipeline\}/);
+ const css=read("apps/web/src/command-center/command-center.css");
+ assert.match(css,/\.cc-matrix thead\{position:sticky;top:0/);
+ assert.match(css,/\.cc-matrix-person\{position:sticky;left:0/);
 });

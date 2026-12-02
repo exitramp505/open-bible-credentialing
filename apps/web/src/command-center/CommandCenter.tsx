@@ -2,7 +2,7 @@
 import {useEffect,useState,type ReactNode} from "react";
 import {Link,Navigate,useNavigate,useParams,useSearchParams} from "react-router-dom";
 import {commandCenterAccess,listApplicants,loadApplicant,updateApplicant,addRequirement,updateRequirement,listSourceReview,confirmSource,ignoreSource,syncJotform,getLaunchConfig,seedInitialPipeline,enrollNewIntake,type Applicant,type ApplicantWithRequirements,type Requirement,type SourceRecord} from "./commandCenterApi";
-import {STAGES,STATUSES,WAITING,REQUIREMENT_STATUSES,dashboardSummary,filterApplicants,localDate,progressGroups,isInitialReview,suggestedNextAction,reviewExplanation,initialActionDraft,nextActionPatch,contactPatch,mergeSavedSection,latestApplicantProgress,cardNextAction} from "./commandCenterModel.js";
+import {STAGES,STATUSES,WAITING,REQUIREMENT_STATUSES,dashboardSummary,filterApplicants,localDate,progressGroups,isInitialReview,suggestedNextAction,reviewExplanation,initialActionDraft,nextActionPatch,contactPatch,mergeSavedSection,latestApplicantProgress,cardNextAction,pipelineGroups,pipelineCellSymbol} from "./commandCenterModel.js";
 import {JOTFORM_FORMS} from "@shared/command-center-jotform.js";
 import {parseTabular,parseActiveRoster} from "@shared/command-center-pipeline.js";
 import "./command-center.css";
@@ -52,16 +52,62 @@ function ApplicantCards({rows}:{rows:ApplicantWithRequirements[]}){
     </article>;
   })}</div></>;
 }
+
+/** Local preference is presentation only. No applicant data is stored here. */
+function usePipelineView(key:string){
+  const [pipeline,setPipeline]=useState(()=>{try{return window.localStorage.getItem(key)==="pipeline";}catch{return false;}});
+  function selectPipeline(value:boolean){setPipeline(value);try{window.localStorage.setItem(key,value?"pipeline":"default");}catch{/* storage may be unavailable */}}
+  return [pipeline,selectPipeline] as const;
+}
+function ViewSwitch({pipeline,onChange,defaultLabel}:{pipeline:boolean;onChange:(value:boolean)=>void;defaultLabel:string}){
+  return <div className="cc-view-switch" role="group" aria-label="Display view"><button type="button" aria-pressed={!pipeline} onClick={()=>onChange(false)}><span aria-hidden="true" className="cc-view-icon cc-view-icon-list"/>{defaultLabel}</button><button type="button" aria-pressed={pipeline} onClick={()=>onChange(true)}><span aria-hidden="true" className="cc-view-icon cc-view-icon-grid"/>Pipeline</button></div>;
+}
+function PipelineMatrix({rows}:{rows:ApplicantWithRequirements[]}){
+  if(!rows.length)return <div className="cc-empty">No applicants match this view.</div>;
+  const groups=pipelineGroups([]);
+  return <div className="cc-matrix-section">
+    <ProgressLegend/>
+    <div className="cc-matrix-scroll" role="region" aria-label="Applicant credentialing progress; scroll for all requirements" tabIndex={0}>
+      <table className="cc-matrix" aria-label="Applicant credentialing pipeline">
+        <colgroup><col className="cc-matrix-name-col"/></colgroup>
+        {groups.map(g=><colgroup key={g.title}><col span={g.items.length}/></colgroup>)}
+        <thead>
+          <tr><th rowSpan={2} scope="col" className="cc-matrix-person cc-matrix-person-heading">Applicant</th>{groups.map(g=><th className="cc-matrix-group" key={g.title} colSpan={g.items.length} scope="colgroup">{g.title}</th>)}</tr>
+          <tr>{groups.flatMap(g=>g.items.map((item,i)=><th key={item.key} scope="col" className={i===0?"cc-matrix-column cc-matrix-boundary":"cc-matrix-column"} title={item.shortLabel}>{item.heading}</th>))}</tr>
+        </thead>
+        <tbody>{rows.map(a=>{
+          const progress=latestApplicantProgress(a);
+          return <tr key={a.id}>
+            <th scope="row" className="cc-matrix-person"><Link to={profileUrl(a.id)} className="cc-matrix-name">{a.full_name}</Link><div className="cc-matrix-meta">{a.credential_type&&<span>{a.credential_type}</span>}{progress&&<time dateTime={progress.date} title={"Last recorded progress: "+progress.label}>{new Date(progress.date+"T12:00:00Z").toLocaleDateString("en-US",{month:"short",day:"numeric",year:"numeric",timeZone:"UTC"})}</time>}</div></th>
+            {pipelineGroups(a.cc_requirements).flatMap(g=>g.items.map((item,i)=>{
+              const r=item.requirement,name=r?.label||item.shortLabel,description=r?label(REQUIREMENT_STATUSES,r.status):"Not configured";
+              return <td key={item.key} className={i===0?"cc-matrix-cell cc-matrix-boundary":"cc-matrix-cell"}><Link className="cc-matrix-mark" data-state={item.status} to={profileUrl(a.id,r?item.key:undefined)} title={a.full_name+" · "+name+" — "+description} aria-label={a.full_name+": "+name+", "+description+". Open requirement."}><span aria-hidden="true">{pipelineCellSymbol(item.status)}</span></Link></td>;
+            }))}
+          </tr>;
+        })}</tbody>
+      </table>
+    </div>
+  </div>;
+}
+function DashboardPipeline({rows}:{rows:ApplicantWithRequirements[]}){
+  const [query,setQuery]=useState(""),[stage,setStage]=useState(""),[waiting,setWaiting]=useState("");
+  const visible=filterApplicants(rows,{status:"active",query,stage,waiting}) as ApplicantWithRequirements[];
+  return <>
+    <div className="cc-filters cc-filter-bar"><input type="search" aria-label="Search applicants" placeholder="Search applicants" value={query} onChange={e=>setQuery(e.target.value)}/><select aria-label="Stage" value={stage} onChange={e=>setStage(e.target.value)}><Choices labels={STAGES} empty="All stages"/></select><select aria-label="Waiting on" value={waiting} onChange={e=>setWaiting(e.target.value)}><Choices labels={WAITING} empty="All owners"/></select>{(query||stage||waiting)&&<button type="button" className="btn btn-ghost" onClick={()=>{setQuery("");setStage("");setWaiting("");}}>Clear filters</button>}</div>
+    <PipelineMatrix rows={visible}/>
+  </>;
+}
 function Dashboard(){
   const {rows,error,loading}=useApplicants();
+  const [pipeline,setPipeline]=usePipelineView("cc-dashboard-view");
   const [sources,setSources]=useState<SourceRecord[]|null>(null),[sourceError,setSourceError]=useState(false),[launch,setLaunch]=useState<Awaited<ReturnType<typeof getLaunchConfig>>|undefined>(undefined),[launchError,setLaunchError]=useState(false);
   useEffect(()=>{let alive=true;void listSourceReview().then(r=>{if(alive)setSources(r);}).catch(()=>{if(alive)setSourceError(true);});return()=>{alive=false;};},[]);
   useEffect(()=>{let alive=true;void getLaunchConfig().then(r=>{if(alive)setLaunch(r);}).catch(()=>{if(alive)setLaunchError(true);});return()=>{alive=false;};},[]);
   const today=localDate(),attention=dashboardSummary(rows,today).attention as ApplicantWithRequirements[];
   const initial=attention.filter(a=>isInitialReview(a)),work=attention.filter(a=>!isInitialReview(a));
   return <div className="wrap wide page-shell page-workspace cc-page">
-    <header className="cc-header"><div><h1>Credentialing overview</h1><p className="cc-subtitle">Your next steps, in one place.</p></div><Link className="btn btn-secondary" to="/staff/applicants">View applicants</Link></header>
-    {error?<div className="errors" role="alert">{error}</div>:loading?<p className="muted">Loading credentialing work…</p>:<>
+    <header className="cc-header"><div><h1>Credentialing overview</h1><p className="cc-subtitle">{pipeline?"Applicant progress at a glance.":"Your next steps, in one place."}</p></div><div className="cc-actions"><ViewSwitch pipeline={pipeline} onChange={setPipeline} defaultLabel="Work queue"/><Link className="btn btn-secondary" to="/staff/applicants">View applicants</Link></div></header>
+    {error?<div className="errors" role="alert">{error}</div>:loading?<p className="muted">Loading credentialing work…</p>:pipeline?<DashboardPipeline rows={rows}/>:<>
       {launchError?<div className="errors">Initial import status could not load.</div>:launch===undefined?<p className="muted">Checking initial setup…</p>:launch===null?<section className="card cc-panel"><h2>Import existing applicants</h2><p className="muted">One-time import of active East applicants from the pipeline spreadsheet.</p><Link className="btn btn-primary cc-start" to="/staff/applicants?view=import">Initial pipeline import</Link></section>:null}
       {work.length>0&&<section className="card cc-panel"><h2>Needs your attention</h2><div className="cc-work-list">{work.map(a=><Link key={a.id} className="cc-work-item" to={profileUrl(a.id)}><div><strong>{a.full_name}</strong><span>{a.next_action||"Set next action"}</span>{a.assigned_to&&<small>{a.assigned_to}</small>}</div><div className="cc-work-reason">{a.follow_up_on&&a.follow_up_on<=today?<span className="cc-due">{a.follow_up_on===today?"Due today":"Overdue · "+a.follow_up_on}</span>:<span>{a.waiting_on==="ready"?"Ready to advance":"Staff action needed"}</span>}<small>{label(STAGES,a.stage)}</small></div><span className="cc-chevron" aria-hidden="true">›</span></Link>)}</div></section>}
       {sourceError?<section className="card cc-panel cc-section-head"><div><h2>Submission review unavailable</h2><p className="muted">Open submissions to retry.</p></div><Link className="btn btn-secondary" to={reviewUrl()}>Open submissions</Link></section>:sources&&sources.length>0?<section className="card cc-panel"><div className="cc-section-head"><div><h2>Confirm submissions</h2><p className="cc-subtitle">Check which applicant each form belongs to.</p></div><Link to={reviewUrl()}>View all</Link></div>{sources.slice(0,5).map(s=><Link key={s.id} className="cc-work-item" to={reviewUrl(s.id)}><div><strong>{s.cc_applicants?.full_name||String(s.metadata.applicant_name||"Applicant")}</strong><span>{String(s.metadata.form_title||"Jotform submission")}</span></div><span className="cc-work-reason">{s.match_status==="new_intake"?"Decide on intake":"Verify identity"}</span><span className="cc-chevron" aria-hidden="true">›</span></Link>)}</section>:null}
@@ -71,6 +117,7 @@ function Dashboard(){
   </div>;
 }
 function Applicants(){
+  const [pipeline,setPipeline]=usePipelineView("cc-applicants-view");
   const {rows,error,loading}=useApplicants();const [params,setParams]=useSearchParams();const [query,setQuery]=useState("");const [launch,setLaunch]=useState<Awaited<ReturnType<typeof getLaunchConfig>>|undefined>(undefined);
   useEffect(()=>{let alive=true;void getLaunchConfig().then(r=>{if(alive)setLaunch(r);}).catch(()=>{});return()=>{alive=false;};},[]);
   const status=params.get("status")||"active",waiting=params.get("waiting")||"",stage=params.get("stage")||"";
@@ -82,12 +129,12 @@ function Applicants(){
   if(params.has("initial"))visible=visible.filter(isInitialReview);
   const hasFilters=Boolean(query||status!=="active"||waiting||stage||params.has("attention")||params.has("due")||params.has("initial"));
   return <div className="wrap wide page-shell page-workspace cc-page">
-  <header className="cc-header"><div><h1>{view==="review"?"Review submissions":view==="import"?"Initial import":"Applicants"}</h1>{!view&&<p className="cc-subtitle">See each applicant's progress and next step.</p>}</div><div className="cc-actions">{view?<Link className="btn btn-secondary" to="/staff/applicants">Back to applicants</Link>:<><Link className="btn btn-secondary" to={reviewUrl()}>Submission review</Link>{launch===null&&<Link className="btn btn-secondary" to="/staff/applicants?view=import">Initial pipeline import</Link>}</>}</div></header>
+  <header className="cc-header"><div><h1>{view==="review"?"Review submissions":view==="import"?"Initial import":"Applicants"}</h1>{!view&&<p className="cc-subtitle">See each applicant's progress and next step.</p>}</div><div className="cc-actions">{view?<Link className="btn btn-secondary" to="/staff/applicants">Back to applicants</Link>:<><ViewSwitch pipeline={pipeline} onChange={setPipeline} defaultLabel="Cards"/><Link className="btn btn-secondary" to={reviewUrl()}>Submission review</Link>{launch===null&&<Link className="btn btn-secondary" to="/staff/applicants?view=import">Initial pipeline import</Link>}</>}</div></header>
   {error?<div className="errors" role="alert">{error}</div>:loading?<p className="muted">Loading applicants…</p>:view==="review"?<Review/>:view==="import"?<PipelineSeed/>:<>
     <div className="cc-filters cc-filter-bar"><input type="search" aria-label="Search applicants" placeholder="Search applicants" value={query} onChange={e=>setQuery(e.target.value)}/><select aria-label="Status" value={status} onChange={e=>setFilter("status",e.target.value)}><Choices labels={STATUSES}/></select><select aria-label="Waiting on" value={waiting} onChange={e=>setFilter("waiting",e.target.value)}><Choices labels={WAITING} empty="All owners"/></select><select aria-label="Stage" value={stage} onChange={e=>setFilter("stage",e.target.value)}><Choices labels={STAGES} empty="All stages"/></select>{hasFilters&&<button className="btn btn-ghost" onClick={()=>{setParams({});setQuery("");}}>Clear filters</button>}</div>
     {params.has("initial")&&<p className="cc-filter-note">Imported files needing an initial next action.</p>}
     {(params.has("attention")||params.has("due"))&&<p className="cc-filter-note">{params.has("attention")?"Applicants who need attention.":"Due follow-ups."}</p>}
-    <ApplicantCards rows={visible}/>
+    {pipeline?<PipelineMatrix rows={visible}/>:<ApplicantCards rows={visible}/>}
   </>}</div>;
 }
 function PipelineSeed(){
