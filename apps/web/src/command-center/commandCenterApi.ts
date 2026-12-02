@@ -37,8 +37,8 @@ export async function loadApplicant(id:string) {
   for(const result of [a,r,s,h])if(result.error)throw result.error;
   return {applicant:a.data as Applicant,requirements:(r.data||[]) as Requirement[],sources:(s.data||[]) as SourceRecord[],activity:(h.data||[]) as Activity[]};
 }
-export async function updateApplicant(id:string,patch:Partial<Applicant>) {
-  const {data,error}=await requireSupabase().from("cc_applicants").update(patch).eq("id",id).select("id").single(); if(error||!data)throw error||new Error("Applicant was not saved.");
+export async function updateApplicant(id:string,patch:Partial<Applicant>,expectedUpdatedAt:string) {
+  const {data,error}=await requireSupabase().from("cc_applicants").update(patch).eq("id",id).eq("updated_at",expectedUpdatedAt).select("id").maybeSingle(); if(error)throw error;if(!data)throw new Error("This applicant was updated by another staff member. Reopen the record before saving.");
 }
 export async function addRequirement(applicantId:string,label:string) {
   const {error}=await requireSupabase().from("cc_requirements").insert({applicant_id:applicantId,requirement_key:"manual:"+crypto.randomUUID(),label:label.trim()}); if(error)throw error;
@@ -62,4 +62,11 @@ export async function syncJotform(formId:string,since:string) {
   const result=await response.json().catch(()=>({}));
   if(!response.ok)throw new Error(result.error||"Jotform sync failed.");
   return result as {scanned:number;east:number;inserted:number;existing:number;unclassified:number};
+}
+
+export async function importPipeline(rows:unknown[]) {
+  const {data,error}=await requireSupabase().rpc("cc_import_pipeline",{p_rows:rows});if(error)throw error;return data as {inserted:number;skipped:number};
+}
+export async function createFromIntake(sourceId:string):Promise<string> {
+  const {data,error}=await requireSupabase().rpc("cc_create_from_intake",{p_source_id:sourceId});if(error)throw error;return String(data);
 }

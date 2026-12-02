@@ -16,7 +16,7 @@ Current product direction — December 2, 2026.
 - Dashboard and applicant files: active/paused/completed/archived, stage, waiting on, next action, due date, assignment, notes, configurable requirements and source records.
 - Current numbered form registry: 1.0, 2., 2.1, 3.0–3.5, 4.0, 5.0, 6.0, 7.0. Ignore unnumbered versions. Validate East-region answers and applicant identity before matching. Beneficiary identifiers, raw background reports, full confidential reference answers and other sensitive fields stay in source systems.
 - Stage is a staff-managed workflow state; requirement receipt or verification does not silently move a person to another stage. Don't fabricate completeness.
-- Historical import: reconcile active spreadsheet records first; do not silently import everyone who has ever applied. Jotform source scan requires a staff-selected date cutoff. Name-only or conflicting matches go to review; no guess-based merges.
+- Historical import: reconcile active spreadsheet records first; do not silently import everyone who has ever applied. Jotform source scan requires a staff-selected date cutoff. The initial pipeline importer accepts a header + tab-delimited Google Sheets paste, previews it, skips duplicate names/emails, and preserves ambiguous cells as notes. Staff may create applicants from unmatched intake or link to existing applicants. Linked form submissions create/update a received requirement, but never override a staff decision. Name-only or conflicting matches go to review; no guess-based merges.
 - Pathwright, Gmail, MCP, recurring automation and production rollout follow after the core is validated.
 
 ## Validation / activation
@@ -24,4 +24,4 @@ Current product direction — December 2, 2026.
 2. Verify anonymous/unapproved accounts cannot read or write cc_* and all three staff can. Provision membership explicitly.
 3. Run npm test and npm run build; check dashboard, list, profile, requirement editing and legacy tab in authenticated browser. No deploy previews required.
 4. Set server-only JOTFORM_API_KEY (read-only access) in hosting environment when ready; never commit credentials. Validate source field mappings against real East-region submissions and review import cutoff. Import existing pipeline before ingesting historical intake.
-5. Only deploy or apply production migrations after the full batch is reviewed.
+5. Only deploy or apply production migrations after the full batch is reviewed. First launch must validate the date range and import active pipeline records; automated scheduling and webhooks are later work.

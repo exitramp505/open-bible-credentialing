@@ -1,6 +1,6 @@
 
 import {createClient} from "@supabase/supabase-js";
-import {JOTFORM_FORMS,extractSubmission,matchApplicant} from "../../shared/command-center-jotform.js";
+import {JOTFORM_FORMS,extractSubmission,matchApplicant} from "../../packages/shared/command-center-jotform.js";
 const json=(statusCode,body)=>({statusCode,headers:{"Content-Type":"application/json","Cache-Control":"no-store"},body:JSON.stringify(body)});
 const fail=(status,message)=>Object.assign(new Error(message),{status});
 export async function handler(event){
