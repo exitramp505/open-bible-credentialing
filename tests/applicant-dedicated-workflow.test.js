@@ -22,7 +22,7 @@ test("applicant cards use the labeled five-phase progress model",()=>{
 test("opening an applicant card navigates to a dedicated applicant file",()=>{
   assert.match(summary,/to=\{"\/staff\/"\+row\.applicationId\}/);
   assert.match(page,/ApplicantCredentialingTimeline/);
-  assert.match(page,/Back to applicants|← Applicants/);
+  assert.match(page,/to="\/settings\?section=pathway-applicants">(?:Back to Pathway Applicants|← Pathway Applicants)/);
   assert.doesNotMatch(page,/\/staff\?app=/);
 });
 

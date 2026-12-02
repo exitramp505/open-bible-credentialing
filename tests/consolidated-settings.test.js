@@ -8,7 +8,8 @@ const users=fs.readFileSync(new URL("../apps/web/src/staff/UserAccessSettings.ts
 const regions=fs.readFileSync(new URL("../apps/web/src/staff/RegionalSettingsPanels.tsx",import.meta.url),"utf8");
 
 test("staff top navigation collapses administration under Settings",()=>{
-  assert.match(app,/<NavLink to="\/staff">Applicants<\/NavLink>/);
+  assert.match(app,/<NavLink to="\/staff" end>Dashboard<\/NavLink>/);
+  assert.match(app,/<NavLink to="\/staff\/applicants">Applicants<\/NavLink>/);
   assert.match(app,/<NavLink to="\/settings">Settings<\/NavLink>/);
   assert.doesNotMatch(app,/<NavLink to="\/staff\/accounts">Accounts<\/NavLink>/);
   assert.doesNotMatch(app,/<NavLink to="\/staff\/region">Region/);
@@ -24,7 +25,9 @@ test("staff settings has profile regional background and user access sections",(
   assert.match(settings,/My profile/);
   assert.match(settings,/Regional information/);
   assert.match(settings,/Background checks/);
-  assert.match(settings,/User access/);
+  assert.match(settings,/Legacy user access/);
+  assert.match(settings,/Pathway Applicants/);
+  assert.match(settings,/section==="pathway-applicants"&&<LiveStaffHome embedded\/>/);
   assert.match(settings,/AccountSettingsPanel/);
   assert.match(settings,/RegionalInformationSettings/);
   assert.match(settings,/BackgroundCheckSettings/);

@@ -8,8 +8,9 @@ import RegionalInvitationEmailSettings from "./RegionalInvitationEmailSettings";
 import UserAccessSettings from "./UserAccessSettings";
 import PathwayBuilderSettings from "./PathwayBuilderSettings";
 import OrganizationSettings from "./OrganizationSettings";
+import LiveStaffHome from "./LiveStaffHome";
 
-type Section = "profile" | "regional" | "emails" | "background" | "organization" | "pathway" | "users";
+type Section = "profile" | "regional" | "emails" | "background" | "organization" | "pathway" | "users" | "pathway-applicants";
 
 const SECTION_COPY: Record<Section,{label:string;description:string}> = {
   profile:{label:"My profile",description:"Name, email, and password"},
@@ -18,7 +19,8 @@ const SECTION_COPY: Record<Section,{label:string;description:string}> = {
   background:{label:"Background checks",description:"Provider and applicant instructions"},
   organization:{label:"Organization",description:"District names and assignments"},
   pathway:{label:"Pathway Builder",description:"Versions, sections, and steps"},
-  users:{label:"User access",description:"Roles, regions, and invitations"}
+  users:{label:"Legacy user access",description:"Preserved pathway accounts"},
+  "pathway-applicants":{label:"Pathway Applicants",description:"Legacy platform · National demonstration"}
 };
 
 export default function StaffSettings() {
@@ -39,7 +41,8 @@ export default function StaffSettings() {
     ...(canManageEmailTemplates?["emails" as Section]:[]),
     ...(isMaster?["pathway" as Section]:[]),
     ...(isMaster?["organization" as Section]:[]),
-    ...(canManageUsers?["users" as Section]:[])
+    ...(canManageUsers?["users" as Section]:[]),
+    "pathway-applicants"
   ],[canManageRegionalSettings,canManageEmailTemplates,canManageUsers,isMaster]);
   const section=available.includes(requested)?requested:"profile";
 
@@ -60,11 +63,11 @@ export default function StaffSettings() {
 
   return <div className="wrap wide page-shell page-workspace staff-settings-page">
     <header className="settings-page-head page-header">
-      <div><p className="eyebrow">Administration</p><h1>Settings</h1><p className="lede">One place for your profile, regional setup, background checks, and user access.</p></div>
+      <div><p className="eyebrow">Administration</p><h1>Settings</h1><p className="lede">Manage your account and preserve access to the original pathway for the National Office demonstration.</p></div>
     </header>
     {error&&<div className="errors">{error}</div>}
 
-    <div className="settings-layout">
+    <div className={"settings-layout"+(section==="pathway-applicants"?" cc-legacy-layout":"")}>
       <nav className="settings-nav" aria-label="Settings sections">
         {available.map((key)=><button
           type="button"
@@ -85,6 +88,7 @@ export default function StaffSettings() {
         {section==="organization"&&isMaster&&<OrganizationSettings/>}
         {section==="pathway"&&isMaster&&<PathwayBuilderSettings/>}
         {section==="users"&&canManageUsers&&<UserAccessSettings/>}
+        {section==="pathway-applicants"&&<LiveStaffHome embedded/>}
       </main>
     </div>
   </div>;

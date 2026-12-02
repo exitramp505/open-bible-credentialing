@@ -17,7 +17,7 @@ import LiveLifeBenefit from "./applicant/LiveLifeBenefit";
 import LivePathwayStep from "./applicant/LivePathwayStep";
 import AccountSettings from "./applicant/AccountSettings";
 import StaffSettings from "./staff/StaffSettings";
-import LiveStaffHome from "./staff/LiveStaffHome";
+import { CommandCenterDashboard, CommandCenterApplicants, CommandCenterApplicant } from "./command-center/CommandCenter";
 import InterviewPacketView from "./staff/InterviewPacketView";
 import StaffApplicantPage from "./staff/StaffApplicantPage";
 import DRAssignedPage from "./staff/DRAssignedPage";
@@ -82,6 +82,7 @@ export default function App() {
 
   const signedIn = Boolean(session) || liveSignedIn;
   const isExternalReference = pathname.startsWith("/reference/");
+  const staffExperience = Boolean(session && isStaff(session)) || liveStaff;
 
   return (
     <div className={"shell" + (pathname.startsWith("/me") || pathname.startsWith("/account") || pathname === "/login" || pathname.startsWith("/invite/") ? " applicant-experience" : "")}>
@@ -89,15 +90,17 @@ export default function App() {
       <header className="topbar">
         {isExternalReference
           ? <span className="brand"><img src="/brand/obe-east-wordmark.webp" alt="Open Bible East" /><span className="label">Credentialing Pathway</span></span>
-          : <NavLink to="/" className="brand"><img src="/brand/obe-east-wordmark.webp" alt="Open Bible East" /><span className="label">Credentialing Pathway</span></NavLink>}
+          : <NavLink to={staffExperience ? "/staff" : "/"} className="brand"><img src="/brand/obe-east-wordmark.webp" alt="Open Bible East" /><span className="label">{staffExperience ? "Credentialing Command Center" : "Credentialing Pathway"}</span></NavLink>}
         {!isExternalReference && <nav className="nav" aria-label="Main navigation">
           {!signedIn && pathname !== "/" && !pathname.startsWith("/invite/") && <NavLink to="/start">Start</NavLink>}
           {signedIn ? <>
             {session && isStaff(session) ? <>
-              <NavLink to="/staff">Applicants</NavLink>
+              <NavLink to="/staff" end>Dashboard</NavLink>
+              <NavLink to="/staff/applicants">Applicants</NavLink>
               <NavLink to="/settings">Settings</NavLink>
             </> : liveStaff ? <>
-              <NavLink to="/staff">Applicants</NavLink>
+              <NavLink to="/staff" end>Dashboard</NavLink>
+              <NavLink to="/staff/applicants">Applicants</NavLink>
               <NavLink to="/settings">Settings</NavLink>
             </> : <><NavLink to="/me">My pathway</NavLink><NavLink to="/account/settings">Settings</NavLink></>}
             <button className="link" onClick={() => void handleSignOut()}>Sign out</button>
@@ -126,12 +129,14 @@ export default function App() {
         <Route path="/me/sit-waiver" element={<SitWaiver />} />
         <Route path="/me/beneficiary" element={<LiveLifeBenefit />} />
         <Route path="/me/pathway/:sectionKey/:stepKey" element={<LivePathwayStep />} />
-        <Route path="/staff" element={<LiveStaffHome />} />
-        <Route path="/staff/references" element={<Navigate to="/staff" replace />} />
-        <Route path="/staff/doctrine" element={<Navigate to="/staff" replace />} />
-        <Route path="/staff/background-checks" element={<Navigate to="/staff" replace />} />
-        <Route path="/staff/background-checks/:id" element={<Navigate to="/staff" replace />} />
-        <Route path="/staff/divorce-remarriage" element={<Navigate to="/staff" replace />} />
+        <Route path="/staff" element={<CommandCenterDashboard />} />
+        <Route path="/staff/applicants" element={<CommandCenterApplicants />} />
+        <Route path="/staff/applicants/:applicantId" element={<CommandCenterApplicant />} />
+        <Route path="/staff/references" element={<Navigate to="/settings?section=pathway-applicants" replace />} />
+        <Route path="/staff/doctrine" element={<Navigate to="/settings?section=pathway-applicants" replace />} />
+        <Route path="/staff/background-checks" element={<Navigate to="/settings?section=pathway-applicants" replace />} />
+        <Route path="/staff/background-checks/:id" element={<Navigate to="/settings?section=pathway-applicants" replace />} />
+        <Route path="/staff/divorce-remarriage" element={<Navigate to="/settings?section=pathway-applicants" replace />} />
         <Route path="/staff/accounts" element={<Navigate to="/settings?section=users" replace />} />
         <Route path="/staff/region" element={<Navigate to="/settings?section=regional" replace />} />
         <Route path="/staff/:id/interview-packet/:packetId" element={<InterviewPacketView />} />
