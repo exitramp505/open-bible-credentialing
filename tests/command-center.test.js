@@ -314,3 +314,12 @@ test("profile puts contact and task editors in accessible dialogs and only displ
  assert.ok(!("stage" in nextActionPatch({...row,next_action:"Call"})));
  assert.equal(contactPatch({...row,stage:"interview"}).stage,"interview");
 });
+
+test("expanded applicant sections have a distinct reading surface without styling unopened rows",()=>{
+ const css=read("apps/web/src/command-center/command-center.css");
+ assert.match(css,/\.cc-file-section\[open\]\{[^}]*border:1px solid #314b5a[^}]*background:#eef2f5/);
+ assert.match(css,/\.cc-file-section\[open\]>summary\{background:#2b4351;color:#fff/);
+ assert.match(css,/\.cc-file-section\[open\]>summary \.cc-file-status\{color:#eef3f6/);
+ assert.match(css,/\.cc-file-section\[open\]>summary \.cc-status-dot\[data-state=verified\]\{background:#9bdaaa/);
+ assert.match(css,/\.cc-native-submission\[open\]>\.cc-native-answers\{[^}]*background:#fff/);
+});
