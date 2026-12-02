@@ -63,3 +63,23 @@ export function reviewExplanation(source) {
   if(!sameName)return "The applicant email matches, but the submitted name differs from the saved full name. Confirm that they are the same person.";
   return "Confirm that this submission belongs to the suggested applicant.";
 }
+
+/** An initial suggestion is a draft only; no status is changed until staff save. */
+export function initialActionDraft(applicant,requirements){
+  return isInitialReview(applicant)?suggestedNextAction(requirements):applicant.next_action||"";
+}
+export function nextActionPatch(draft){
+  const action=String(draft.next_action||"").trim();
+  if(!action||action==="Review imported pipeline record")return null;
+  return {next_action:action,waiting_on:draft.waiting_on,assigned_to:draft.assigned_to,follow_up_on:draft.follow_up_on,stage:draft.stage};
+}
+export function contactPatch(draft){
+  const full_name=String(draft.full_name||"").trim();
+  if(!full_name)return null;
+  return {full_name,email:draft.email,phone:draft.phone,district:draft.district,credential_type:draft.credential_type,status:draft.status,notes:draft.notes};
+}
+/** Refresh concurrency token after one section saves; preserve unsaved edits in the other. */
+export function mergeSavedSection(draft,saved,section){
+  const fields=section==="action"?["next_action","waiting_on","assigned_to","follow_up_on","stage"]:["full_name","email","phone","district","credential_type","status","notes"];
+  return {...draft,...Object.fromEntries(fields.map(key=>[key,saved[key]])),updated_at:saved.updated_at};
+}
