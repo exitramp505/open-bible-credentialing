@@ -4,7 +4,7 @@ import assert from "node:assert/strict";
 import {readFileSync} from "node:fs";
 import {JOTFORM_FORMS,extractSubmission,matchApplicant,selectEligibleSubmissions,regionClass} from "../packages/shared/command-center-jotform.js";
 import {parseActiveRoster,PIPELINE_COLUMNS,importRequirementStatus} from "../packages/shared/command-center-pipeline.js";
-import {dashboardSummary,filterApplicants,closedRequirement} from "../apps/web/src/command-center/commandCenterModel.js";
+import {dashboardSummary,filterApplicants,closedRequirement,progressGroups,isInitialReview,suggestedNextAction,reviewExplanation} from "../apps/web/src/command-center/commandCenterModel.js";
 const read=p=>readFileSync(new URL("../"+p,import.meta.url),"utf8");
 const person={id:"1",full_name:"Test Person",email:"test@example.invalid",status:"active"};
 const form=JOTFORM_FORMS[0];
@@ -86,4 +86,33 @@ test("one-time seed, independent Jotform intake, no dashboard metric tiles; lega
   assert.doesNotMatch(sql,/cc_sync_pipeline|roster_active|as \$\n|\n\$;/);
   assert.match(sql,/where cc_requirements.status='missing' and cc_requirements.source <> 'Staff'/);
   assert.doesNotMatch(sql,/length\(trim\(evidence_note\)\) > 0/);
+});
+
+test("progress bars reflect actual requirement status and never fabricate completed segments",()=>{
+ const req=[{requirement_key:"application",label:"Application",status:"verified"},{requirement_key:"uploads",label:"Uploads",status:"received"},{requirement_key:"education",label:"Education",status:"waived"}];
+ const items=progressGroups(req).flatMap(g=>g.items);
+ assert.equal(items.length,16);
+ assert.equal(items.find(i=>i.key==="application").status,"verified");
+ assert.equal(items.find(i=>i.key==="uploads").status,"received");
+ assert.equal(items.find(i=>i.key==="education").status,"waived");
+ assert.equal(items.find(i=>i.key==="references").status,"unknown");
+ assert.equal(suggestedNextAction(req),"Review uploads");
+ assert.equal(isInitialReview({next_action:"Review imported pipeline record"}),true);
+ assert.equal(isInitialReview({next_action:"Call applicant"}),false);
+});
+test("review explanation distinguishes identity comparison from new intake",()=>{
+ const base={match_status:"needs_review",metadata:{applicant_name:"Test Person",applicant_email:""},cc_applicants:{full_name:"Test Person",email:"test@example.invalid"}};
+ assert.match(reviewExplanation(base),/names match.*no applicant email/);
+ assert.match(reviewExplanation({...base,metadata:{applicant_name:"Test P",applicant_email:"test@example.invalid"}}),/email matches.*name differs/);
+ assert.match(reviewExplanation({...base,match_status:"new_intake"}),/begin the credentialing process/);
+});
+test("applicant progress is sourced from requirements and reviews have focused actions",()=>{
+ const cc=read("apps/web/src/command-center/CommandCenter.tsx"),api=read("apps/web/src/command-center/commandCenterApi.ts");
+ assert.match(api,/cc_requirements\(id,applicant_id,requirement_key,label,status/);
+ assert.match(api,/cc_applicants!inner\(id,status,full_name,email\)/);
+ assert.match(cc,/function ProgressTrack/);
+ assert.match(cc,/reviewUrl\(s\.id\)/);
+ assert.match(cc,/Confirm — same applicant/);
+ assert.match(cc,/Complete check & save next action/);
+ assert.match(cc,/cc-req-/);
 });

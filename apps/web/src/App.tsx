@@ -85,7 +85,7 @@ export default function App() {
   const staffExperience = Boolean(session && isStaff(session)) || liveStaff;
 
   return (
-    <div className={"shell" + (pathname.startsWith("/me") || pathname.startsWith("/account") || pathname === "/login" || pathname.startsWith("/invite/") ? " applicant-experience" : "")}>
+    <div className={"shell" + (staffExperience && (pathname==="/staff" || pathname.startsWith("/staff/applicants")) ? " cc-shell" : "") + (pathname.startsWith("/me") || pathname.startsWith("/account") || pathname === "/login" || pathname.startsWith("/invite/") ? " applicant-experience" : "")}>
       <a className="skip-link" href="#main-content">Skip to main content</a>
       <header className="topbar">
         {isExternalReference
