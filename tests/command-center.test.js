@@ -2,11 +2,11 @@
 import {test} from "node:test";
 import assert from "node:assert/strict";
 import {readFileSync} from "node:fs";
-import {JOTFORM_FORMS,extractSubmission,matchApplicant,selectRosterSubmissions,regionClass} from "../packages/shared/command-center-jotform.js";
+import {JOTFORM_FORMS,extractSubmission,matchApplicant,selectEligibleSubmissions,regionClass} from "../packages/shared/command-center-jotform.js";
 import {parseActiveRoster,PIPELINE_COLUMNS,importRequirementStatus} from "../packages/shared/command-center-pipeline.js";
 import {dashboardSummary,filterApplicants,closedRequirement} from "../apps/web/src/command-center/commandCenterModel.js";
 const read=p=>readFileSync(new URL("../"+p,import.meta.url),"utf8");
-const person={id:"1",full_name:"Test Person",email:"test@example.invalid",status:"active",roster_active:true};
+const person={id:"1",full_name:"Test Person",email:"test@example.invalid",status:"active"};
 const form=JOTFORM_FORMS[0];
 function submission(f,name,region,email="",id="123"){
   return {id,form_id:f.id,status:"ACTIVE",created_at:"2026-12-02 10:00:00",answers:{a:{text:f.region,answer:region},b:{text:f.name,answer:name},c:{text:f.email||"Your Email",answer:email},d:{text:"Sensitive",answer:"do not copy"}}};
@@ -23,11 +23,10 @@ test("East region required, minimal metadata only",()=>{
   assert.deepEqual(extractSubmission(form,submission(form,"Test Person","")),{region:"unclassified"});
   assert.equal(regionClass("Southeast"),"other");
 });
-test("roster membership and active status are both mandatory",()=>{
+test("existing applicant identity and active status are mandatory",()=>{
   const m={applicant_name:"Test Person",applicant_email:"test@example.invalid"};
   assert.deepEqual(matchApplicant(m,[person]),{applicant_id:"1",match_status:"matched"});
   assert.equal(matchApplicant(m,[]),null);
-  assert.equal(matchApplicant(m,[{...person,roster_active:false}]),null);
   for(const status of ["on_hold","completed","archived"])assert.equal(matchApplicant(m,[{...person,status}]),null);
   assert.equal(matchApplicant(m,[person,{...person,id:"2"}]),null);
   assert.equal(matchApplicant({...m,applicant_email:"other@example.invalid"},[person]),null);
@@ -42,7 +41,7 @@ test("reference sender email is not applicant email; exact unique name gets cand
 });
 test("scan discards unknown East applicants and all other regions before persistence",()=>{
   const list=[submission(form,"Test Person","East","test@example.invalid","1"),submission(form,"Unknown","East","unknown@example.invalid","2"),submission(form,"Test Person","Southeast","test@example.invalid","3"),submission(form,"Test Person","","test@example.invalid","4"),submission(form,"Test Person","East","other@example.invalid","5"),submission(form,"Test Person","East","not an email","6")];
-  const result=selectRosterSubmissions(form,list,[person]);assert.equal(result.records.length,1);assert.equal(result.records[0].external_record_id,"1");assert.equal(result.unclassified,1);assert.equal(result.records[0].match_status,"matched");
+  const result=selectEligibleSubmissions(form,list,[person]);assert.equal(result.records.length,1);assert.equal(result.records[0].external_record_id,"1");assert.equal(result.unclassified,1);assert.equal(result.records[0].match_status,"matched");
 });
 test("only Active rows in live pipeline are used; fail on duplicates and empty snapshot",()=>{
   const headers=["Name","Status","License Type","Email","Phone number",...PIPELINE_COLUMNS.map(c=>c[0])];
@@ -57,20 +56,34 @@ test("only Active rows in live pipeline are used; fail on duplicates and empty s
   assert.throws(()=>parseActiveRoster([headers.slice(0,-1),row]),/column/);
   assert.equal(importRequirementStatus("approval","2/31/2026"),"missing");
 });
-test("attention queue excludes inactive roster members and puts overdue actions first",()=>{
-  const rows=[{id:"a",full_name:"Alpha",status:"active",roster_active:true,waiting_on:"applicant",stage:"entry",follow_up_on:"2026-12-01"},{id:"b",full_name:"Beta",status:"active",roster_active:true,waiting_on:"staff",stage:"requirements"},{id:"c",full_name:"Gamma",status:"on_hold",roster_active:true,waiting_on:"staff",stage:"entry",follow_up_on:"2026-01-01"},{id:"d",full_name:"Delta",status:"active",roster_active:false,waiting_on:"staff",stage:"entry"}];
+test("attention queue excludes inactive applicants and puts overdue actions first",()=>{
+  const rows=[{id:"a",full_name:"Alpha",status:"active",waiting_on:"applicant",stage:"entry",follow_up_on:"2026-12-01"},{id:"b",full_name:"Beta",status:"active",waiting_on:"staff",stage:"requirements"},{id:"c",full_name:"Gamma",status:"on_hold",waiting_on:"staff",stage:"entry",follow_up_on:"2026-01-01"},{id:"d",full_name:"Delta",status:"archived",waiting_on:"staff",stage:"entry"}];
   const s=dashboardSummary(rows,"2026-12-02");assert.deepEqual(s.attention.map(a=>a.id),["a","b"]);assert.deepEqual(filterApplicants(rows,{query:"beta"}).map(a=>a.id),["b"]);assert.equal(filterApplicants(rows,{query:"delta"}).length,0);assert.ok(closedRequirement("verified"));assert.ok(!closedRequirement("received"));
 });
-test("no dashboard metric tiles or arbitrary applicant creation; legacy remains accessible",()=>{
-  const app=read("apps/web/src/App.tsx"),settings=read("apps/web/src/staff/StaffSettings.tsx"),cc=read("apps/web/src/command-center/CommandCenter.tsx"),api=read("apps/web/src/command-center/commandCenterApi.ts"),sql=read("docs/command-center-schema-draft.sql"),scan=read("netlify/functions/cc-jotform-sync.js");
+
+test("only post-launch East Getting Acquainted inquiries may become new candidates",()=>{
+  const current=submission(form,"New Applicant","East","new@example.invalid","11");
+  const old={...current,id:"12",created_at:"2026-11-30 12:00:00"};
+  const other=submission(form,"Other Region","Central","central@example.invalid","13");
+  const later=selectEligibleSubmissions(form,[current,old,other],[person],"2026-12-02");
+  assert.equal(later.records.length,1);assert.equal(later.records[0].match_status,"new_intake");assert.equal(later.records[0].applicant_id,null);
+  assert.equal(selectEligibleSubmissions(form,[current],[],null).records.length,0);
+  assert.equal(selectEligibleSubmissions(form,[current],[{id:"2",full_name:"New Applicant",email:"new@example.invalid",status:"archived"}],"2026-12-02").records.length,0);
+  const application=JOTFORM_FORMS.find(f=>f.kind==="application");
+  assert.equal(selectEligibleSubmissions(application,[submission(application,"New Applicant","East","new@example.invalid")],[],"2026-12-02").records.length,0);
+});
+test("one-time seed, independent Jotform intake, no dashboard metric tiles; legacy preserved",()=>{
+  const app=read("apps/web/src/App.tsx"),settings=read("apps/web/src/staff/StaffSettings.tsx"),cc=read("apps/web/src/command-center/CommandCenter.tsx"),api=read("apps/web/src/command-center/commandCenterApi.ts"),sql=read("docs/command-center-schema-draft.sql"),scan=read("netlify/functions/cc-jotform-sync.js"),server=read("netlify/lib/cc-server.js");
   assert.match(app,/path="\/staff" element={<CommandCenterDashboard/);
   assert.match(settings,/section==="pathway-applicants"&&<LiveStaffHome embedded/);
-  assert.doesNotMatch(cc,/cc-metrics|Active applicants|createFromIntake|Add applicant|parsePipelinePaste/);
-  assert.doesNotMatch(api,/function addApplicant|function createFromIntake|function importPipeline/);
-  assert.match(scan,/await syncPipeline\(db\);[\s\S]*await scanJotform/);
-  assert.match(sql,/grant execute on function public\.cc_sync_pipeline\(jsonb,timestamptz\) to service_role/);
-  assert.doesNotMatch(sql,/cc_import_pipeline|cc_create_from_intake|as \$\n|\n\$;/);
-  assert.match(sql,/roster_active and status='active' for share/);
+  assert.doesNotMatch(cc,/cc-metrics|Active applicants|Sync active pipeline/);
+  assert.doesNotMatch(api,/function addApplicant|roster_active|syncActivePipeline/);
+  assert.doesNotMatch(scan,/syncPipeline|seedPipeline/);
+  assert.doesNotMatch(server,/CC_GOOGLE|sheets.googleapis.com|roster_active/);
+  assert.match(sql,/Initial pipeline was already imported/);
+  assert.match(sql,/grant execute on function public\.cc_seed_pipeline\(jsonb,date\) to service_role/);
+  assert.match(sql,/grant execute on function public\.cc_enroll_intake\(uuid,uuid\) to service_role/);
+  assert.doesNotMatch(sql,/cc_sync_pipeline|roster_active|as \$\n|\n\$;/);
   assert.match(sql,/where cc_requirements.status='missing' and cc_requirements.source <> 'Staff'/);
   assert.doesNotMatch(sql,/length\(trim\(evidence_note\)\) > 0/);
 });

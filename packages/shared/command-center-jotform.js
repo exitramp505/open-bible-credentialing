@@ -47,23 +47,31 @@ export function extractSubmission(form,submission){
     metadata:{form_title:form.title,kind:form.kind,applicant_name:findAnswer(submission.answers,form.name),applicant_email:/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)?email:"",source_date:text(submission.created_at).slice(0,19),region:"East"}};
 }
 
-/** Match only active people on the authoritative East pipeline roster.
- * An exact name without applicant email is only a review candidate, not proof.
- * Unknown names, conflicts and inactive records never enter the database. */
+/** Match current applicants only. Unknown historical submissions are discarded.
+ * A verified East intake after the recorded launch date may be reviewed for admission. */
 export function matchApplicant(metadata,applicants){
   const email=normalized(metadata.applicant_email),name=normalized(metadata.applicant_name);
   if(!name)return null;
-  const roster=applicants.filter(a=>a.roster_active===true&&a.status==="active");
-  const named=roster.filter(a=>normalized(a.full_name)===name);
-  if(named.length!==1)return null;
+  const named=applicants.filter(a=>normalized(a.full_name)===name);
+  if(named.length!==1||named[0].status!=="active")return null;
   const candidate=named[0],knownEmail=normalized(candidate.email);
   if(email){
-    if(!knownEmail||email!==knownEmail||roster.filter(a=>normalized(a.email)===email).length!==1)return null;
+    if(!knownEmail||email!==knownEmail||applicants.filter(a=>normalized(a.email)===email).length!==1)return null;
     return {applicant_id:candidate.id,match_status:"matched"};
   }
   return {applicant_id:candidate.id,match_status:"needs_review"};
 }
-export function selectRosterSubmissions(form,submissions,applicants){
+export function eligibleNewIntake(form,row,applicants,intakeStartDate){
+  if(form.kind!=="intake"||row.region!=="east"||!intakeStartDate)return false;
+  const m=row.metadata,name=normalized(m.applicant_name),email=normalized(m.applicant_email);
+  const date=String(m.source_date||"").slice(0,10);
+  if(!name||!email||!/^\d{4}-\d{2}-\d{2}$/.test(date)||date<intakeStartDate)return false;
+  const d=new Date(date+"T00:00:00Z");
+  if(Number.isNaN(+d)||d.toISOString().slice(0,10)!==date)return false;
+  // Never create a duplicate for a paused, completed, archived or conflicting identity.
+  return !applicants.some(a=>normalized(a.full_name)===name||normalized(a.email)===email);
+}
+export function selectEligibleSubmissions(form,submissions,applicants,intakeStartDate=null){
   const records=[];
   let unclassified=0;
   for(const submission of submissions){
@@ -71,7 +79,7 @@ export function selectRosterSubmissions(form,submissions,applicants){
     if(!row)continue;
     if(row.region==="unclassified"){unclassified++;continue;}
     if(row.region!=="east")continue;
-    const match=matchApplicant(row.metadata,applicants);
+    const match=matchApplicant(row.metadata,applicants)||(eligibleNewIntake(form,row,applicants,intakeStartDate)?{applicant_id:null,match_status:"new_intake"}:null);
     if(!match)continue;
     const {region,...record}=row;
     records.push({...record,source_system:"jotform",...match});

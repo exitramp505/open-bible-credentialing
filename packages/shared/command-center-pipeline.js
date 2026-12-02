@@ -47,7 +47,7 @@ export function importRequirementStatus(key,value){
   return "missing";
 }
 
-/** Only the active East pipeline tab is an authorized roster. Fail the whole
+/** One-time initial import of the active East pipeline. Fail the whole
  * snapshot on ambiguity rather than silently dropping or merging a person. */
 export function parseActiveRoster(grid){
   if(!Array.isArray(grid)||!Array.isArray(grid[0]))throw new Error("Pipeline header is missing.");
@@ -67,7 +67,7 @@ export function parseActiveRoster(grid){
     rows.push({full_name:name,email:email||null,phone:get(row,"Phone number")||null,credential_type:get(row,"License Type")||null,
       requirements:PIPELINE_COLUMNS.map(([header,key,label])=>{const raw=get(row,header);return {requirement_key:key,label,status:importRequirementStatus(key,raw),evidence_note:raw?("Original pipeline value: "+raw):""};})});
   }
-  // Empty or truncated snapshots must not deactivate everyone.
+  // Reject an empty or suspiciously large initial snapshot.
   if(!rows.length||rows.length>250)throw new Error("Expected 1 to 250 active applicants. Review the pipeline before syncing.");
   return rows;
 }

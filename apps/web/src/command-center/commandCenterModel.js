@@ -8,7 +8,7 @@ export const WAITING = Object.freeze({staff:"Our office",applicant:"Applicant",t
 export const REQUIREMENT_STATUSES = Object.freeze({missing:"Not received",received:"Received",verified:"Complete",waived:"Waived",not_applicable:"Not applicable"});
 export const closedRequirement = status => ["verified","waived","not_applicable"].includes(status);
 export function dashboardSummary(rows, today) {
-  const active = rows.filter(row => row.status === "active" && row.roster_active === true);
+  const active = rows.filter(row => row.status === "active");
   const due = row => Boolean(row.follow_up_on && row.follow_up_on <= today);
   const attention = active.filter(row => row.waiting_on === "staff" || row.waiting_on === "ready" || due(row))
     .sort((a,b)=>Number(due(b))-Number(due(a)) || (a.follow_up_on||"9999").localeCompare(b.follow_up_on||"9999") || a.full_name.localeCompare(b.full_name));
@@ -19,7 +19,7 @@ export function dashboardSummary(rows, today) {
 }
 export function filterApplicants(rows,{status="active",query="",waiting="",stage=""}={}) {
   const search=query.trim().toLowerCase();
-  return rows.filter(row=>row.roster_active===true&&(!status||row.status===status)&&(!waiting||row.waiting_on===waiting)&&(!stage||row.stage===stage)&&
+  return rows.filter(row=>(!status||row.status===status)&&(!waiting||row.waiting_on===waiting)&&(!stage||row.stage===stage)&&
     (!search||[row.full_name,row.email,row.district,row.credential_type,row.next_action].some(v=>String(v||"").toLowerCase().includes(search))));
 }
 export function localDate(now = new Date()) {
