@@ -1,26 +1,25 @@
 import {createHash} from "node:crypto";
 import {database,fail} from "./cc-server.js";
 import {documentMediaType} from "./cc-drive.js";
-import {CC_MCP_RESOURCE,CC_MCP_ISSUER,UUID,DOCUMENT_CATEGORIES,safeCallback,validMcpClaims,permittedFileUrl,safeDocumentName} from "../../packages/shared/command-center-mcp.js";
+import {CC_MCP_RESOURCE,CC_MCP_ISSUER,UUID,DOCUMENT_CATEGORIES,safeCallback,validMcpClaims,permittedFileUrl,resolveAttachmentName,DEFAULT_ATTACHMENT_HOSTS} from "../../packages/shared/command-center-mcp.js";
 const BUCKET="cc-private-documents",MAX_BYTES=20*1024*1024;
 export function configuration(){
  const clientId=process.env.CC_MCP_CLIENT_ID||"",redirectUri=process.env.CC_MCP_REDIRECT_URI||"";
  if(!UUID.test(clientId)||!safeCallback(redirectUri,redirectUri))throw fail(503,"Plugin authorization has not been configured.");
- return {clientId,redirectUri,hosts:(process.env.CC_MCP_FILE_HOSTS||"").split(",").map(x=>x.trim().toLowerCase()).filter(Boolean)};
+ return {clientId,redirectUri,hosts:[...new Set([...DEFAULT_ATTACHMENT_HOSTS,...(process.env.CC_MCP_FILE_HOSTS||"").split(",").map(x=>x.trim().toLowerCase()).filter(Boolean)])]};
 }
 export async function mcpStaff(event,config){
  const token=(event.headers?.authorization||event.headers?.Authorization||"").match(/^Bearer ([A-Za-z0-9_.-]+)$/i)?.[1];
  if(!token||token.length>16000)throw fail(401,"Authorize the Credentialing Command Center.");
  const db=database();
- // The Auth server verifies the signature. Only inspect token claims AFTER verification.
- const {data,error}=await db.auth.getUser(token);
- if(error||!data?.user)throw fail(401,"Authorize the Credentialing Command Center again.");
- let claims;try{claims=JSON.parse(Buffer.from(token.split(".")[1],"base64url").toString("utf8"));}catch{throw fail(401,"Invalid access token.");}
- if(!validMcpClaims(claims,config.clientId)||claims.sub!==data.user.id)throw fail(401,"An access token issued specifically for this plugin is required.");
- const {data:member,error:memberError}=await db.from("cc_staff").select("user_id").eq("user_id",data.user.id).maybeSingle();
- if(memberError)throw fail(503,"Staff authorization unavailable.");
- if(!member)throw fail(403,"Staff access required.");
- return {db,staffId:data.user.id};
+ // The SDK verifies the project's JWT signature, using Auth when the signing algorithm requires it.
+ const {data,error}=await db.auth.getClaims(token);
+ const claims=data?.claims;
+ if(error||!validMcpClaims(claims,config.clientId))throw fail(401,"Authorize the Credentialing Command Center again.");
+ const {data:live,error:sessionError}=await db.rpc("cc_mcp_session_is_live",{p_session_id:claims.session_id,p_user_id:claims.sub,p_client_id:config.clientId});
+ if(sessionError)throw fail(503,"Staff authorization unavailable.");
+ if(live!==true)throw fail(401,"Plugin session expired or access revoked. Reconnect in ChatGPT.");
+ return {db,staffId:claims.sub};
 }
 export async function findApplicant(db,name){
  if(typeof name!=="string"||name.trim().length<2||name.length>100)throw fail(400,"Enter the applicant's name.");
@@ -30,11 +29,11 @@ export async function findApplicant(db,name){
  const terms=query.split(/\s+/);
  return data.filter(x=>terms.every(t=>String(x.full_name||"").normalize("NFKC").toLocaleLowerCase("en-US").includes(t))).slice(0,12).map(({id,full_name,credential_type})=>({id,full_name,credential_type}));
 }
-async function downloadFile(file,hosts){
+async function downloadFile(file,originalName,hosts){
  if(!file||typeof file.file_id!=="string"||!/^file[-_][A-Za-z0-9_-]{5,200}$/.test(file.file_id))throw fail(400,"Select an actual ChatGPT attachment.");
  const url=permittedFileUrl(file.download_url,hosts);
  if(!url)throw fail(400,"The attachment download host is not authorized. Use a supported ChatGPT attachment.");
- const filename=safeDocumentName(file.file_name);
+ const filename=resolveAttachmentName(file,originalName);
  if(!filename)throw fail(400,"The attachment must have a safe original filename.");
  const extension=filename.toLowerCase().split(".").pop();
  const extensions=["pdf","jpeg","jpg","png","gif","webp","doc","docx","xls","xlsx","txt"];
@@ -61,7 +60,7 @@ export async function attachDocument(db,staffId,args,config){
  if(aError||!a)throw fail(404,"Active applicant not found.");
  const {data:bucket,error:bucketError}=await db.storage.getBucket(BUCKET);
  if(bucketError||!bucket||bucket.public!==false)throw fail(503,"Private document storage unavailable.");
- const {bytes,filename,mediaType}=await downloadFile(args.file,config.hosts);
+ const {bytes,filename,mediaType}=await downloadFile(args.file,args.filename,config.hosts);
  const digest=createHash("sha256").update(bytes).digest("hex");
  const key=a.id+":"+args.category+":"+digest;
  const sourceQuery=()=>db.from("cc_source_records").select("id,applicant_id,match_status,metadata").eq("source_system","staff").eq("external_form_id","mcp_document").eq("external_record_id",key);

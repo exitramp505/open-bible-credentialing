@@ -15,8 +15,10 @@ export default function McpConsent(){
    const client=requireSupabase(),{data:session}=await client.auth.getSession();
    if(!session.session){setNeedsLogin(true);return;}
    setNeedsLogin(false);
-   const response=await fetch("/api/cc-mcp-consent-config",{headers:{Authorization:"Bearer "+session.session.access_token},cache:"no-store"});
-   if(!response.ok)throw new Error(response.status===403?"Staff access is required.":"The plugin connection is not configured yet.");
+   const {data:fresh,error:refreshError}=await client.auth.refreshSession();
+   if(refreshError||!fresh.session)throw new Error("Please sign in again to authorize the plugin.");
+   const response=await fetch("/api/cc-mcp-consent-config",{headers:{Authorization:"Bearer "+fresh.session.access_token},cache:"no-store"});
+   if(!response.ok)throw new Error(response.status===403?"Staff access is required.":response.status===409?"Secure plugin authorization is not activated yet.":"The plugin connection is not configured yet.");
    const c=await response.json() as Config;setConfig(c);
    const {data,error:authError}=await client.auth.oauth.getAuthorizationDetails(id);
    if(authError||!data)throw new Error("Authorization request is unavailable.");

@@ -1,4 +1,5 @@
 import { createClient } from "@supabase/supabase-js";
+import {isDirectWebClaims} from "../../packages/shared/command-center-mcp.js";
 
 export function adminClient() {
   const url = Netlify.env.get("SUPABASE_URL");
@@ -14,6 +15,8 @@ export async function requireUser(request) {
   const supabase = adminClient();
   const { data, error } = await supabase.auth.getUser(token);
   if (error || !data.user) throw new Error("AUTH_REQUIRED");
+  let claims;try{claims=JSON.parse(Buffer.from(token.split(".")[1],"base64url").toString("utf8"));}catch{throw new Error("AUTH_REQUIRED");}
+  if(!isDirectWebClaims(claims)||claims.sub!==data.user.id)throw new Error("AUTH_REQUIRED");
   return { supabase, user: data.user };
 }
 
