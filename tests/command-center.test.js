@@ -57,7 +57,7 @@ test("only Active rows in live pipeline are used; fail on duplicates and empty s
   assert.equal(importRequirementStatus("approval","2/31/2026"),"missing");
 });
 test("attention queue excludes inactive applicants and puts overdue actions first",()=>{
-  const rows=[{id:"a",full_name:"Alpha",status:"active",waiting_on:"applicant",stage:"entry",follow_up_on:"2026-12-01"},{id:"b",full_name:"Beta",status:"active",waiting_on:"staff",stage:"requirements"},{id:"c",full_name:"Gamma",status:"on_hold",waiting_on:"staff",stage:"entry",follow_up_on:"2026-01-01"},{id:"d",full_name:"Delta",status:"archived",waiting_on:"staff",stage:"entry"}];
+  const rows=[{id:"a",full_name:"Alpha",status:"active",waiting_on:"applicant",stage:"entry",next_action:"Follow up",follow_up_on:"2026-12-01"},{id:"b",full_name:"Beta",status:"active",waiting_on:"staff",stage:"requirements",next_action:"Call applicant"},{id:"c",full_name:"Gamma",status:"on_hold",waiting_on:"staff",stage:"entry",follow_up_on:"2026-01-01"},{id:"d",full_name:"Delta",status:"archived",waiting_on:"staff",stage:"entry"}];
   const s=dashboardSummary(rows,"2026-12-02");assert.deepEqual(s.attention.map(a=>a.id),["a","b"]);assert.deepEqual(filterApplicants(rows,{query:"beta"}).map(a=>a.id),["b"]);assert.equal(filterApplicants(rows,{query:"delta"}).length,0);assert.ok(closedRequirement("verified"));assert.ok(!closedRequirement("received"));
 });
 
@@ -240,4 +240,77 @@ test("routine migration placeholder is absent from attention and profile review"
  const cc=read("apps/web/src/command-center/CommandCenter.tsx");
  assert.doesNotMatch(cc,/Initial file check|Complete check & save next action|Set next steps for imported files/);
  assert.match(cc,/View file/);
+});
+
+import {nativeAnswers,answerText,sourceSection} from "../packages/shared/command-center-native-records.js";
+test("native submission answers preserve fields as text and exclude secrets and static content",()=>{
+ const values=nativeAnswers({a:{type:"control_textarea",text:"Essay",answer:"<script>alert(1)</script>",order:"2"},b:{type:"control_fullname",text:"Name",answer:{first:"Test",last:"Person"},order:"1"},c:{type:"control_textbox",text:"Social Security Number",answer:"private"},d:{type:"control_text",text:"Heading",answer:"ignored"},e:{type:"control_fileupload",text:"File",answer:["url"]}});
+ assert.equal(values.length,2);assert.equal(values[0].question,"Name");assert.equal(answerText(values[0].answer),"Test Person");assert.equal(values[1].answer,"<script>alert(1)</script>");
+ assert.equal(sourceSection("reference_pastor"),"references");
+});
+test("profile displays native answers and files only in expandable requirement sections",()=>{
+ const cc=read("apps/web/src/command-center/CommandCenter.tsx");
+ assert.match(cc,/function NativeSubmissionView/);assert.match(cc,/className="cc-file-section"/);
+ assert.match(cc,/if\(el instanceof HTMLDetailsElement\)el.open=true/);
+ assert.match(cc,/File transfer pending/);assert.doesNotMatch(cc,/href=\{file.url\}/);
+});
+
+test("native records load only when a requirement is opened; scheduled sync is server-side",()=>{
+ const cc=read("apps/web/src/command-center/CommandCenter.tsx");
+ assert.match(cc,/function RequirementDisclosure/);
+ assert.match(cc,/opened&&<div className="cc-file-section-body"/);
+ assert.match(cc,/expanded=\{sectionSources.length===1\}/);
+ const config=read("netlify.toml"),job=read("netlify/functions/jobs-cc-jotform-sync.js");
+ assert.match(config,/\[functions\."jobs-cc-jotform-sync"\]/);
+ assert.match(job,/scanJotform\(database\(\),form\)/);
+ assert.match(job,/process.env.JOTFORM_API_KEY/);
+});
+
+import {driveFolderName,uniqueDriveFolder,matchDriveDocuments,eligibleDriveSource,DRIVE_FOLDER_MIME} from "../packages/shared/command-center-drive.js";
+test("Drive bridge requires an active matched East upload source and excludes test",()=>{
+ const source={source_system:"jotform",external_form_id:UPLOAD_FORM_ID,external_record_id:"123",applicant_id:"a",match_status:"matched",metadata:{region:"East"},cc_applicants:{status:"active"}};
+ assert.equal(driveFolderName(source),"123East");
+ assert.equal(eligibleDriveSource({...source,external_record_id:"6720474255122150301"}),false);
+ assert.equal(eligibleDriveSource({...source,cc_applicants:{status:"archived"}}),false);
+ assert.equal(eligibleDriveSource({...source,metadata:{region:"West"}}),false);
+ assert.equal(eligibleDriveSource({...source,match_status:"needs_review"}),false);
+ const f={id:"folder-id",name:"123East",mimeType:DRIVE_FOLDER_MIME};
+ assert.equal(uniqueDriveFolder(source,[f]).id,f.id);
+ assert.equal(uniqueDriveFolder(source,[f,{...f,id:"duplicate"}]),null);
+ assert.equal(uniqueDriveFolder(source,[{...f,name:"123West"}]),null);
+});
+test("Drive bridge matches only unique original uploaded filenames, not generated summaries",()=>{
+ const source={source_system:"jotform",external_form_id:UPLOAD_FORM_ID,external_record_id:"123",applicant_id:"a",match_status:"matched",metadata:{region:"East",documents:[{category:"resume",url:"https://www.jotform.com/uploads/OpenBibleChurches/"+UPLOAD_FORM_ID+"/123/resume.pdf"}]},cc_applicants:{status:"active"},cc_native_documents:[]};
+ const folder={name:"123East",id:"folder-id",mimeType:DRIVE_FOLDER_MIME};
+ const file={id:"file-id",name:"resume.pdf",mimeType:"application/pdf",size:"1024",capabilities:{canDownload:true},md5Checksum:"abc"};
+ const summary={...file,id:"summary-id",name:"Applicant-East.pdf"};
+ assert.deepEqual(matchDriveDocuments(source,folder,[file,summary]).map(x=>[x.category,x.filename,x.driveId]),[["resume","resume.pdf","file-id"]]);
+ assert.equal(matchDriveDocuments(source,folder,[file,{...file,id:"dup"}]).length,0);
+ assert.equal(matchDriveDocuments(source,folder,[{...file,size:"999999999"}]).length,0);
+ assert.equal(matchDriveDocuments(source,folder,[{...file,capabilities:{canDownload:false}}]).length,0);
+ assert.equal(matchDriveDocuments({...source,cc_native_documents:[{category:"resume",filename:"resume.pdf"}]},folder,[file]).length,0);
+});
+test("Drive job uses private storage and writes document records only after byte upload",()=>{
+ const server=read("netlify/lib/cc-drive.js"),job=read("netlify/functions/jobs-cc-drive-sync.js"),config=read("netlify.toml");
+ assert.match(server,/drive\.readonly/);
+ assert.match(server,/bucket\.public!==false/);
+ assert.match(server,/downloadDriveFile\(token,file\)/);
+ assert.ok(server.indexOf(".upload(storagePath,bytes")<server.indexOf('.from("cc_native_documents").upsert'));
+ assert.match(job,/CC_DRIVE_SERVICE_ACCOUNT_JSON/);
+ assert.match(config,/\[functions\."jobs-cc-drive-sync"\]/);
+});
+
+test("profile puts contact and task editors in accessible dialogs and only displays actual saved tasks",()=>{
+ const cc=read("apps/web/src/command-center/CommandCenter.tsx");
+ assert.match(cc,/function ProfileDialog/);
+ assert.match(cc,/dialog\.showModal\(\)/);
+ assert.match(cc,/aria-label="Edit contact information, credentials and notes"/);
+ assert.match(cc,/task\?"Edit task":"\+ Add task"/);
+ assert.match(cc,/task&&<div className="cc-profile-task"/);
+ assert.match(cc,/next_action:"",assigned_to:null,follow_up_on:null/);
+ assert.doesNotMatch(cc,/<summary>Next action<\/summary>|<summary>Contact, credentials and notes<\/summary>/);
+ const row={id:"a",full_name:"A",status:"active",waiting_on:"staff",next_action:""};
+ assert.equal(dashboardSummary([row],"2026-12-02").attention.length,0);
+ assert.ok(!("stage" in nextActionPatch({...row,next_action:"Call"})));
+ assert.equal(contactPatch({...row,stage:"interview"}).stage,"interview");
 });
