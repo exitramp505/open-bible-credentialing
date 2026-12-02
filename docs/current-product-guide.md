@@ -1,6 +1,6 @@
 # Open Bible Credentialing Platform — Current Product Guide
 
-**Status:** Current source of truth for product direction  
+**Status:** Historical guide for the preserved legacy pathway. The current product direction is [Credentialing Command Center](command-center.md), effective December 2, 2026. Preserve this guide for the National Office demonstration; its older platform/role/migration decisions do not govern the new internal management system.  
 **Last updated:** 2026-09-24  
 **Product owner for East implementation:** George Williams
 

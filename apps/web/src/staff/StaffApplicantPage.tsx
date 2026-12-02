@@ -175,14 +175,14 @@ export default function StaffApplicantPage(){
   if(!signedIn)return <Navigate to="/login" replace/>;
   if(staff===undefined||row===undefined)return <div className="wrap page-shell page-workspace"><p className="muted">Loading credentialing file…</p></div>;
   if(!staff)return <div className="wrap page-shell page-workspace"><div className="errors">This account does not have credentialing staff access.</div></div>;
-  if(!row)return <div className="wrap page-shell page-workspace"><div className="errors">{error||"Applicant not found, or this file is not visible to your staff role."}</div><Link className="btn btn-secondary" to="/staff">Back to applicants</Link></div>;
+  if(!row)return <div className="wrap page-shell page-workspace"><div className="errors">{error||"Applicant not found, or this file is not visible to your staff role."}</div><Link className="btn btn-secondary" to="/settings?section=pathway-applicants">Back to Pathway Applicants</Link></div>;
 
   const legal=String(details?.gettingAcquaintedAnswers?.legalName||"");
   return <div className="wrap wide page-shell page-workspace staff-applicant-file">
     <div className="staff-applicant-file-head staff-applicant-overview-head">
       <ApplicantPortrait applicationId={id} applicantName={row.applicantName}/>
       <div className="staff-applicant-overview-identity">
-        <Link className="back-link" to="/staff">← Applicants</Link>
+        <Link className="back-link" to="/settings?section=pathway-applicants">← Pathway Applicants</Link>
         <h1>{row.applicantName}</h1>
         {legal && legal.toLowerCase()!==row.applicantName.toLowerCase()&&<p className="staff-overview-legal muted">Legal name: {legal}</p>}
         <p className="staff-overview-meta">{[row.credentialTypeName,row.regionName,row.districtName].filter(Boolean).join(" · ")}{row.pathwayVersionLabel&&<span className="staff-overview-version"> · Pathway {row.pathwayVersionLabel}</span>}</p>

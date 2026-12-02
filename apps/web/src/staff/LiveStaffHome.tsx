@@ -31,7 +31,7 @@ function staffLabel(staff:LiveStaffContext){
   return "Credentialing staff";
 }
 
-export default function LiveStaffHome(){
+export default function LiveStaffHome({embedded=false}:{embedded?:boolean}={}){
   const [staff,setStaff]=useState<LiveStaffContext|null>(null);
   const [rows,setRows]=useState<LiveStaffApplicantRow[]>([]);
   const [loading,setLoading]=useState(true);
@@ -90,12 +90,12 @@ export default function LiveStaffHome(){
   if(loading)return <div className="wrap page-shell page-workspace"><p className="muted">Loading live applicants…</p></div>;
   if(!staff)return <div className="wrap page-shell page-workspace"><header className="page-header"><h1>Applicants</h1></header><div className="errors">This account does not have credentialing staff access.</div></div>;
 
-  return <div className="wrap page-shell page-workspace staff-wrap applicant-management-list">
+  return <div className={embedded?"applicant-management-list cc-legacy-list":"wrap page-shell page-workspace staff-wrap applicant-management-list"}>
     <div className="dash-head staff-list-head">
       <div>
         <p className="eyebrow">{staffLabel(staff)}</p>
-        <h1>Applicants</h1>
-        <p className="muted">See where each applicant is in the credentialing process, who has the next move, and what needs attention from our team.</p>
+        <h1>{embedded?"Pathway Applicants":"Applicants"}</h1>
+        <p className="muted">{embedded?"Original credentialing platform, preserved for the National Office demonstration.":"See where each applicant is in the credentialing process, who has the next move, and what needs attention from our team."}</p>
       </div>
       <input className="search" placeholder="Search name, region, or district" value={query} onChange={(event)=>setQuery(event.target.value)}/>
     </div>

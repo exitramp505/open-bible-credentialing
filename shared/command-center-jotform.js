@@ -1,0 +1,56 @@
+
+/** Explicit allowlist: verified current numbered forms, not legacy unnumbered versions. */
+export const JOTFORM_FORMS=Object.freeze([
+ {id:"90424467685163",title:"1.0 Getting Acquainted",kind:"intake",name:"Name",email:"Email",region:"Please select your region according to the image above:"},
+ {id:"233254583657161",title:"2. Application for Ministerial Credentials",kind:"application",name:"Full Name",email:"Email",region:"Open Bible Region"},
+ {id:"240225334020135",title:"2.1 Upload Documents Form",kind:"uploads",name:"Name",region:"Open Bible Region"},
+ {id:"240047815765157",title:"3.0 Request Reference Form",kind:"reference_request",name:"Your Name",email:"Your Email",region:"Open Bible Region"},
+ {id:"240047922053045",title:"3.1 Reference Form - Lead Pastor",kind:"reference_pastor",name:"Name of Applicant",region:"Region of Applicant"},
+ {id:"240047901138046",title:"3.2 Reference Form - Employer",kind:"reference_employer",name:"Name of Applicant",region:"Region of Applicant"},
+ {id:"240047739466059",title:"3.3 Reference Form - Individual 1",kind:"reference_individual_1",name:"Name of Applicant",region:"Region of Applicant"},
+ {id:"240047114167044",title:"3.4 Reference Form - Individual 2",kind:"reference_individual_2",name:"Name of Applicant",region:"Region of Applicant"},
+ {id:"240047155881052",title:"3.5 Reference Form - Denomination",kind:"reference_denomination",name:"Name of Applicant",region:"Region of Applicant"},
+ {id:"240046330217140",title:"4.0 Doctrine Assessment",kind:"doctrine",name:"Name",email:"Email",region:"Open Bible Region"},
+ {id:"240046031179145",title:"5.0 Beneficiary",kind:"beneficiary",name:"Your Name",email:"Your Email",region:"Open Bible Region"},
+ {id:"240046291623147",title:"6.0 New Application Secular Income Tithe Waiver",kind:"sit_waiver",name:"Name",email:"Email",region:"Open Bible Region"},
+ {id:"92053701401140",title:"7.0 Credential Applicant Interview Report",kind:"interview",name:"Applicant Name",region:"Send to Region:"}
+]);
+const normalized=v=>String(v??"").normalize("NFKC").trim().replace(/\s+/g," ").toLowerCase();
+const text=v=>typeof v==="string"?v.trim():"";
+function answerValue(a){
+  if(typeof a?.answer==="string")return a.answer.trim();
+  if(a?.answer&&typeof a.answer==="object"&&!Array.isArray(a.answer)){
+    const {first,middle,last,suffix}=a.answer;
+    if(typeof first==="string"||typeof last==="string")return [first,middle,last,suffix].filter(v=>typeof v==="string"&&v.trim()).join(" ").trim();
+  }
+  return "";
+}
+function findAnswer(answers,label){
+  if(!label)return "";
+  const found=Object.values(answers||{}).filter(a=>normalized(a?.text)===normalized(label)).map(answerValue).filter(Boolean);
+  return new Set(found.map(normalized)).size===1?found[0]:"";
+}
+export function regionClass(value){
+  const v=normalized(value);
+  if(["east","east region","open bible east","open bible east region","eastern region"].includes(v))return "east";
+  if(["central","central region","open bible central","pacific","pacific region","open bible pacific","southeast","southeast region","open bible southeast","mountain plains","mountain plains region","open bible mountain plains","national"].includes(v))return "other";
+  return "unclassified";
+}
+export function extractSubmission(form,submission){
+  if(!form||!JOTFORM_FORMS.some(f=>f.id===form.id)||String(submission?.form_id)!==form.id||!/^\d+$/.test(String(submission?.id||"")))return null;
+  if(String(submission.status||"").toUpperCase()!=="ACTIVE")return null;
+  const region=regionClass(findAnswer(submission.answers,form.region));
+  if(region!=="east")return {region};
+  const email=findAnswer(submission.answers,form.email).toLowerCase();
+  return {region,external_form_id:form.id,external_record_id:String(submission.id),source_created_at:null,
+    metadata:{form_title:form.title,kind:form.kind,applicant_name:findAnswer(submission.answers,form.name),applicant_email:/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)?email:"",source_date:text(submission.created_at).slice(0,19),region:"East"}};
+}
+export function matchApplicant(metadata,applicants){
+  const email=normalized(metadata.applicant_email),name=normalized(metadata.applicant_name);
+  // Reference writers' own emails are never extracted. Require both identity
+  // fields and exactly one match; name-only records are routed to staff.
+  if(!email||!name)return {applicant_id:null,match_status:"needs_review"};
+  const candidates=applicants.filter(a=>normalized(a.email)===email);
+  if(candidates.length===1&&normalized(candidates[0].full_name)===name&&candidates[0].status!=="archived")return {applicant_id:candidates[0].id,match_status:"matched"};
+  return {applicant_id:null,match_status:"needs_review"};
+}

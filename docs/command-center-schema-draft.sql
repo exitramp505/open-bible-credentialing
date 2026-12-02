@@ -36,12 +36,14 @@ create index if not exists cc_applicants_queue_idx on public.cc_applicants (stat
 create table if not exists public.cc_requirements (
   id uuid primary key default gen_random_uuid(),
   applicant_id uuid not null references public.cc_applicants(id) on delete restrict,
+  requirement_key text not null check (length(trim(requirement_key)) > 0),
   label text not null check (length(trim(label)) > 0),
   status text not null default 'missing' check (status in ('missing','received','verified','waived','not_applicable')),
   source text not null default '',
-  evidence_note text not null default '',
+  evidence_note text not null default '', -- Optional; staff can verify without an explanation or upload.
+  created_at timestamptz not null default now(),
   updated_at timestamptz not null default now(),
-  check (status not in ('verified','waived','not_applicable') or length(trim(evidence_note)) > 0)
+  unique(applicant_id,requirement_key)
 );
 create index if not exists cc_requirements_applicant_idx on public.cc_requirements(applicant_id);
 
@@ -82,9 +84,15 @@ begin
     execute format('revoke all on public.%I from public, anon, authenticated',t);
     execute format('grant select on public.%I to authenticated',t);
     execute format('create policy cc_read on public.%I for select to authenticated using (exists (select 1 from public.cc_staff s where s.user_id = (select auth.uid())))',t);
-    if t in ('cc_applicants','cc_requirements') then
-      execute format('grant insert,update on public.%I to authenticated',t);
-      execute format('create policy cc_insert on public.%I for insert to authenticated with check (exists (select 1 from public.cc_staff s where s.user_id = (select auth.uid())))',t);
+    if t in ('cc_applicants','cc_requirements','cc_source_records') then
+      if t = 'cc_source_records' then
+        execute 'grant update (applicant_id,match_status) on public.cc_source_records to authenticated';
+      else
+        execute format('grant insert,update on public.%I to authenticated',t);
+      end if;
+      if t <> 'cc_source_records' then
+        execute format('create policy cc_insert on public.%I for insert to authenticated with check (exists (select 1 from public.cc_staff s where s.user_id = (select auth.uid())))',t);
+      end if;
       execute format('create policy cc_update on public.%I for update to authenticated using (exists (select 1 from public.cc_staff s where s.user_id = (select auth.uid()))) with check (exists (select 1 from public.cc_staff s where s.user_id = (select auth.uid())))',t);
     end if;
   end loop;
@@ -99,8 +107,7 @@ create or replace function cc_private.record_change()
 returns trigger language plpgsql security definer set search_path = '' as $$
 declare aid uuid; changed text[];
 begin
-  new.updated_at := now();
-  aid := case when tg_table_name = 'cc_applicants' then new.id else new.applicant_id end;
+  if tg_table_name = 'cc_applicants' then aid := new.id; else aid := new.applicant_id; end if;
   if tg_op = 'UPDATE' then
     select array_agg(k order by k) into changed
     from jsonb_object_keys(to_jsonb(new)) as keys(k)
