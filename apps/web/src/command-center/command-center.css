@@ -331,7 +331,8 @@ html.cc-modal-open{scrollbar-gutter:stable;}
 
 /* Applicant cards and pipeline use the available workspace instead of the
    narrower reading-width layout. Keep small responsive outer gutters. */
-.cc-page.cc-applicants-workspace{width:calc(100% - clamp(24px,4vw,96px));max-width:none;min-width:0;}
+.cc-page.cc-applicants-workspace{width:min(max(1280px,82%),calc(100% - 48px));max-width:1760px;min-width:0;}
+@media(max-width:800px){.cc-page.cc-applicants-workspace{width:calc(100% - 24px);}}
 .cc-applicants-workspace .cc-applicant-list{min-width:0;}
 .cc-page.cc-applicants-pipeline{padding-bottom:12px;}
 @media(min-width:1440px){
