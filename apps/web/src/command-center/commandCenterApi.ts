@@ -106,3 +106,12 @@ export async function loadNativeDocuments(sourceIds:string[]):Promise<NativeDocu
 export async function openNativeDocument(id:string):Promise<{url:string;mediaType:string}>{
  return staffPost("/api/cc-native-document",{id}) as Promise<{url:string;mediaType:string}>;
 }
+
+export type IntegrationState={source:string;status:"healthy"|"partial"|"blocked"|"not_checked";detail:string;checked_at:string|null;last_success_at:string|null};
+export type ManagementEvent={id:string;applicant_id:string;created_at:string;details:Record<string,unknown>;cc_applicants?:{full_name:string}|null};
+export async function loadOperationsOverview():Promise<{integrations:IntegrationState[];events:ManagementEvent[]}>{
+ const client=requireSupabase();
+ const [i,e]=await Promise.all([client.from("cc_integration_state").select("source,status,detail,checked_at,last_success_at").order("source"),client.from("cc_activity").select("id,applicant_id,created_at,details,cc_applicants(full_name)").eq("event_type","management.action").order("created_at",{ascending:false}).limit(25)]);
+ if(i.error)throw i.error;if(e.error)throw e.error;
+ return {integrations:(i.data||[]) as IntegrationState[],events:(e.data||[]) as unknown as ManagementEvent[]};
+}

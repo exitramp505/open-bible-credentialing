@@ -1,6 +1,7 @@
 import {json} from "../lib/cc-server.js";
 import {configuration,mcpStaff,findApplicant,attachDocument} from "../lib/cc-mcp.js";
-import {CC_MCP_RESOURCE,CC_MCP_METADATA,CC_MCP_ISSUER,MCP_TOOLS} from "../../packages/shared/command-center-mcp.js";
+import {managementTool,manageAction} from "../lib/cc-management.js";
+import {CC_MCP_RESOURCE,CC_MCP_METADATA,CC_MCP_ISSUER,MCP_TOOLS,MANAGEMENT_TOOLS} from "../../packages/shared/command-center-mcp.js";
 const protocols=["2025-11-25","2025-06-18","2025-03-26"];
 const reply=(id,result)=>json(200,{jsonrpc:"2.0",id,result});
 const rpcError=(id,code,message)=>json(200,{jsonrpc:"2.0",id,error:{code,message}});
@@ -17,10 +18,10 @@ export async function handler(event){
  if(!req||Array.isArray(req)||req.jsonrpc!=="2.0"||typeof req.method!=="string")return rpcError(null,-32600,"Invalid request");
  const id=req.id??null;
  // Capability discovery contains no applicant data. All actual tool calls require OAuth.
- if(req.method==="initialize"){const requested=req.params?.protocolVersion;return reply(id,{protocolVersion:protocols.includes(requested)?requested:protocols[0],capabilities:{tools:{listChanged:false}},serverInfo:{name:"Credentialing Command Center",version:"0.1.0"}});}
+ if(req.method==="initialize"){const requested=req.params?.protocolVersion;return reply(id,{protocolVersion:protocols.includes(requested)?requested:protocols[0],capabilities:{tools:{listChanged:false}},serverInfo:{name:"Credentialing Command Center",version:"1.0.0"}});}
  if(req.method.startsWith("notifications/")&&req.id===undefined)return {statusCode:202,body:""};
  if(req.method==="ping")return reply(id,{});
- if(req.method==="tools/list")return reply(id,{tools:MCP_TOOLS});
+ if(req.method==="tools/list")return reply(id,{tools:[...MCP_TOOLS,...MANAGEMENT_TOOLS]});
  if(req.method!=="tools/call")return rpcError(id,-32601,"Method not found");
  let config;try{config=configuration();}catch{return toolError(id,"Plugin authorization setup is incomplete.");}
  let auth;try{auth=await mcpStaff(event,config);}catch(e){if(e.status===401)return challenge();return toolError(id,e.status===403?"Staff access required.":"Staff authorization unavailable.");}
@@ -30,7 +31,7 @@ export async function handler(event){
   let result;
   if(req.params.name==="find_applicant")result=await findApplicant(auth.db,args.name);
   else if(req.params.name==="attach_document")result=await attachDocument(auth.db,auth.staffId,args,config);
-  else return toolError(id,"Unknown tool.");
+  else result=await managementTool(req.params.name,auth.db,auth.staffId,args);
   return reply(id,{content:[{type:"text",text:JSON.stringify(result)}]});
  }catch(e){return toolError(id,e.status?e.message:"The requested operation could not be completed.");}
 }
