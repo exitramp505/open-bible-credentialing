@@ -328,3 +328,27 @@ html.cc-modal-open{scrollbar-gutter:stable;}
 .cc-matrix-person .cc-review-indicator{width:11px;height:11px;font-size:.57rem;}
 .cc-submission-alert{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:8px 12px;background:#fff;border:1px solid var(--cc-line);border-radius:8px;color:var(--obe-navy);font-size:.8rem;}
 @media(max-width:520px){.cc-name-with-review{gap:5px;}.cc-context-review{font-size:.68rem;}.cc-submission-alert{flex-wrap:wrap;}}
+
+/* Applicant cards and pipeline use the available workspace instead of the
+   narrower reading-width layout. Keep small responsive outer gutters. */
+.cc-page.cc-applicants-workspace{width:calc(100% - clamp(24px,4vw,96px));max-width:none;min-width:0;}
+.cc-applicants-workspace .cc-applicant-list{min-width:0;}
+.cc-page.cc-applicants-pipeline{padding-bottom:12px;}
+@media(min-width:1440px){
+ .cc-applicants-workspace .cc-progress-label{font-size:.76rem;}
+ .cc-applicants-workspace .cc-matrix-column{font-size:.73rem;}
+ .cc-applicants-workspace .cc-matrix-name-col{width:clamp(205px,13vw,300px);}
+}
+/* A desktop pipeline is a working grid, not a reading page. Let the table
+   consume remaining viewport height while retaining its sticky headings and
+   horizontal scrolling. Short tables retain their natural height. */
+@media(min-width:721px) and (min-height:500px){
+ .cc-shell:has(.cc-applicants-pipeline){height:100vh;height:100dvh;min-height:0;}
+ .cc-shell:has(.cc-applicants-pipeline)>.topbar{flex-shrink:0;}
+ .cc-shell:has(.cc-applicants-pipeline)>.site-content{display:flex;flex-direction:column;flex:1 1 0;min-height:0;}
+ .cc-shell:has(.cc-applicants-pipeline)>.footer{display:none;}
+ .cc-page.cc-applicants-pipeline{display:flex;flex-direction:column;flex:1 1 0;min-height:0;}
+ .cc-applicants-pipeline>.cc-header,.cc-applicants-pipeline>.cc-list-toolbar,.cc-applicants-pipeline>.cc-filter-note{flex:none;}
+ .cc-applicants-pipeline>.cc-matrix-section{display:flex;flex-direction:column;flex:1 1 0;min-height:120px;}
+ .cc-applicants-pipeline .cc-matrix-scroll{flex:0 1 auto;min-height:0;max-height:none;}
+}
