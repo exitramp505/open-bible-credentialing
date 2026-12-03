@@ -200,7 +200,7 @@ function Applicants(){
   if(params.has("initial"))visible=visible.filter(isInitialReview);
   visible=sortApplicants(visible,sort) as ApplicantWithRequirements[];
   const extraFilters=["attention","due","initial"].filter(k=>params.has(k)).length;
-  return <div className="wrap wide page-shell page-workspace cc-page">
+  return <div className={"wrap wide page-shell page-workspace cc-page"+(!view?" cc-applicants-workspace"+(pipeline?" cc-applicants-pipeline":""):"")}>
   <header className="cc-header"><div><h1>{view==="review"?"Review submissions":view==="import"?"Initial import":"Applicants"}</h1>{!view&&<p className="cc-subtitle">See each applicant's progress and next step.</p>}</div><div className="cc-actions">{view?<Link className="btn btn-secondary" to={view==="review"&&params.get("applicant")?profileUrl(params.get("applicant")!):"/staff/applicants"}>{view==="review"&&params.get("applicant")?"Back to applicant":"Back to applicants"}</Link>:<><ViewSwitch pipeline={pipeline} onChange={setPipeline} defaultLabel="Cards"/>{launch===null&&<Link className="btn btn-secondary" to="/staff/applicants?view=import">Initial pipeline import</Link>}</>}</div></header>
   {error?<div className="errors" role="alert">{error}</div>:loading?<p className="muted">Loading applicants…</p>:view==="review"?<Review/>:view==="import"?<PipelineSeed/>:<>
     <div className="cc-list-toolbar"><ProgressLegend/><ApplicantTools query={query} onQuery={setQuery} status={status} onStatus={v=>setFilter("status",v)} waiting={waiting} onWaiting={v=>setFilter("waiting",v)} stage={stage} onStage={v=>setFilter("stage",v)} sort={sort} onSort={setSort} extraFilters={extraFilters} onReset={()=>{setParams({});setQuery("");}}/></div>
