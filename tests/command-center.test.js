@@ -262,7 +262,8 @@ test("native records load only when a requirement is opened; scheduled sync is s
  assert.match(cc,/expanded=\{activeSources.length===1\}/);
  const config=read("netlify.toml"),job=read("netlify/functions/jobs-cc-jotform-sync.js");
  assert.match(config,/\[functions\."jobs-cc-jotform-sync"\]/);
- assert.match(job,/scanJotform\(database\(\),form\)/);
+ assert.match(job,/const db=database\(\)/);
+ assert.match(job,/scanJotform\(db,form\)/);
  assert.match(job,/process.env.JOTFORM_API_KEY/);
 });
 

@@ -1,7 +1,7 @@
 
 import {useEffect,useRef,useState,type ReactNode} from "react";
 import {Link,Navigate,useNavigate,useParams,useSearchParams} from "react-router-dom";
-import {commandCenterAccess,listApplicants,loadApplicant,updateApplicant,addRequirement,updateRequirement,listSourceReview,confirmSource,ignoreSource,syncJotform,getLaunchConfig,seedInitialPipeline,enrollNewIntake,loadNativeSubmission,loadNativeDocuments,openNativeDocument,type Applicant,type ApplicantWithRequirements,type Requirement,type SourceRecord,type NativeSubmission,type NativeDocument,type ReconciliationCheck} from "./commandCenterApi";
+import {commandCenterAccess,listApplicants,loadApplicant,updateApplicant,addRequirement,updateRequirement,listSourceReview,confirmSource,ignoreSource,syncJotform,getLaunchConfig,seedInitialPipeline,enrollNewIntake,loadNativeSubmission,loadNativeDocuments,openNativeDocument,loadOperationsOverview,type Applicant,type ApplicantWithRequirements,type Requirement,type SourceRecord,type NativeSubmission,type NativeDocument,type ReconciliationCheck} from "./commandCenterApi";
 import {STAGES,STATUSES,WAITING,REQUIREMENT_STATUSES,dashboardSummary,filterApplicants,localDate,progressGroups,isInitialReview,suggestedNextAction,reviewExplanation,initialActionDraft,nextActionPatch,contactPatch,mergeSavedSection,latestApplicantProgress,cardNextAction,pipelineGroups,pipelineCellSymbol,progressDescription,progressStatusLabel,requirementPresentation,referenceProgress,APPLICANT_SORTS,DEFAULT_APPLICANT_SORT,validApplicantSort,sortApplicants,pendingSubmissionReviews} from "./commandCenterModel.js";
 import {JOTFORM_FORMS} from "@shared/command-center-jotform.js";
 import {documentInventory} from "@shared/command-center-documents.js";
@@ -151,6 +151,21 @@ function DashboardSubmissionAttention({sources,sourceError,pipeline}:{sources:So
  if(pipeline)return <div className="cc-submission-alert"><span>{groups.map(g=>g.records.length+" "+g.title.toLowerCase()).join(" · ")}</span><Link className="cc-context-review" to={reviewUrl()}><span className="cc-review-indicator" aria-hidden="true">!</span>Review</Link></div>;
  return <>{groups.map(g=><section className="card cc-panel" key={g.title}><div className="cc-section-head"><div><h2>{g.title}</h2><p className="cc-subtitle">{g.subtitle}</p></div>{g.records.length>5&&<Link to={reviewUrl()}>View all</Link>}</div>{g.records.slice(0,5).map(s=><Link key={s.id} className="cc-work-item" to={reviewUrl(s.id)}><div><strong>{s.cc_applicants?.full_name||String(s.metadata.applicant_name||"Applicant")}</strong><span>{String(s.metadata.form_title||"Jotform submission")}</span></div><span className="cc-work-reason">{s.match_status==="new_intake"?"Decide on intake":"Verify identity"}</span><span className="cc-chevron" aria-hidden="true">›</span></Link>)}</section>)}</>;
 }
+
+const INTEGRATION_NAMES:Record<string,string>={jotform:"Jotform",gmail:"Credentialing email",pathwright:"Pathwright",background_check:"Background screening",payment:"Application payments",documents:"Original documents",worker:"Administrative worker"};
+function OperationsOverview(){
+ const [data,setData]=useState<Awaited<ReturnType<typeof loadOperationsOverview>>|null>(null),[error,setError]=useState(false);
+ useEffect(()=>{let live=true;void loadOperationsOverview().then(r=>{if(live)setData(r);}).catch(()=>{if(live)setError(true);});return()=>{live=false;};},[]);
+ if(error)return <section className="card cc-panel"><h2>Automation</h2><p className="muted">The integration status could not load.</p></section>;
+ if(!data)return null;
+ const blocked=data.integrations.filter(s=>s.status==="blocked");
+ return <>
+ {blocked.length>0&&<section className="card cc-panel"><h2>Integration issues</h2>{blocked.map(s=><div key={s.source} className="cc-stat-line"><div><strong>{INTEGRATION_NAMES[s.source]||s.source}</strong><p className="muted">{s.detail}</p></div><span className="cc-due">Blocked</span></div>)}</section>}
+ <details className="card cc-panel"><summary>Automation and source checks</summary>{data.integrations.map(s=><div key={s.source} className="cc-stat-line"><div><strong>{INTEGRATION_NAMES[s.source]||s.source}</strong><p className="muted">{s.detail||"No detail yet."}</p></div><div><small>{({healthy:"Up to date",partial:"Partial",blocked:"Blocked",not_checked:"Not checked"})[s.status]}</small>{s.checked_at&&<small>{new Date(s.checked_at).toLocaleString()}</small>}</div></div>)}</details>
+ {data.events.length>0&&<details className="card cc-panel" open><summary>Recent administrative activity</summary>{data.events.slice(0,8).map(e=><Link key={e.id} className="cc-work-item" to={profileUrl(e.applicant_id)}><div><strong>{e.cc_applicants?.full_name||"Applicant"}</strong><span>{String(e.details.summary||"Updated record")}</span></div><small>{new Date(e.created_at).toLocaleString()}</small></Link>)}</details>}
+ </>;
+}
+
 function Dashboard(){
   const {rows,error,loading}=useApplicants();
   const [pipeline,setPipeline]=usePipelineView("cc-dashboard-view");
@@ -166,7 +181,8 @@ function Dashboard(){
       {launchError?<div className="errors">Initial import status could not load.</div>:launch===undefined?<p className="muted">Checking initial setup…</p>:launch===null?<section className="card cc-panel"><h2>Import existing applicants</h2><p className="muted">One-time import of active East applicants from the pipeline spreadsheet.</p><Link className="btn btn-primary cc-start" to="/staff/applicants?view=import">Initial pipeline import</Link></section>:null}
       {work.length>0&&<section className="card cc-panel"><h2>Needs your attention</h2><div className="cc-work-list">{work.map(a=><Link key={a.id} className="cc-work-item" to={profileUrl(a.id)}><div><strong>{a.full_name}</strong><span>{a.next_action||"Set next action"}</span>{a.assigned_to&&<small>{a.assigned_to}</small>}</div><div className="cc-work-reason">{a.follow_up_on&&a.follow_up_on<=today?<span className="cc-due">{a.follow_up_on===today?"Due today":"Overdue · "+a.follow_up_on}</span>:<span>{a.waiting_on==="ready"?"Ready to advance":"Staff action needed"}</span>}<small>{label(STAGES,a.stage)}</small></div><span className="cc-chevron" aria-hidden="true">›</span></Link>)}</div></section>}
 
-      {launch&&work.length===0&&sources?.length===0&&!sourceError&&<section className="card cc-panel"><h2>You're caught up</h2><p className="muted">No saved staff actions or submission confirmations are due. Source checks are tracked separately in applicant files.</p></section>}
+      {launch&&work.length===0&&sources?.length===0&&!sourceError&&<section className="card cc-panel"><h2>No staff decisions queued</h2><p className="muted">See the integration status below for incomplete source checks.</p></section>}
+      {launch&&<OperationsOverview/>}
     </>}
   </div>;
 }
@@ -358,7 +374,7 @@ function Profile(){
     </ProfileDialog>}
     <details className="cc-add-requirement"><summary>Add another requirement</summary><form className="cc-actions" onSubmit={e=>{e.preventDefault();if(requirement.trim())void perform(async()=>{await addRequirement(applicantId,requirement);setRequirement("");},"Requirement added.");}}><input required aria-label="Requirement name" placeholder="Requirement name" value={requirement} onChange={e=>setRequirement(e.target.value)}/><button className="btn btn-secondary" disabled={busy||!requirement.trim()}>Add</button></form></details>
   </section>
-  <details className="card cc-panel"><summary>Activity history</summary>{data.activity.map(a=><div className="cc-stat-line" key={a.id}><span>{a.event_type.replace("cc_applicants.","Applicant ").replace("cc_requirements.","Requirement ")}</span><small>{new Date(a.created_at).toLocaleString()}</small></div>)}</details>
+  <details className="card cc-panel"><summary>Activity history</summary>{data.activity.map(a=><div className="cc-stat-line" key={a.id}><span>{String(a.details.summary||a.event_type.replace("cc_applicants.","Applicant ").replace("cc_requirements.","Requirement "))}</span><small>{new Date(a.created_at).toLocaleString()}</small></div>)}</details>
   </div>;
 }
 export function CommandCenterDashboard(){return <Gate><Dashboard/></Gate>;}
