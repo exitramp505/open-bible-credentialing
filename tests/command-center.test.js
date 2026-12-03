@@ -354,7 +354,11 @@ test("requirement dialogs are accessible, URL-addressable and shared by all prog
  assert.match(cc,/dialog\.showModal\(\)/);
  assert.match(cc,/previous\.focus\(\{preventScroll:true\}\)/);
  assert.doesNotMatch(cc,/function RequirementDisclosure/);
- assert.match(css,/\.cc-requirement-dialog-body\{overflow:auto/);
+ assert.ok(css.includes(".cc-requirement-dialog-body{overflow:visible"));
+ assert.ok(css.includes("html.cc-modal-open,html.cc-modal-open body{overflow:hidden"));
+ assert.ok(css.includes("overflow:auto;overscroll-behavior:contain;-webkit-overflow-scrolling:touch"));
+ assert.ok(cc.includes('classList.add("cc-modal-open")'));
+ assert.ok(cc.includes('classList.remove("cc-modal-open")'));
  assert.match(css,/\.cc-matrix-mark\[data-state=in_progress\]/);
  assert.match(cc,/data-state="in_progress"\/> In progress/);
 });
