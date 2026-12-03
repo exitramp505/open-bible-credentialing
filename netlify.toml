@@ -36,3 +36,8 @@
   from = "/*"
   to = "/index.html"
   status = 200
+
+# Development branch is intentionally never deployed. Remove only after owner approval.
+[context."dev/command-center-workflow-engine"]
+  ignore = "exit 0"
+  command = "exit 1"
