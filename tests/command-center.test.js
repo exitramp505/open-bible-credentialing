@@ -428,7 +428,8 @@ test("submission review is contextual across cards, pipeline and profile; inquir
 test("applicant cards and pipeline use the available workspace without changing other pages",()=>{
  const cc=read("apps/web/src/command-center/CommandCenter.tsx"),css=read("apps/web/src/command-center/command-center.css");
  assert.ok(cc.includes('!view?" cc-applicants-workspace"+(pipeline?" cc-applicants-pipeline":"")'));
- assert.ok(css.includes(".cc-page.cc-applicants-workspace{width:calc(100% - clamp(24px,4vw,96px))"));
+ assert.ok(css.includes(".cc-page.cc-applicants-workspace{width:min(max(1280px,82%),calc(100% - 48px));max-width:1760px"));
+ assert.ok(css.includes("@media(max-width:800px){.cc-page.cc-applicants-workspace{width:calc(100% - 24px);}}"));
  assert.ok(css.includes(".cc-page.cc-applicants-pipeline{padding-bottom:12px;}"));
  assert.ok(css.includes(".cc-applicants-pipeline .cc-matrix-scroll{flex:0 1 auto;min-height:0;max-height:none;}"));
  assert.ok(css.includes(".cc-matrix thead{position:sticky;top:0"));
