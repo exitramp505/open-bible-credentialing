@@ -3,7 +3,7 @@ import {manageAction} from "../lib/cc-management.js";
 import {JOTFORM_FORMS} from "../../packages/shared/command-center-jotform.js";
 
 /** A scheduled function is not a public HTTP endpoint. One allowlisted form
- * per invocation keeps work bounded. All 13 forms are scanned every 13 hours.
+ * per invocation keeps work bounded. All 13 forms are scanned every 3 hours and 15 minutes.
  * No API key is exposed or logged. */
 export async function handler(){
  if(!process.env.JOTFORM_API_KEY)return json(200,{ok:false,reason:"Jotform connection not configured"});
