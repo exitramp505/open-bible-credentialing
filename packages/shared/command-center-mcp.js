@@ -13,7 +13,9 @@ export function safeCallback(value,expected,allowQuery=false){
 export function validMcpClaims(claims,clientId,now=Math.floor(Date.now()/1000)){
  return Boolean(UUID.test(clientId||"")&&claims?.client_id===clientId&&claims.iss===CC_MCP_ISSUER&&claims.aud===CC_MCP_RESOURCE&&claims.role==="cc_mcp_client"&&claims.cc_mcp_hook_version===1&&claims.is_anonymous===false&&UUID.test(claims.sub||"")&&UUID.test(claims.session_id||"")&&Number.isFinite(claims.exp)&&claims.exp>now&&(!claims.nbf||claims.nbf<=now));
 }
-export const DEFAULT_ATTACHMENT_HOSTS=Object.freeze(["files.oaiusercontent.com"]);
+// Exact Azure storage account observed in the authenticated ChatGPT attachment handoff.
+const CHATGPT_AZURE_ATTACHMENT_HOST="oaisdmntpreastus3.blob.core.windows.net";
+export const DEFAULT_ATTACHMENT_HOSTS=Object.freeze(["files.oaiusercontent.com",CHATGPT_AZURE_ATTACHMENT_HOST]);
 export function isDirectWebClaims(claims){
  return Boolean(claims&&claims.role==="authenticated"&&!claims.client_id&&claims.aud==="authenticated");
 }
@@ -51,7 +53,7 @@ export function permittedFileUrl(value,hosts){
   const u=new URL(value);
   // Explicit host allowlist; never use a wildcard or an arbitrary model-supplied URL.
   if(u.protocol!=="https:"||u.username||u.password||u.port||u.hash||!hosts.includes(u.hostname))return null;
-  if(!/^(?:[a-z0-9-]+\.)*(?:oaiusercontent\.com|openai\.com|chatgpt\.com)$/.test(u.hostname))return null;
+  if(u.hostname!==CHATGPT_AZURE_ATTACHMENT_HOST&&!/^(?:[a-z0-9-]+\.)*(?:oaiusercontent\.com|openai\.com|chatgpt\.com)$/.test(u.hostname))return null;
   return u;
  }catch{return null;}
 }
