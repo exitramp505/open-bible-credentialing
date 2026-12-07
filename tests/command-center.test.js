@@ -435,3 +435,27 @@ test("applicant cards and pipeline use the available workspace without changing 
  assert.ok(css.includes(".cc-matrix thead{position:sticky;top:0"));
  assert.ok(css.includes(".cc-matrix-person{position:sticky;left:0"));
 });
+
+test("new minister orientation keeps its persisted key and follows references",()=>{
+ const items=progressGroups([{requirement_key:"pathwright",label:"Pathwright",status:"verified"}]).flatMap(g=>g.items);
+ const i=items.findIndex(x=>x.key==="pathwright");
+ assert.equal(items[i-1].key,"references");
+ assert.equal(items[i+1].key,"doctrine");
+ assert.equal(items[i].shortLabel,"New Minister Orientation");
+ assert.equal(items[i].requirement.label,"New Minister Orientation");
+ assert.equal(items[i].status,"verified");
+});
+test("confidential background reports are excluded from general uploads and generic MCP downloads",()=>{
+ const cc=read("apps/web/src/command-center/CommandCenter.tsx");
+ const api=read("apps/web/src/command-center/commandCenterApi.ts");
+ const endpoint=read("netlify/functions/cc-native-document.js");
+ const management=read("netlify/lib/cc-management.js");
+ const mcp=read("netlify/lib/cc-mcp.js");
+ assert.equal(sourceSection("background_report"),"background_check");
+ assert.ok(cc.includes('activeItem?.key==="background_check"&&<UploadedDocuments'));
+ assert.ok(api.includes('query.neq("category","background_report")'));
+ assert.ok(endpoint.includes('(doc.category==="background_report")!==(body.backgroundReport===true)'));
+ assert.ok(management.includes('if(doc.category==="background_report")throw fail(403'));
+ assert.ok(mcp.includes('args.category==="background_report"&&mediaType!=="application/pdf"'));
+ assert.ok(mcp.includes('bucket.public!==false'));
+});
