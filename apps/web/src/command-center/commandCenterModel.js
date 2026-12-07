@@ -30,7 +30,7 @@ export function localDate(now = new Date()) {
  * Supplemental requirements stay visible in the profile, not in the core bar. */
 export const PROGRESS_GROUPS = [
   {title:"Intake",items:[["getting_acquainted","Acquainted"],["approval","Approval"]]},
-  {title:"Requirements",items:[["application","Application"],["application_fee","Fee"],["uploads","Uploads"],["education","Education"],["references","References"],["doctrine","Doctrine"],["uniquely_you","Uniquely You"],["background_check","Background"],["pathwright","Pathwright"]]},
+  {title:"Requirements",items:[["application","Application"],["application_fee","Fee"],["uploads","Uploads"],["education","Education"],["references","References"],["pathwright","New Minister Orientation"],["doctrine","Doctrine"],["uniquely_you","Uniquely You"],["background_check","Background"]]},
   {title:"Interview",items:[["file_compiled","File"],["interview_requested","Requested"],["interview_date","Interview"]]},
   {title:"Decisions",items:[["board_vote","Board"],["national_committee","National"]]}
 ];
@@ -74,7 +74,8 @@ export function progressDescription(item){return [progressStatusLabel(item),item
 export function progressGroups(requirements,sources=[]) {
   const byKey=new Map((requirements||[]).map(r=>[r.requirement_key,r]));
   return PROGRESS_GROUPS.map(group=>({title:group.title,items:group.items.map(([key,shortLabel])=>{
-    const row=byKey.get(key);
+    const saved=byKey.get(key);
+    const row=key==="pathwright"&&saved?{...saved,label:"New Minister Orientation"}:saved;
     return {key,shortLabel,requirement:row||null,...requirementPresentation(row,sources)};
   })}));
 }
@@ -132,7 +133,7 @@ const historicalApplicantRequirements={
   getting_acquainted:"Getting acquainted completed",application:"Application completed",
   application_fee:"Application fee paid",uploads:"Documents completed",
   education:"Educational requirements completed",doctrine:"Doctrine assessment completed",
-  uniquely_you:"Uniquely You completed",pathwright:"Pathwright completed",
+  uniquely_you:"Uniquely You completed",pathwright:"New Minister Orientation completed",
   background_check:"Background check completed"
 };
 export function validProgressDate(raw,today=localDate()){

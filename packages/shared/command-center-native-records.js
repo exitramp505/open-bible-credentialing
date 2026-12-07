@@ -26,4 +26,4 @@ export function answerText(v){
  }
  return String(v);
 }
-export const sourceSection=kind=>String(kind||"").startsWith("reference_")?"references":({intake:"getting_acquainted",application:"application",uploads:"uploads",doctrine:"doctrine",interview:"interview_date",beneficiary:"beneficiary",sit_waiver:"sit_waiver"})[kind]||"other_submissions";
+export const sourceSection=kind=>String(kind||"").startsWith("reference_")?"references":({intake:"getting_acquainted",application:"application",uploads:"uploads",background_report:"background_check",doctrine:"doctrine",interview:"interview_date",beneficiary:"beneficiary",sit_waiver:"sit_waiver"})[kind]||"other_submissions";

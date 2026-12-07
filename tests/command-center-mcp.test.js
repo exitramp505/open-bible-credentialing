@@ -79,3 +79,8 @@ test("Only the observed ChatGPT Azure storage account is allowed",()=>{
  }
  assert.equal(permittedFileUrl("https://"+host+"/x",["files.oaiusercontent.com"]),null);
 });
+
+test("background reports have an explicit attachment category",()=>{
+ const t=MCP_TOOLS.find(x=>x.name==="attach_document");
+ assert.ok(t.inputSchema.properties.category.enum.includes("background_report"));
+});

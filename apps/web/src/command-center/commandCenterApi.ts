@@ -98,13 +98,14 @@ export async function loadNativeSubmission(sourceId:string):Promise<NativeSubmis
  const {data,error}=await requireSupabase().from("cc_native_submissions").select("source_id,answers,imported_at").eq("source_id",sourceId).maybeSingle();
  if(error)throw error;return data as NativeSubmission|null;
 }
-export async function loadNativeDocuments(sourceIds:string[]):Promise<NativeDocument[]>{
+export async function loadNativeDocuments(sourceIds:string[],backgroundOnly=false):Promise<NativeDocument[]>{
  if(!sourceIds.length)return [];
- const {data,error}=await requireSupabase().from("cc_native_documents").select("id,source_id,category,filename,media_type,imported_at").in("source_id",sourceIds);
+ const query=requireSupabase().from("cc_native_documents").select("id,source_id,category,filename,media_type,imported_at").in("source_id",sourceIds);
+ const {data,error}=await (backgroundOnly?query.eq("category","background_report"):query.neq("category","background_report"));
  if(error)throw error;return (data||[]) as NativeDocument[];
 }
-export async function openNativeDocument(id:string):Promise<{url:string;mediaType:string}>{
- return staffPost("/api/cc-native-document",{id}) as Promise<{url:string;mediaType:string}>;
+export async function openNativeDocument(id:string,backgroundReport=false):Promise<{url:string;mediaType:string}>{
+ return staffPost("/api/cc-native-document",{id,backgroundReport}) as Promise<{url:string;mediaType:string}>;
 }
 
 export type IntegrationState={source:string;status:"healthy"|"partial"|"blocked"|"not_checked";detail:string;checked_at:string|null;last_success_at:string|null};

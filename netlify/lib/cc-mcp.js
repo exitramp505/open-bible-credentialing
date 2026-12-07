@@ -67,6 +67,7 @@ export async function attachDocument(db,staffId,args,config){
  const {data:bucket,error:bucketError}=await db.storage.getBucket(BUCKET);
  if(bucketError||!bucket||bucket.public!==false)throw fail(503,"Private document storage unavailable.");
  const {bytes,filename,mediaType}=await downloadFile(args.file,args.filename,config.hosts);
+ if(args.category==="background_report"&&mediaType!=="application/pdf")throw fail(400,"Background screening reports must be PDFs.");
  const digest=createHash("sha256").update(bytes).digest("hex");
  const key=a.id+":"+args.category+":"+digest;
  const sourceQuery=()=>db.from("cc_source_records").select("id,applicant_id,match_status,metadata").eq("source_system","staff").eq("external_form_id","mcp_document").eq("external_record_id",key);
@@ -74,7 +75,7 @@ export async function attachDocument(db,staffId,args,config){
  if(sourceError)throw fail(503,"Could not check existing document receipt.");
  if(!source){
   const now=new Date().toISOString();
-  const {error}=await db.from("cc_source_records").upsert({source_system:"staff",external_form_id:"mcp_document",external_record_id:key,applicant_id:a.id,match_status:"matched",source_created_at:now,metadata:{kind:"manual_documents",form_title:"Staff-supplied document",applicant_name:a.full_name,region:"East",received_date:now.slice(0,10),sha256:digest,staff_id:staffId,category:args.category,filename}},{onConflict:"source_system,external_form_id,external_record_id",ignoreDuplicates:true});
+  const {error}=await db.from("cc_source_records").upsert({source_system:"staff",external_form_id:"mcp_document",external_record_id:key,applicant_id:a.id,match_status:"matched",source_created_at:now,metadata:{kind:args.category==="background_report"?"background_report":"manual_documents",form_title:args.category==="background_report"?"Confidential background report":"Staff-supplied document",applicant_name:a.full_name,region:"East",received_date:now.slice(0,10),sha256:digest,staff_id:staffId,category:args.category,filename}},{onConflict:"source_system,external_form_id,external_record_id",ignoreDuplicates:true});
   if(error)throw fail(409,"Document receipt could not be created.");
   const read=await sourceQuery().maybeSingle();source=read.data;if(read.error)throw fail(503,"Document receipt could not be verified.");
  }
