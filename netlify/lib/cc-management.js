@@ -62,8 +62,9 @@ export async function managementTool(name,db,actor,args){
    return {source,submission:answers};
   }
   case "get_document":{
-   const doc=checked(await db.from("cc_native_documents").select("id,filename,media_type,storage_path,source_id").eq("id",safeId(args.document_id)).maybeSingle());
+   const doc=checked(await db.from("cc_native_documents").select("id,filename,media_type,storage_path,source_id,category").eq("id",safeId(args.document_id)).maybeSingle());
    if(!doc)throw fail(404,"Document not found.");
+   if(doc.category==="background_report")throw fail(403,"Open confidential background reports directly in the staff-only Command Center.");
    const source=checked(await db.from("cc_source_records").select("id,applicant_id,match_status,metadata").eq("id",doc.source_id).eq("applicant_id",safeId(args.applicant_id)).eq("match_status","matched").maybeSingle());
    if(!source||source.metadata?.region!=="East"||!doc.storage_path.startsWith(source.applicant_id+"/"+source.id+"/"))throw fail(404,"Document not available.");
    const r=await db.storage.from("cc-private-documents").createSignedUrl(doc.storage_path,120,{download:doc.filename});
