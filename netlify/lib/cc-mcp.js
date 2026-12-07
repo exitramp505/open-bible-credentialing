@@ -34,7 +34,11 @@ export async function downloadFile(input,originalName,hosts,fetcher=fetch){
  if(normalized.error)throw fail(400,normalized.error);
  const file=normalized.file;
  const url=permittedFileUrl(file.download_url,hosts);
- if(!url)throw fail(400,"The attachment download host is not authorized. Use a supported ChatGPT attachment.");
+ if(!url){
+  // Report only a sanitized hostname to authenticated staff, never a signed URL or its query.
+  let host="unavailable";try{const candidate=new URL(file.download_url).hostname;if(/^[a-z0-9.-]{1,253}$/i.test(candidate))host=candidate;}catch{/* Invalid URL remains rejected. */}
+  throw fail(400,"The attachment download host is not authorized ("+host+"). Use a supported ChatGPT attachment.");
+ }
  const filename=resolveAttachmentName(file,originalName);
  if(!filename)throw fail(400,"The attachment must have a safe original filename.");
  const extension=filename.toLowerCase().split(".").pop();
