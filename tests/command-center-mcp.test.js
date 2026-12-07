@@ -70,3 +70,12 @@ test("original document download verifies binary signatures and rejects missing 
  assert.equal(calls,1);
  await assert.rejects(downloadFile({...file,file_name:"resume.pdf"},"resume.pdf",DEFAULT_ATTACHMENT_HOSTS,fetcher),/does not match/);
 });
+
+test("Only the observed ChatGPT Azure storage account is allowed",()=>{
+ const host="oaisdmntpreastus3.blob.core.windows.net";
+ assert.ok(permittedFileUrl("https://"+host+"/attachments/example.pdf?sig=test",DEFAULT_ATTACHMENT_HOSTS));
+ for(const url of ["https://other-account.blob.core.windows.net/x","https://"+host+".evil.test/x","https://"+host+"@evil.test/x","http://"+host+"/x","https://"+host+":8443/x","https://"+host+"/x#fragment"]){
+  assert.equal(permittedFileUrl(url,[...DEFAULT_ATTACHMENT_HOSTS,"other-account.blob.core.windows.net"]),null);
+ }
+ assert.equal(permittedFileUrl("https://"+host+"/x",["files.oaiusercontent.com"]),null);
+});
