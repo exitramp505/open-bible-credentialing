@@ -1,5 +1,5 @@
 import ApplicantPageHeader from "../components/ApplicantPageHeader";
-import { FormEvent, useState } from "react";
+import { FormEvent, useRef, useState } from "react";
 import { Link, useNavigate } from "react-router-dom";
 import { getLiveApplicantContext } from "../lib/liveApplicant";
 import { getLiveStaffContext } from "../lib/references";
@@ -10,6 +10,7 @@ const showDemoAccounts = import.meta.env.DEV;
 
 export default function Login() {
   const navigate = useNavigate();
+  const emailInput = useRef<HTMLInputElement>(null);
   const [email, setEmail] = useState(showDemoAccounts ? "master@openbible.local" : "");
   const [password, setPassword] = useState(showDemoAccounts ? "openbible" : "");
   const [error, setError] = useState("");
@@ -68,9 +69,11 @@ export default function Login() {
   async function sendStaffSignInLink() {
     setError("");
     setNotice("");
+    const input = emailInput.current;
     const normalized = email.trim().toLowerCase();
-    if (!normalized || !normalized.includes("@")) {
-      setError("Enter your staff email address first.");
+    if (!normalized || !input?.validity.valid) {
+      setError("Enter a valid staff email address in the Email field to request a sign-in link.");
+      input?.focus();
       return;
     }
     setBusy(true);
@@ -97,7 +100,7 @@ export default function Login() {
     <div className="wrap page-shell page-auth">
       <ApplicantPageHeader back={false} title={<>Sign in</>} eyebrow={<>Credentialing account</>}>
       </ApplicantPageHeader>
-      <form className="card auth-card" onSubmit={(event) => void onSubmit(event)}>
+      <form className="card auth-card" onSubmit={(event) => void onSubmit(event)} aria-busy={busy}>
         <p className="muted">
           Welcome back. Sign in to continue your credentialing pathway.
         </p>
@@ -118,17 +121,18 @@ export default function Login() {
           </>
         )}
 
-        {notice && <div className="ok">{notice}</div>}
-        {error && <div className="errors">{error}</div>}
+        {notice && <div className="ok" role="status">{notice}</div>}
+        {error && <div className="errors" role="alert">{error}</div>}
         <label htmlFor="sign-in-email">Email</label>
-        <input id="sign-in-email" type="email" value={email} onChange={(e) => setEmail(e.target.value)} autoComplete="username" required />
+        <input ref={emailInput} id="sign-in-email" type="email" value={email} onChange={(e) => setEmail(e.target.value)} autoComplete="username" required />
         <label htmlFor="sign-in-password">Password</label>
         <input id="sign-in-password" type="password" value={password} onChange={(e) => setPassword(e.target.value)} autoComplete="current-password" />
         <div className="actions">
           <button className="btn btn-primary" type="submit" disabled={busy || !password}>{busy ? "Working…" : "Sign in"}</button>
+          {!showDemoAccounts && <button className="btn btn-secondary" type="button" disabled={busy} onClick={() => void sendStaffSignInLink()}>Staff: email me a sign-in link</button>}
         </div>
+        {!showDemoAccounts && <p className="muted">Staff setting up an account or signing in without a password can request a link using their staff email.</p>}
         <details className="applicant-help"><summary>Need help getting started?</summary>
-          {!showDemoAccounts && <button className="btn btn-secondary" type="button" disabled={busy || !email} onClick={() => void sendStaffSignInLink()}>Staff: email me a sign-in link</button>}
           <Link className="btn btn-secondary" to="/start">I need to begin as an applicant</Link>
         </details>
       </form>
