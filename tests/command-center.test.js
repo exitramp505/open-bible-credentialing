@@ -242,7 +242,7 @@ test("routine migration placeholder is absent from attention and profile review"
  assert.match(cc,/View file/);
 });
 
-import {nativeAnswers,answerText,sourceSection} from "../packages/shared/command-center-native-records.js";
+import {nativeAnswers,answerText,sourceSection,jotformSubmissionUrl} from "../packages/shared/command-center-native-records.js";
 test("native submission answers preserve fields as text and exclude secrets and static content",()=>{
  const values=nativeAnswers({a:{type:"control_textarea",text:"Essay",answer:"<script>alert(1)</script>",order:"2"},b:{type:"control_fullname",text:"Name",answer:{first:"Test",last:"Person"},order:"1"},c:{type:"control_textbox",text:"Social Security Number",answer:"private"},d:{type:"control_text",text:"Heading",answer:"ignored"},e:{type:"control_fileupload",text:"File",answer:["url"]}});
  assert.equal(values.length,2);assert.equal(values[0].question,"Name");assert.equal(answerText(values[0].answer),"Test Person");assert.equal(values[1].answer,"<script>alert(1)</script>");
@@ -458,4 +458,26 @@ test("confidential background reports are excluded from general uploads and gene
  assert.ok(management.includes('if(doc.category==="background_report")throw fail(403'));
  assert.ok(mcp.includes('args.category==="background_report"&&mediaType!=="application/pdf"'));
  assert.ok(mcp.includes('bucket.public!==false'));
+});
+
+test("original Jotform links retain full submission IDs and reject untrusted destinations",()=>{
+ const id="1234567890123456789",original="9876543210987654321";
+ const source={source_system:"jotform",external_record_id:id,metadata:{}};
+ assert.equal(jotformSubmissionUrl(source),"https://www.jotform.com/submission/"+id);
+ assert.equal(jotformSubmissionUrl({...source,external_record_id:"split:receipt",metadata:{original_jotform_submission_id:original}}),"https://www.jotform.com/submission/"+original);
+ for(const invalid of ["","123/456","https://example.org","123\n","abc",123,undefined]){
+  assert.equal(jotformSubmissionUrl({...source,external_record_id:invalid}),null);
+ }
+ assert.equal(jotformSubmissionUrl({...source,metadata:{original_jotform_submission_id:"bad"}}),null);
+ assert.equal(jotformSubmissionUrl({...source,source_system:"staff"}),null);
+ assert.equal(jotformSubmissionUrl(null),null);
+});
+test("Jotform links are available in the shared form viewer and original upload submissions",()=>{
+ const cc=read("apps/web/src/command-center/CommandCenter.tsx");
+ assert.ok(cc.includes('href={url} target="_blank" rel="noopener noreferrer"'));
+ assert.ok(cc.includes('View in Jotform'));
+ assert.ok(cc.includes('jotformSubmissionUrl(source)&&<div className="cc-actions cc-native-source-actions"><JotformSubmissionLink source={source}/>'));
+ assert.ok(cc.includes('const originalUploads=backgroundOnly?[]:'));
+ assert.ok(cc.includes('originalUploads.map(source=>'));
+ assert.ok(cc.includes('s.match_status==="matched"&&(s.external_form_id===UPLOAD_FORM_ID'));
 });

@@ -4,8 +4,8 @@ import {Link,Navigate,useNavigate,useParams,useSearchParams} from "react-router-
 import {commandCenterAccess,listApplicants,loadApplicant,updateApplicant,addRequirement,updateRequirement,listSourceReview,confirmSource,ignoreSource,syncJotform,getLaunchConfig,seedInitialPipeline,enrollNewIntake,loadNativeSubmission,loadNativeDocuments,openNativeDocument,loadOperationsOverview,type Applicant,type ApplicantWithRequirements,type Requirement,type SourceRecord,type NativeSubmission,type NativeDocument,type ReconciliationCheck} from "./commandCenterApi";
 import {STAGES,STATUSES,WAITING,REQUIREMENT_STATUSES,dashboardSummary,filterApplicants,localDate,progressGroups,isInitialReview,suggestedNextAction,reviewExplanation,initialActionDraft,nextActionPatch,contactPatch,mergeSavedSection,latestApplicantProgress,cardNextAction,pipelineGroups,pipelineCellSymbol,progressDescription,progressStatusLabel,requirementPresentation,referenceProgress,APPLICANT_SORTS,DEFAULT_APPLICANT_SORT,validApplicantSort,sortApplicants,pendingSubmissionReviews} from "./commandCenterModel.js";
 import {JOTFORM_FORMS} from "@shared/command-center-jotform.js";
-import {documentInventory} from "@shared/command-center-documents.js";
-import {answerText,sourceSection} from "@shared/command-center-native-records.js";
+import {documentInventory,UPLOAD_FORM_ID} from "@shared/command-center-documents.js";
+import {answerText,sourceSection,jotformSubmissionUrl} from "@shared/command-center-native-records.js";
 import {parseTabular,parseActiveRoster} from "@shared/command-center-pipeline.js";
 import "./command-center.css";
 
@@ -251,10 +251,14 @@ function Review(){
 
 
 
+function JotformSubmissionLink({source}:{source:SourceRecord}){
+  const url=jotformSubmissionUrl(source);
+  return url?<a className="btn btn-secondary cc-jotform-link" href={url} target="_blank" rel="noopener noreferrer" title="Open the original submission in Jotform (new tab)">View in Jotform ↗</a>:null;
+}
 function NativeSubmissionView({source,expanded=false}:{source:SourceRecord;expanded?:boolean}){
   const [opened,setOpened]=useState(expanded),[record,setRecord]=useState<NativeSubmission|null|undefined>(undefined),[error,setError]=useState("");
   useEffect(()=>{if(!opened||record!==undefined)return;let alive=true;void loadNativeSubmission(source.id).then(r=>{if(alive)setRecord(r);}).catch(e=>{if(alive)setError(message(e));});return()=>{alive=false;};},[opened,source.id,record]);
-  return <details className="cc-native-submission" open={expanded||undefined} onToggle={e=>setOpened(e.currentTarget.open)}><summary><span>{String(source.metadata.form_title||"Submitted form")}</span><small>{String(source.metadata.source_date||"").slice(0,10)}</small></summary>{opened&&<div className="cc-native-answers">{error?<p className="errors">{error}</p>:record===undefined?<p className="muted">Loading imported answers…</p>:record===null?<p className="muted">Submission receipt is linked; its answers have not yet been imported.</p>:record.answers.length===0?<p className="muted">No text answers were recorded.</p>:record.answers.map(a=><div className="cc-native-answer" key={a.id}><strong>{a.question}</strong><p>{answerText(a.answer)}</p></div>)}</div>}</details>;
+  return <details className="cc-native-submission" open={expanded||undefined} onToggle={e=>setOpened(e.currentTarget.open)}><summary><span>{String(source.metadata.form_title||"Submitted form")}</span><small>{String(source.metadata.source_date||"").slice(0,10)}</small></summary>{opened&&<div className="cc-native-answers">{jotformSubmissionUrl(source)&&<div className="cc-actions cc-native-source-actions"><JotformSubmissionLink source={source}/></div>}{error?<p className="errors">{error}</p>:record===undefined?<p className="muted">Loading imported answers…</p>:record===null?<p className="muted">Submission receipt is linked; its answers have not yet been imported.</p>:record.answers.length===0?<p className="muted">No text answers were recorded.</p>:record.answers.map(a=><div className="cc-native-answer" key={a.id}><strong>{a.question}</strong><p>{answerText(a.answer)}</p></div>)}</div>}</details>;
 }
 function RequirementRow({id,name,status,description,onOpen}:{id:string;name:string;status:string;description:string;onOpen:()=>void}){
   return <button type="button" id={id} className="cc-file-section cc-requirement-row" onClick={onOpen} aria-haspopup="dialog"><span className="cc-status-dot" data-state={status} aria-hidden="true"/><strong>{name}</strong><span className="cc-file-status">{description}</span><span className="cc-row-chevron" aria-hidden="true">›</span></button>;
@@ -262,12 +266,14 @@ function RequirementRow({id,name,status,description,onOpen}:{id:string;name:stri
 function UploadedDocuments({sources,checks,requirements,backgroundOnly=false}:{sources:SourceRecord[];checks:ReconciliationCheck[];requirements:Requirement[];backgroundOnly?:boolean}){
   const inventory=documentInventory(sources),check=backgroundOnly?undefined:checks.find(c=>c.check_key==="jotform_uploads"),status=backgroundOnly?undefined:requirements.find(r=>r.requirement_key==="uploads");
   const groups=backgroundOnly?[{key:"background_report",label:"Confidential background screening reports",files:[]}]:inventory.groups;
+  const originalUploads=backgroundOnly?[]:Array.from(new Map(sources.filter(s=>s.match_status==="matched"&&(s.external_form_id===UPLOAD_FORM_ID||sourceSection(s.metadata.kind)==="uploads")&&jotformSubmissionUrl(s)).map(s=>[jotformSubmissionUrl(s),s] as const)).values());
   const [stored,setStored]=useState<NativeDocument[]|null>(null),[error,setError]=useState(""),[preview,setPreview]=useState<{url:string;mediaType:string;filename:string}|null>(null);
   useEffect(()=>{let alive=true;void loadNativeDocuments(sources.filter(s=>s.match_status==="matched").map(s=>s.id),backgroundOnly).then(r=>{if(alive)setStored(r);}).catch(e=>{if(alive)setError(message(e));});return()=>{alive=false;};},[sources,backgroundOnly]);
   async function view(file:NativeDocument){setError("");try{const result=await openNativeDocument(file.id,backgroundOnly);setPreview({...result,filename:file.filename});}catch(e){setError(message(e));}}
   return <div id={backgroundOnly?"cc-background-documents":"cc-documents"} className="cc-documents-native">
     {error&&<p className="errors" role="alert">{error}</p>}
     {status?.status==="verified"&&<p className="cc-document-note">Previously marked complete. Imported files and the recorded completion status may come from different sources.</p>}
+    {originalUploads.length>0&&<div className="cc-document-group"><div className="cc-document-heading"><strong>Original Jotform submissions</strong></div>{originalUploads.map(source=><div className="cc-document-row" key={source.id}><div><span>{String(source.metadata.form_title||"Upload Documents Form")}</span><small>{String(source.metadata.source_date||"").slice(0,10)}</small></div><JotformSubmissionLink source={source}/></div>)}</div>}
     {groups.map(group=>{const files=(stored||[]).filter(f=>f.category===group.key);const pending=group.files.filter(f=>!files.some(s=>s.filename===f.filename));return <div className="cc-document-group" key={group.key}><div className="cc-document-heading"><strong>{group.label}</strong>{files.length>0&&<span className="cc-document-received">Available</span>}</div>
       {stored===null?<p className="cc-document-empty">Loading file inventory…</p>:files.length===0&&pending.length===0?<p className="cc-document-empty">{backgroundOnly?"No report attached":check?"No file located":"Not yet checked"}</p>:null}
       {files.map(file=><div className="cc-document-row" key={file.id}><span>{file.filename}</span><button type="button" className="btn btn-secondary" onClick={()=>void view(file)}>View file</button></div>)}

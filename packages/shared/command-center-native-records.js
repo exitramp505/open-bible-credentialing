@@ -27,3 +27,13 @@ export function answerText(v){
  return String(v);
 }
 export const sourceSection=kind=>String(kind||"").startsWith("reference_")?"references":({intake:"getting_acquainted",application:"application",uploads:"uploads",background_report:"background_check",doctrine:"doctrine",interview:"interview_date",beneficiary:"beneficiary",sit_waiver:"sit_waiver"})[kind]||"other_submissions";
+
+/** The original Jotform submission ID is authoritative for split/imported
+ * records. Never turn an internal record ID, arbitrary URL or numeric value
+ * that may have lost precision into a submission link. */
+export function jotformSubmissionUrl(source){
+ if(source?.source_system!=="jotform")return null;
+ const id=source.metadata?.original_jotform_submission_id??source.external_record_id;
+ if(typeof id!=="string"||!id.length||id.length>30||/[^0-9]/.test(id))return null;
+ return "https://www.jotform.com/submission/"+id;
+}
